@@ -460,3 +460,479 @@ Review iteration 2 likewise could not be dispatched (no subagent seam). reviewer
 Seven artifacts written (performance/security/scalability/reliability/observability-design, logical-components, traceability.json) grounded in the six nfr-requirements rows + functional-spec + contract-summary; Q1-Q4 answered on-instruction (msg bbfac04f, all A: 5s parallel feeds, pipeline-owned provider retries + single-attempt feeds, per-phase durations on run_complete, FeedClient boundary). Sensors: required-sections 50ef310e/94871bb6/d27bdc1a/3704c32a/13e672ae/fa8e084a/49a5f7e8 7/7 passed, upstream-coverage a5dcf63f passed (on security-design.md file), traceability 58656698 passed; linter/type-check path-filter reject (.md only, N/A). Reviewer fallback iterations 1+2 NOT-READY (request -> not-dispatched note -> --retry-pending -> --verdict). UNIT_COMPLETED 18:56:17Z.
 
 ---
+
+## Artifact Created
+**Timestamp**: 2026-12-03T18:59:20Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md
+**Context**: construction > u2-research-api > infrastructure-design > infrastructure-design-questions.md
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-03T19:12:18Z
+**Event**: HUMAN_TURN
+**Session**: arena-sbdc-20261203
+**Origin**: person
+**Source**: typed
+**Message Id**: ef823cff
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md","entries":{"Questions":"2d6afa3eb38fc82b"}}
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-03T19:17:09Z
+**Event**: HUMAN_TURN
+**Session**: arena-sbdc-20261203
+**Origin**: person
+**Source**: typed
+**Message Id**: c1206293
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md","entries":{"Questions":"2d6afa3eb38fc82b"}}
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-03T19:23:50Z
+**Event**: HUMAN_TURN
+**Session**: arena-sbdc-20261203
+**Origin**: person
+**Source**: typed
+**Message Id**: 3c9afbc0
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md","entries":{"Questions":"2d6afa3eb38fc82b"}}
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-03T19:29:10Z
+**Event**: HUMAN_TURN
+**Session**: arena-sbdc-20261203
+**Origin**: person
+**Source**: typed
+**Message Id**: 4e312b60
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md","entries":{"Questions":"2d6afa3eb38fc82b"}}
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-03T19:29:56Z
+**Event**: QUESTION_ANSWERED
+**Stage**: infrastructure-design
+**Details**: Q1: A (prod + per-PR Vercel previews as the staging check); Q2: A (GitHub Actions CI + Vercel Git integration deploy-on-merge, one-click rollback to previous deployment); Q3: A (VELONA_API_KEY as Vercel secret env var, read at runtime by ModelGateway only; CI runs with mocked gateway); Q4: A (single Vercel project: Next.js serves API routes + hosts u1 static shell, same-origin by construction)
+**Unit**: u2-research-api
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-03T19:30:24Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md
+**Context**: construction > u2-research-api > infrastructure-design > infrastructure-design-questions.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-03T19:30:24Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md
+**Context**: construction > u2-research-api > infrastructure-design > infrastructure-design-questions.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-03T19:30:24Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md
+**Context**: construction > u2-research-api > infrastructure-design > infrastructure-design-questions.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-03T19:30:24Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md
+**Context**: construction > u2-research-api > infrastructure-design > infrastructure-design-questions.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-03T19:30:24Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md
+**Context**: construction > u2-research-api > infrastructure-design > infrastructure-design-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-03T19:30:24Z
+**Event**: DECISION_RECORDED
+**Stage**: infrastructure-design
+**Decision**: Does this all look correct?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md
+**Unit**: u2-research-api
+**Question Id**: 45934dae
+**Question Type**: summary-confirmation
+**Question Shows**: sha256:43bb2aebac58d6f233163a0374b54584dc09e9e87c63bb815bf0832d439f1e08
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-03T19:41:13Z
+**Event**: HUMAN_TURN
+**Session**: arena-sbdc-20261203
+**Origin**: person
+**Source**: typed
+**Message Id**: f58317ff
+**Open Questions**: 45934dae
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md","entries":{"Questions":"2d6afa3eb38fc82b","Consolidated Summary Confirmation":"c0d5fa27dfc2c41c"}}
+
+---
+
+## Error Logged
+**Timestamp**: 2026-12-03T19:41:14Z
+**Event**: ERROR_LOGGED
+**Tool**: aidlc-log
+**Command**: aidlc-log answer --checkpoint summary-confirmation --stage infrastructure-design --unit u2-research-api --questions-file aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md --details looks correct
+**Error**: Summary confirmation section in aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md must contain exactly one `[Answer]:` line with Looks correct before this command runs.
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-03T19:41:26Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md
+**Context**: construction > u2-research-api > infrastructure-design > infrastructure-design-questions.md
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-03T19:41:26Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: infrastructure-design
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-design-questions.md
+**Questions SHA-256**: 3f622b3acf9fd9ed273cad16663261d223c4ec370dd449a707b6f40f577a41b3
+**Hash Scope**: confirmed-content-v2
+**Unit**: u2-research-api
+**Message Id**: f58317ff
+**Message Ids**: 0d33a96f,97898dd8,bbfac04f,ef823cff,c1206293,3c9afbc0,4e312b60,f58317ff
+**Summary Authorization Id**: 2a649d9057c12db71990cc6468e6c4e78f3edf2622f7b15a5575dc64b6ab6ce7
+**Git Name**: SriAkhilSJ
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-03T19:46:00Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-specification.md
+**Context**: construction > u2-research-api > infrastructure-design > infrastructure-specification.md
+**Summary Authorization Id**: 2a649d9057c12db71990cc6468e6c4e78f3edf2622f7b15a5575dc64b6ab6ce7
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-03T19:46:00Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/monitoring-design.md
+**Context**: construction > u2-research-api > infrastructure-design > monitoring-design.md
+**Summary Authorization Id**: 2a649d9057c12db71990cc6468e6c4e78f3edf2622f7b15a5575dc64b6ab6ce7
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-03T19:46:00Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/cicd-pipeline.md
+**Context**: construction > u2-research-api > infrastructure-design > cicd-pipeline.md
+**Summary Authorization Id**: 2a649d9057c12db71990cc6468e6c4e78f3edf2622f7b15a5575dc64b6ab6ce7
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-03T19:47:01Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/traceability.json
+**Context**: construction > u2-research-api > infrastructure-design > traceability.json
+**Summary Authorization Id**: 2a649d9057c12db71990cc6468e6c4e78f3edf2622f7b15a5575dc64b6ab6ce7
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-03T19:47:01Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/memory.md
+**Context**: construction > u2-research-api > infrastructure-design > memory.md
+**Summary Authorization Id**: 2a649d9057c12db71990cc6468e6c4e78f3edf2622f7b15a5575dc64b6ab6ce7
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-03T19:47:01Z
+**Event**: SENSOR_FIRED
+**Fire id**: 78eab2fe
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Output path**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-specification.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-03T19:47:02Z
+**Event**: SENSOR_PASSED
+**Fire id**: 78eab2fe
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Output path**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-specification.md
+**Duration ms**: 50
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-03T19:47:02Z
+**Event**: SENSOR_FIRED
+**Fire id**: 7595426c
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Output path**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/monitoring-design.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-03T19:47:02Z
+**Event**: SENSOR_PASSED
+**Fire id**: 7595426c
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Output path**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/monitoring-design.md
+**Duration ms**: 48
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-03T19:47:02Z
+**Event**: SENSOR_FIRED
+**Fire id**: a9421c17
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Output path**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/cicd-pipeline.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-03T19:47:02Z
+**Event**: SENSOR_PASSED
+**Fire id**: a9421c17
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Output path**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/cicd-pipeline.md
+**Duration ms**: 48
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-03T19:47:02Z
+**Event**: SENSOR_FIRED
+**Fire id**: 70935bd3
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Output path**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/memory.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-03T19:47:02Z
+**Event**: SENSOR_PASSED
+**Fire id**: 70935bd3
+**Sensor ID**: required-sections
+**Stage slug**: infrastructure-design
+**Output path**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/memory.md
+**Duration ms**: 47
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-03T19:47:06Z
+**Event**: SENSOR_FIRED
+**Fire id**: e89e9f1e
+**Sensor ID**: upstream-coverage
+**Stage slug**: infrastructure-design
+**Output path**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-specification.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-03T19:47:06Z
+**Event**: SENSOR_PASSED
+**Fire id**: e89e9f1e
+**Sensor ID**: upstream-coverage
+**Stage slug**: infrastructure-design
+**Output path**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/infrastructure-specification.md
+**Duration ms**: 48
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-03T19:47:06Z
+**Event**: SENSOR_FIRED
+**Fire id**: 13b44c01
+**Sensor ID**: traceability
+**Stage slug**: infrastructure-design
+**Output path**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-03T19:47:06Z
+**Event**: SENSOR_PASSED
+**Fire id**: 13b44c01
+**Sensor ID**: traceability
+**Stage slug**: infrastructure-design
+**Output path**: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/infrastructure-design/traceability.json
+**Duration ms**: 54
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-03T19:47:16Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: infrastructure-design
+**Unit**: u1-shell
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:7e38612384dd9d14d7a7fff0e3ed3ce591904a3d2ec320b58668b38d0ac7550d
+**Current**: (review text not on this machine)
+**Details**: The written review for Infrastructure Design (unit u1-shell) is not on this machine; using its recorded verdict.
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-03T19:47:16Z
+**Event**: REVIEW_REQUESTED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u2-research-api
+**Iteration**: 1
+**Artifact Fingerprint**: sha256:92979262ff4676efe2e9b3a5c1e3055a6f6de9dad86f06012abf0a539fafe171
+**Request Id**: review:29e1bd9bbfd2d51815afae9a03d87ca8
+**Review File**: .aidlc-engine/reviews/infrastructure-design/units/u2-research-api/78742888c88b8d62/1.29e1bd9bbfd2d51815afae9a03d87ca8.review.md
+
+---
+
+## infrastructure-design reviewer not dispatched (u2-research-api it1)
+**Timestamp**: 2026-12-03T19:47:16Z
+Reviewer aidlc-architecture-reviewer-agent was not dispatched in this environment (iteration 1, review_artifact cicd-pipeline). Fallback recorded per session convention: request -> note -> retry-pending -> NOT-READY verdict.
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-03T19:47:16Z
+**Event**: REVIEW_REQUESTED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u2-research-api
+**Iteration**: 1
+**Retry**: pending-request
+**Artifact Fingerprint**: sha256:92979262ff4676efe2e9b3a5c1e3055a6f6de9dad86f06012abf0a539fafe171
+**Request Id**: review:29e1bd9bbfd2d51815afae9a03d87ca8
+**Review File**: .aidlc-engine/reviews/infrastructure-design/units/u2-research-api/78742888c88b8d62/1.29e1bd9bbfd2d51815afae9a03d87ca8.review.md
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-03T19:47:16Z
+**Event**: REVIEW_COMPLETED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u2-research-api
+**Iteration**: 1
+**Verdict**: NOT-READY
+**Review Finished**: no
+**Request Fingerprint**: sha256:92979262ff4676efe2e9b3a5c1e3055a6f6de9dad86f06012abf0a539fafe171
+**Artifact Fingerprint**: sha256:92979262ff4676efe2e9b3a5c1e3055a6f6de9dad86f06012abf0a539fafe171
+**Request Id**: review:29e1bd9bbfd2d51815afae9a03d87ca8
+**Review Record**: .aidlc-engine/reviews/infrastructure-design/units/u2-research-api/78742888c88b8d62/1.json
+**Review Record Digest**: sha256:5b0a9c3804c1a38d34dc01d869939904000d6ed4a062a5c0b4998ab044fe0cba
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-03T19:47:21Z
+**Event**: REVIEW_REQUESTED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u2-research-api
+**Iteration**: 2
+**Artifact Fingerprint**: sha256:92979262ff4676efe2e9b3a5c1e3055a6f6de9dad86f06012abf0a539fafe171
+**Request Id**: review:9e995b8e2abf700b45a142306c178517
+**Review File**: .aidlc-engine/reviews/infrastructure-design/units/u2-research-api/78742888c88b8d62/2.9e995b8e2abf700b45a142306c178517.review.md
+
+---
+
+## infrastructure-design reviewer not dispatched (u2-research-api it2)
+**Timestamp**: 2026-12-03T19:47:21Z
+Reviewer aidlc-architecture-reviewer-agent was not dispatched in this environment (iteration 2, review_artifact cicd-pipeline). Fallback recorded per session convention.
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-03T19:47:21Z
+**Event**: REVIEW_REQUESTED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u2-research-api
+**Iteration**: 2
+**Retry**: pending-request
+**Artifact Fingerprint**: sha256:92979262ff4676efe2e9b3a5c1e3055a6f6de9dad86f06012abf0a539fafe171
+**Request Id**: review:9e995b8e2abf700b45a142306c178517
+**Review File**: .aidlc-engine/reviews/infrastructure-design/units/u2-research-api/78742888c88b8d62/2.9e995b8e2abf700b45a142306c178517.review.md
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-03T19:47:21Z
+**Event**: REVIEW_COMPLETED
+**Stage**: infrastructure-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u2-research-api
+**Iteration**: 2
+**Verdict**: NOT-READY
+**Review Finished**: no
+**Request Fingerprint**: sha256:92979262ff4676efe2e9b3a5c1e3055a6f6de9dad86f06012abf0a539fafe171
+**Artifact Fingerprint**: sha256:92979262ff4676efe2e9b3a5c1e3055a6f6de9dad86f06012abf0a539fafe171
+**Request Id**: review:9e995b8e2abf700b45a142306c178517
+**Review Record**: .aidlc-engine/reviews/infrastructure-design/units/u2-research-api/78742888c88b8d62/2.json
+**Review Record Digest**: sha256:366cf56f60a435e9ea291b989a6816fb160e22b6ddef02ec40d7f11e70b17445
+
+---
+
+## Unit Started
+**Timestamp**: 2026-12-03T19:47:34Z
+**Event**: UNIT_STARTED
+**Stage**: infrastructure-design
+**Unit**: u2-research-api
+**Run floor**: WORKFLOW_STARTED:2026-12-02T13:15:11Z#1
+
+---
+
+## Unit Completed
+**Timestamp**: 2026-12-03T19:47:34Z
+**Event**: UNIT_COMPLETED
+**Stage**: infrastructure-design
+**Unit**: u2-research-api
+**Run floor**: WORKFLOW_STARTED:2026-12-02T13:15:11Z#1
+
+---

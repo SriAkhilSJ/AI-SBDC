@@ -1,0 +1,62 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u2-research-api",
+  "upstream_ids": ["NFR1.1", "NFR1.2", "NFR1.3", "NFR1.4", "NFR1.5", "NFR1.6", "NFR5.1", "NFR3.1", "NFR4.1", "NFR4.2", "NFR3.2"],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "Vercel Functions serverless compute with response streaming on /api/research, standard memory, free-tier duration envelope (infrastructure-specification Deployment/resource-sizing rows)"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "N/A",
+      "target": "source-stage budget is enforced in-code (5 s hard per feed, parallel allSettled inside one invocation); no queue/worker/infra resource applies (SCALE7 zero-storage mandate)"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "response streaming enabled on the /api/research route handler and /api/* excluded from CDN caching so first bytes flush immediately (infrastructure-specification Infrastructure Services, CDN + Functions rows)"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "/api/pdf runs as its own Vercel Function (standard memory) rendering in-process and streaming raw bytes back; no object storage provisioned (infrastructure-specification Services, zero-storage mandate)"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "N/A",
+      "target": "flush cadence (<= 250 ms buffered tick) is an in-code mechanism; the platform passes streamed bytes through unbuffered, which the NFR1.3 streaming/CDN configuration already secures"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "N/A",
+      "target": "zod whole-request gate runs in-handler before any egress; no WAF or infra validation layer on the free tier, and the fixed feed catalogue closes SSRF (security-design) so none is needed"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "N/A",
+      "target": "the idle window is the platform function execution envelope itself and the mapping to 503 retryable is in-code (reliability-design RES2/NFR5.1); no dedicated infrastructure resource applies"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "VELONA_API_KEY stored as Vercel sensitive/secret env var (production + preview) on project ai-sbdc, runtime-only read by ModelGateway (AUTHZ1); CI never holds a key (cicd-pipeline Secrets, infrastructure-specification Secrets Management)"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "no persistence/storage/queue resources provisioned at all (SEC2/SCALE7 zero-storage mandate) so runs die with the invocation; key availability gated by env-var presence on project ai-sbdc (infrastructure-specification Storage + Secrets rows)"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "N/A",
+      "target": "the fixed {code,message,retryable} envelope is constructed in-code from allowlisted copy; the platform passes handler responses through unchanged (no custom error pages or CDN error interception for /api/*)"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "N/A",
+      "target": "rendering-side sanitization of untrusted feed content is u1's boundary (logical-components FeedClient note); u2 hands labelled untrusted content over the contract, so no u2 infrastructure resource applies"
+    }
+  ]
+}
