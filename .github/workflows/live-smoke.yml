@@ -78,11 +78,14 @@ jobs:
             ok "POST accepted, runId minted"
             curl -sS -N --max-time 240 -D /tmp/h-s -o /tmp/stream.txt -w "stream: %{http_code} first-byte %{time_starttransfer}s total %{time_total}s\n" "$BASE/api/runs/$RID/stream" || true
             echo "stream-headers:"; head -4 /tmp/h-s
+            echo "::notice title=live-smoke stream::status=$(head -1 /tmp/h-s | tr -d '\r') bytes=$(wc -c < /tmp/stream.txt)"
+            echo "::group::stream body"; cat /tmp/stream.txt | head -c 3000; echo "::endgroup::"
             grep -q "event: progress" /tmp/stream.txt && ok "progress events streamed" || bad "no progress events"
             NPROG=$(grep -c "event: progress" /tmp/stream.txt || true)
             NSEC=$(grep -c "event: section" /tmp/stream.txt || true)
             NPART=$(grep -c "event: partial" /tmp/stream.txt || true)
             echo "events: progress=$NPROG section=$NSEC partial=$NPART complete=$(grep -c 'event: complete' /tmp/stream.txt || true) error=$(grep -c 'event: error' /tmp/stream.txt || true)"
+            echo "::notice title=live-smoke events::progress=$NPROG section=$NSEC partial=$NPART complete=$(grep -c 'event: complete' /tmp/stream.txt || true) error=$(grep -c 'event: error' /tmp/stream.txt || true)"
             if grep -q "event: complete" /tmp/stream.txt; then
               ok "run COMPLETED with a report (sections=$NSEC partial=$NPART)"
               LAST=$(grep -A1 "event: complete" /tmp/stream.txt | tail -1)
@@ -97,6 +100,7 @@ jobs:
             elif grep -q "event: error" /tmp/stream.txt; then
               ERR=$(grep -A1 "event: error" /tmp/stream.txt | tail -1)
               echo "run errored: $ERR"
+              echo "::error title=live-smoke run error::${ERR:0:250}"
               echo "$ERR" | grep -Eq '"code":"(unavailable|retryable|interrupted)"' && ok "error envelope shape valid" || bad "error envelope shape wrong"
               echo "$ERR" | grep -q '"code":"unavailable"' && echo "::notice::Model unavailable — key/base-URL mismatch? Check MODEL_BASE_URL/MODEL_NAME in Vercel env."
               echo "$ERR" | grep -Eq 'sk-[A-Za-z0-9]' && bad "KEY-LIKE STRING IN ERROR EVENT" || ok "no key-like strings in error event (scrub)"
@@ -108,4 +112,5 @@ jobs:
 
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "**Result: $PASS passed, $FAIL failed**" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=live-smoke result::$PASS passed, $FAIL failed"
           [ "$FAIL" -eq 0 ]
