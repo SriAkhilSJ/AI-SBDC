@@ -23,8 +23,9 @@ export async function GET(
 ): Promise<Response> {
   const { pathname } = new URL(req.url);
   const stream = pathname.match(/^\/api\/runs\/([^/]+)\/stream\/?$/);
-  if (stream) {
-    return streamRun(req, { params: Promise.resolve({ runId: decodeURIComponent(stream[1]) }) });
+  const streamId = stream?.[1];
+  if (streamId) {
+    return streamRun(req, { params: Promise.resolve({ runId: decodeURIComponent(streamId) }) });
   }
   void context;
   return NextResponse.json(problemBody("validation"), { status: 404 });
@@ -39,8 +40,9 @@ export async function POST(
     return startRun(req);
   }
   const pdf = pathname.match(/^\/api\/runs\/([^/]+)\/pdf\/?$/);
-  if (pdf) {
-    return pdfRun(req, { params: Promise.resolve({ runId: decodeURIComponent(pdf[1]) }) });
+  const pdfId = pdf?.[1];
+  if (pdfId) {
+    return pdfRun(req, { params: Promise.resolve({ runId: decodeURIComponent(pdfId) }) });
   }
   void context;
   return NextResponse.json(problemBody("validation"), { status: 404 });
