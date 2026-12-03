@@ -1,0 +1,103 @@
+# Post-deploy live smoke — cicd-pipeline.md Stage 4 checklist, runnable against any
+# deployment URL (default: this branch's Vercel preview alias). The model key lives
+# only in Vercel env (VELONA_API_KEY); nothing here reads or prints it.
+name: live-smoke
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Deployment base URL to smoke"
+        required: false
+        default: "https://ai-sbdc-git-arena-021bc91b-ai-sbdc-sri-akhil-sj-s-projects.vercel.app"
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Wait for deployment to answer
+        env:
+          BASE: ${{ inputs.base_url }}
+        run: |
+          for i in $(seq 1 36); do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -m 10 "$BASE/" || true)
+            if [ "$code" = "200" ]; then echo "up (try $i)"; exit 0; fi
+            echo "try $i: HTTP $code"; sleep 10
+          done
+          echo "deployment never answered 200"; exit 1
+
+      - name: Smoke battery (Stage 4 checklist)
+        env:
+          BASE: ${{ inputs.base_url }}
+        run: |
+          set -u
+          PASS=0; FAIL=0
+          ok()  { echo "PASS: $1"; PASS=$((PASS+1)); echo "- ✅ $1" >> "$GITHUB_STEP_SUMMARY"; }
+          bad() { echo "FAIL: $1"; FAIL=$((FAIL+1)); echo "- ❌ $1" >> "$GITHUB_STEP_SUMMARY"; }
+
+          echo "## Live smoke — $BASE" >> "$GITHUB_STEP_SUMMARY"
+
+          # 1. Shell loads over HTTPS (one-origin Q4)
+          curl -sS -D /tmp/h-root -o /tmp/root.html -w "root: %{http_code} %{content_type} %{time_total}s\n" "$BASE/"
+          grep -qi "<!doctype html" /tmp/root.html && ok "GET / serves the shell (doctype html)" || bad "GET / missing shell doctype"
+          grep -qi "cache-control: no-cache" /tmp/h-root && ok "HTML cache-control: no-cache" || bad "HTML cache-control missing no-cache"
+          grep -qi "strict-transport-security" /tmp/h-root && ok "HSTS header present" || bad "HSTS header missing"
+          grep -qi "x-content-type-options: nosniff" /tmp/h-root && ok "nosniff present" || bad "nosniff missing"
+          grep -qi "x-frame-options: deny" /tmp/h-root && ok "frame DENY present" || bad "frame DENY missing"
+          ASSET=$(grep -o '/assets/[^"]*\.css' /tmp/root.html | head -1)
+          if [ -n "${ASSET:-}" ]; then
+            curl -sS -D /tmp/h-a -o /dev/null "$BASE$ASSET"
+            grep -qi "cache-control: public, max-age=31536000, immutable" /tmp/h-a && ok "hashed asset immutable ($ASSET)" || bad "hashed asset not immutable ($ASSET)"
+          else
+            bad "no css asset found in index.html"
+          fi
+
+          # 2. Invalid body -> 400 validation envelope within ~100ms (NFR1.6 shape check)
+          R=$(curl -sS -o /tmp/bad.json -w '%{http_code} %{time_total}' -X POST "$BASE/api/runs" -H 'content-type: application/json' -d '{"text":"","place":"Mysuru","depth":"short"}')
+          echo "invalid POST: $R"
+          case "$R" in 400*) ok "invalid POST -> 400 ($R s)";; *) bad "invalid POST not 400: $R";; esac
+          grep -q '"code":"validation"' /tmp/bad.json && ok "400 envelope shape {code:validation}" || bad "400 envelope shape wrong: $(cat /tmp/bad.json)"
+          T=$(echo "$R" | cut -d' ' -f2)
+          awk -v t="$T" 'BEGIN{exit !(t<=0.5)}' && ok "validation latency ${T}s (budget 0.1s locally; generous bound over HTTPS)" || bad "validation latency ${T}s too high"
+
+          # 3. Real research run streams and completes (the live key test)
+          RUN=$(curl -sS -o /tmp/run.json -w '%{http_code}' -X POST "$BASE/api/runs" -H 'content-type: application/json' \
+            -d '{"text":"organic tiffin delivery for working professionals in the city","place":"Mysuru","depth":"short"}')
+          echo "start run: HTTP $RUN body=$(cat /tmp/run.json)"
+          RID=$(grep -o '"runId":"[^"]*"' /tmp/run.json | cut -d'"' -f4)
+          if [ -z "$RID" ]; then
+            bad "POST /api/runs did not return a runId"
+          else
+            ok "POST accepted, runId minted"
+            curl -sS -N --max-time 240 -D /tmp/h-s -o /tmp/stream.txt -w "stream: %{http_code} first-byte %{time_starttransfer}s total %{time_total}s\n" "$BASE/api/runs/$RID/stream" || true
+            echo "stream-headers:"; head -4 /tmp/h-s
+            grep -q "event: progress" /tmp/stream.txt && ok "progress events streamed" || bad "no progress events"
+            NPROG=$(grep -c "event: progress" /tmp/stream.txt || true)
+            NSEC=$(grep -c "event: section" /tmp/stream.txt || true)
+            NPART=$(grep -c "event: partial" /tmp/stream.txt || true)
+            echo "events: progress=$NPROG section=$NSEC partial=$NPART complete=$(grep -c 'event: complete' /tmp/stream.txt || true) error=$(grep -c 'event: error' /tmp/stream.txt || true)"
+            if grep -q "event: complete" /tmp/stream.txt; then
+              ok "run COMPLETED with a report (sections=$NSEC partial=$NPART)"
+              LAST=$(grep -A1 "event: complete" /tmp/stream.txt | tail -1)
+              echo "$LAST" | grep -q '"problemStatement"' && ok "report payload has problemStatement" || bad "report payload missing problemStatement"
+              echo "$LAST" | grep -q '"place":"Mysuru"' && ok "report payload scoped to place" || bad "report payload missing place"
+              echo "$LAST" | grep -Eq 'sk-[A-Za-z0-9]' && bad "KEY-LIKE STRING IN EVENT" || ok "no key-like strings in events (scrub)"
+              # 4. PDF Short downloads (bytes, no share link)
+              curl -sS -o /tmp/report.pdf -w "pdf: %{http_code} %{content_type} %{size_download}B %{time_total}s\n" \
+                -X POST "$BASE/api/runs/$RID/pdf" -H 'content-type: application/json' -d '{"depth":"short"}'
+              head -c 5 /tmp/report.pdf | grep -q "%PDF" && ok "PDF Short starts with %PDF" || bad "PDF bytes invalid"
+              grep -qi "application/pdf" /dev/null 2>/dev/null; echo "pdf-size: $(wc -c < /tmp/report.pdf) bytes"
+            elif grep -q "event: error" /tmp/stream.txt; then
+              ERR=$(grep -A1 "event: error" /tmp/stream.txt | tail -1)
+              echo "run errored: $ERR"
+              echo "$ERR" | grep -Eq '"code":"(unavailable|retryable|interrupted)"' && ok "error envelope shape valid" || bad "error envelope shape wrong"
+              echo "$ERR" | grep -q '"code":"unavailable"' && echo "::notice::Model unavailable — key/base-URL mismatch? Check MODEL_BASE_URL/MODEL_NAME in Vercel env."
+              echo "$ERR" | grep -Eq 'sk-[A-Za-z0-9]' && bad "KEY-LIKE STRING IN ERROR EVENT" || ok "no key-like strings in error event (scrub)"
+              bad "run did not complete (see error envelope above)"
+            else
+              bad "stream ended without complete or error"
+            fi
+          fi
+
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Result: $PASS passed, $FAIL failed**" >> "$GITHUB_STEP_SUMMARY"
+          [ "$FAIL" -eq 0 ]
