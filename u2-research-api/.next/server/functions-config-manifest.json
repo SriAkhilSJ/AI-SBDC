@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "functions": {
+    "/[[...path]]": {},
+    "/api/runs/[runId]/pdf": {
+      "maxDuration": 120
+    },
+    "/api/runs/[runId]/stream": {
+      "maxDuration": 300
+    },
+    "/api/runs": {}
+  }
+}

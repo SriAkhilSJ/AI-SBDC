@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Sample feed</title>
+    <item><title><![CDATA[Cloud kitchens expand in Mysuru]]></title></item>
+    <item><title>Tiffin service startup raises seed round</title></item>
+    <item><title><![CDATA[Local food startup adds weekend menu]]></title></item>
+  </channel>
+</rss>

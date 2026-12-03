@@ -1,0 +1,202 @@
+/**
+ * ResearchOrchestrator — the run pipeline (W1–W5, BR2–BR4): shortlist →
+ * per-sector sources (parallel, 5 s hard timeouts) → synthesis → assembly →
+ * terminal event. Sequence numbers are assigned by the run store (BR2.1);
+ * `complete` fires only with a validated ReportPayload (BR2.3); failures map
+ * to the fixed envelopes (W5 table). The idle-window watchdog is the RES2
+ * safety valve: a run that stops producing events surfaces `error interrupted`,
+ * never a hung socket.
+ */
+import { appendEvent, setState, type RunRecord } from "@/pipeline/run-store";
+import { collectSectorFeeds, type SectorFeedOutcome } from "@/feeds/client";
+import { callModel, ModelError, MAX_MODEL_RETRIES } from "@/model/gateway";
+import {
+  chunkSection,
+  parseRecommendation,
+  recommendationPrompt,
+  ReportValidationError,
+  sectionPrompt,
+  sectionTitle,
+} from "@/report/builder";
+import { logLine } from "@/log/logger";
+import { unexpectedProblem } from "@/lib/envelope";
+import type { ProblemCode, ProblemEnvelope } from "@/lib/schemas";
+import { localize } from "@/feeds/catalogue";
+
+const IDLE_WINDOW_MS = Number(process.env.IDLE_WINDOW_MS ?? 60_000);
+
+function progress(text: string): string {
+  // Safe-copy narration only (BR4.3): fixed phrasing, catalogue names, no raw errors.
+  return text.slice(0, 500);
+}
+
+export async function runPipeline(record: RunRecord): Promise<void> {
+  const t0 = Date.now();
+  let feedsMs = 0;
+  let modelMs = 0;
+  let assemblyMs = 0;
+  let partialCount = 0;
+
+  // RES2 watchdog: any silent stretch beyond the idle window ends the run
+  // as `interrupted` with the stream closed.
+  let lastActivity = Date.now();
+  const watchdog = setInterval(() => {
+    if (Date.now() - lastActivity > IDLE_WINDOW_MS && record.state !== "complete") {
+      clearInterval(watchdog);
+      if (record.state !== "failed" && record.state !== "interrupted") {
+        emitError(record, "interrupted");
+      }
+    }
+  }, 1_000);
+  const touch = (): void => {
+    lastActivity = Date.now();
+  };
+
+  const emit = (event: Parameters<typeof appendEvent>[1]): void => {
+    touch();
+    appendEvent(record, event);
+  };
+
+  try {
+    setState(record, "streaming");
+    logLine("run_start", { run_id: record.runId, count: record.shortlist.length });
+
+    emit({ type: "progress", text: progress("shortlisting sectors") });
+
+    // Sources phase: parallel across sectors, 5 s hard timeout per feed (NFR1.2, Q1 A).
+    const feedsStart = Date.now();
+    const outcomes: SectorFeedOutcome[] = [];
+    for (const spec of record.shortlist) {
+      emit({ type: "progress", text: progress(`checking sources for ${spec.sector}`) });
+    }
+    const collected = await collectSectorFeeds(record.shortlist, record.request.place);
+    outcomes.push(...collected);
+    feedsMs = Date.now() - feedsStart;
+    record.feedDead = outcomes.reduce((n, o) => n + o.results.filter((r) => !r.ok).length, 0);
+
+    // AC2.4.2: when EVERY source in the run failed, this is a failed run (US2.3
+    // path) — never a complete result with empty sections. Per-section failures
+    // still degrade to `partial` below (BR4.2).
+    if (outcomes.length > 0 && outcomes.every((o) => o.allFailed)) {
+      emitError(record, "retryable");
+      return;
+    }
+
+    // Synthesis phase: per sector, in catalogue order.
+    for (const [index, outcome] of outcomes.entries()) {
+      const spec = record.shortlist[index];
+      if (!spec) continue;
+      const title = sectionTitle(spec, record.request.place);
+      emit({ type: "progress", text: progress(`drafting section ${spec.sector}`) });
+
+      const snippets = outcome.results
+        .filter((r) => r.ok && r.payload)
+        .map((r) => `- ${r.payload}`)
+        .join("\n")
+        .slice(0, 6000);
+
+      const modelStart = Date.now();
+      const answer = await callModel({
+        messages: sectionPrompt(spec, record.request.place, record.request.text, record.request.depth, snippets),
+      });
+      modelMs += Date.now() - modelStart;
+      record.modelRetries += answer.retries;
+
+      const partial = outcome.allFailed;
+      if (partial) {
+        partialCount += 1;
+        record.partialKeys.add(spec.sector);
+        emit({ type: "progress", text: progress("sources slow — continuing with what we have") });
+      }
+
+      const key = `sector-${index + 1}`;
+      const chunks = chunkSection(key, title, answer.text || "The sources did not support a write-up for this sector.", partial);
+      record.sections.push(...chunks);
+      for (const chunk of chunks) {
+        emit(partial ? { type: "partial", section: chunk } : { type: "section", section: chunk });
+      }
+    }
+
+    // Assembly phase: recommendation + contacts → validated ReportPayload → `complete`.
+    const assemblyStart = Date.now();
+    emit({ type: "progress", text: progress("putting your recommendation together") });
+    const summaries = record.shortlist
+      .map((spec, i) => {
+        const outcome = outcomes[i];
+        const snippet = outcome?.results.filter((r) => r.ok).map((r) => r.payload).join(" | ") ?? "";
+        return `## ${spec.sector}\n${snippet.slice(0, 1500)}`;
+      })
+      .join("\n")
+      .slice(0, 12000);
+    const seeds = record.shortlist
+      .map((spec) => spec.contactsSeeds.map((s) => localize(s, record.request.place)).join(", "))
+      .join("; ")
+      .slice(0, 500);
+
+    const recommendation = await callModel({
+      messages: recommendationPrompt(record.request.place, record.request.text, summaries, seeds),
+    });
+    record.modelRetries += recommendation.retries;
+
+    let payload;
+    try {
+      payload = parseRecommendation(
+        recommendation.text,
+        record.runId,
+        record.request.place,
+        record.shortlist.map((s) => s.sector),
+      );
+    } catch (error) {
+      if (error instanceof ReportValidationError) {
+        // Server bug → generic retryable; never a malformed `complete` (W3).
+        emitError(record, "retryable");
+        return;
+      }
+      throw error;
+    }
+    assemblyMs = Date.now() - assemblyStart;
+    record.draft = payload;
+    emit({ type: "complete", report: payload });
+    setState(record, "complete");
+    logLine("run_complete", {
+      run_id: record.runId,
+      duration_ms: Date.now() - t0,
+      feeds_ms: feedsMs,
+      model_ms: modelMs,
+      assembly_ms: assemblyMs,
+      partial_count: partialCount,
+      model_retry: record.modelRetries,
+      feed_dead: record.feedDead,
+    });
+  } catch (error) {
+    if (error instanceof ModelError) {
+      emitError(record, error.failure);
+      return;
+    }
+    // Unexpected: generic retryable, never internals (NFR4.2).
+    emitError(record, unexpectedProblem().code as ProblemCode);
+  } finally {
+    clearInterval(watchdog);
+  }
+}
+
+/** Emit the terminal `error` event and close the run (BR2.3: no `complete` follows). */
+export function emitError(record: RunRecord, code: ProblemCode | "unavailable" | "retryable" | "interrupted"): void {
+  const envelope: ProblemEnvelope =
+    code === "interrupted"
+      ? { code: "interrupted", message: "Research was interrupted before it finished.", retryable: true }
+      : code === "unavailable"
+        ? { code: "unavailable", message: "Research is temporarily unavailable.", retryable: false }
+        : { code: "retryable", message: "Research hit a temporary snag. Please retry.", retryable: true };
+  appendEvent(record, { type: "error", error: envelope });
+  setState(record, code === "interrupted" ? "interrupted" : "failed");
+  logLine("error", {
+    run_id: record.runId,
+    code: envelope.code,
+    partial_count: record.partialKeys.size,
+    model_retry: record.modelRetries,
+    feed_dead: record.feedDead,
+  });
+}
+
+export { MAX_MODEL_RETRIES };
