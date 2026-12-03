@@ -2,6 +2,9 @@
 # deployment URL (default: this branch's Vercel preview alias). The model key lives
 # only in Vercel env (VELONA_API_KEY); nothing here reads or prints it.
 name: live-smoke
+# workflow_dispatch: manual runs (once this file lands on the default branch).
+# push (paths: this file): each edit of this workflow fires a smoke run on the
+# branch — the way to run the checklist from a feature branch.
 on:
   workflow_dispatch:
     inputs:
@@ -9,6 +12,9 @@ on:
         description: "Deployment base URL to smoke"
         required: false
         default: "https://ai-sbdc-git-arena-021bc91b-ai-sbdc-sri-akhil-sj-s-projects.vercel.app"
+  push:
+    paths:
+      - ".github/workflows/live-smoke.yml"
 jobs:
   smoke:
     runs-on: ubuntu-latest
