@@ -41,6 +41,13 @@ The one small backend (`u2-research-api/`, standalone npm package `@sbdc/researc
 - Dev server: `cd u2-research-api && npm run dev` (needs `VELONA_API_KEY` in `.env.local` for live runs; tests never need it).
 - Build: `cd u2-research-api && npm run build` (prebuild syncs `u1-shell/dist` into `public/shell` when present).
 
+## Loop-back 1 repair (Build-and-Test → code-generation replay)
+
+- `app/[[...path]]/route.ts`: shell root now resolved by exported `findShellRoot(cwd)` — first existing candidate of `<cwd>/public/shell` (production-safe under `next start`), then the legacy module-relative path; the compiled-output resolution (`.next/public/shell`) was the SHELL-HOST failure Build-and-Test caught live.
+- Serving extracted to exported `shellResponse(shellRoot, rel)` (containment + infra-spec cache rules + SPA fallback unchanged); `GET` composes the two plus the missing-shell notice.
+- Regression scenario `tests/shell-host.scenarios.spec.ts` (4 tests): fixture-tree resolution, immutable/no-cache headers, SPA fallback, and a deterministic cwd-level `GET /` check (works on CI where `public/shell` is uncommitted and locally after sync).
+- Suite: **73/73** green; `tsc --noEmit` clean.
+
 ## Known gaps / honest notes
 
 - Live feed quality depends on the public RSS endpoint (by design: failures degrade to `partial`, DEGR1).

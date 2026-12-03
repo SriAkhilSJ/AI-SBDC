@@ -32,7 +32,7 @@ Vercel's Git integration builds and deploys production automatically on merge to
 ### Stage 4 — Post-deploy smoke (manual checklist on the production URL)
 
 1. Shell loads over HTTPS; static assets served from cache headers as designed.
-2. `POST /api/research` with an **invalid** body → 400 `{code:"validation",message,retryable:false}` within ~100 ms (NFR1.6 shape check — no provider call happens).
+2. `POST /api/runs` with an **invalid** body → 400 `{code:"validation",message,retryable:false}` within ~100 ms (NFR1.6 shape check — no provider call happens).
 3. Security headers present (HSTS, nosniff, frame DENY).
 4. A real research run streams and completes; a PDF Short downloads.
 

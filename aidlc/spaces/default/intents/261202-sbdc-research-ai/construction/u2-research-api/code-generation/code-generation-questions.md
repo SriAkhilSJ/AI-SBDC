@@ -14,8 +14,8 @@ Approve the code plan for u2-research-api?
 Full plan: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/code-generation/code-generation-plan.md
 Test instructions: aidlc/spaces/default/intents/261202-sbdc-research-ai/construction/u2-research-api/code-generation/unit-test-instructions.md
 
-[Approval Fingerprint]: sha256:v3:e9edb778f23ca48d15fbfc517612df2d2f557623f14c2ae79b132da90756dbaf
-[Planned Source]: 05aedbe59fed23d0cf9ce09bc108c95ca687f1cf99373350c282ac40296a6931
+[Approval Fingerprint]: sha256:v3:6d0583bf9ce89f82691d8f87f066c2b6a9bc6d7efe821677dda5ad0edbf46bfa
+[Planned Source]: acf90f1653543ff14aed7d10836c32cb27873874bc615ec015bceea9b1370ad5
 
 - A. Approve Plan
 - B. Request Changes

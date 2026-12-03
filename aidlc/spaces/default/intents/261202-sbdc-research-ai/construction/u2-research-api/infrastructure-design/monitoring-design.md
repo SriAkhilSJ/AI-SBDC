@@ -17,7 +17,7 @@ Implements the `observability-design` strategy (JSON log families, request-id/ru
 | Source stage duration (`feeds_ms`) | `run_complete` line | ≤ 6 s typical; 5 s hard timeout per feed (NFR1.2) | Research freshness without stalling the stream (DEGR1 partial on miss) |
 | First model delta latency (`model_stream` first event) | `model_stream` log family | ≤ 2.5 s to first bytes (NFR1.3) | Perceived responsiveness of the chat-style stream |
 | Report assembly (`assembly_ms`) | `run_complete` line | ≤ 1 s (NFR1.4) | Keeps the stream gap-free between sections |
-| PDF build time (`pdf_build_ms`) | `/api/pdf` handler log line | Short ≤ 15 s (Deep ≤ 25 s target) (performance-design NFR1.4 path) | Download SLA; render must never block the research stream |
+| PDF build time (`pdf_build_ms`) | `POST /api/runs/{runId}/pdf` handler log line | Short ≤ 15 s (Deep ≤ 25 s target) (performance-design NFR1.4 path) | Download SLA; render must never block the research stream |
 | Request validation latency | `request` log family | ≤ 100 ms → 400 `code:validation` (NFR1.6) | Cheap fast-fail before any provider/feed work |
 | Partial sections (`partial_count`) | `run_complete` line | Any > 0 → inspect feed window | DEGR1 honesty marker: `partial` beats `error` |
 | Provider retries (`model_retry`) / terminal failures (`model_fail`) | pipeline log family | retries ≤ 3 in-run (Q2 A); `model_fail` any > 0 → provider health check | Provider jitter visibility (SCALE3/4) |

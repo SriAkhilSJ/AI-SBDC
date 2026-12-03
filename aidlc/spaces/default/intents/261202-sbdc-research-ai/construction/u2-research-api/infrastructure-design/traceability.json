@@ -6,7 +6,7 @@
     {
       "id": "NFR1.1",
       "status": "OK",
-      "target": "Vercel Functions serverless compute with response streaming on /api/research, standard memory, free-tier duration envelope (infrastructure-specification Deployment/resource-sizing rows)"
+      "target": "Vercel Functions serverless compute with response streaming on GET /api/runs/{runId}/stream, standard memory, free-tier duration envelope (infrastructure-specification Deployment/resource-sizing rows)"
     },
     {
       "id": "NFR1.2",
@@ -16,12 +16,12 @@
     {
       "id": "NFR1.3",
       "status": "OK",
-      "target": "response streaming enabled on the /api/research route handler and /api/* excluded from CDN caching so first bytes flush immediately (infrastructure-specification Infrastructure Services, CDN + Functions rows)"
+      "target": "response streaming enabled on the GET /api/runs/{runId}/stream route handler and /api/* excluded from CDN caching so first bytes flush immediately (infrastructure-specification Infrastructure Services, CDN + Functions rows)"
     },
     {
       "id": "NFR1.4",
       "status": "OK",
-      "target": "/api/pdf runs as its own Vercel Function (standard memory) rendering in-process and streaming raw bytes back; no object storage provisioned (infrastructure-specification Services, zero-storage mandate)"
+      "target": "POST /api/runs/{runId}/pdf runs as its own Vercel Function (standard memory) rendering in-process and streaming raw bytes back; no object storage provisioned (infrastructure-specification Services, zero-storage mandate)"
     },
     {
       "id": "NFR1.5",

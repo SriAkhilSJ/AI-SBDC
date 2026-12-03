@@ -83,11 +83,11 @@
 
 
 
+- **Active Unit**: u2-research-api
 
+- **Unit Stage**: nfr-design
 
-
-
-
+- **Unit State**: in-progress
 
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
@@ -149,7 +149,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-03T19:47:34Z
+- **Last Updated**: 2026-12-03T16:12:54Z
 
 - **Construction Autonomy Mode**: autonomous
 

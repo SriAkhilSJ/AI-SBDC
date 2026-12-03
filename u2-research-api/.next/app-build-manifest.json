@@ -7,12 +7,12 @@
       "static/chunks/main-app-c1532ef50aa77d54.js",
       "static/chunks/app/api/runs/[runId]/pdf/route-d3f2e7a69c5f8701.js"
     ],
-    "/[[...path]]/route": [
+    "/api/runs/route": [
       "static/chunks/webpack-23055d52f9c766c3.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/58-c28ff8f0f0abb352.js",
       "static/chunks/main-app-c1532ef50aa77d54.js",
-      "static/chunks/app/[[...path]]/route-d3f2e7a69c5f8701.js"
+      "static/chunks/app/api/runs/route-d3f2e7a69c5f8701.js"
     ],
     "/api/runs/[runId]/stream/route": [
       "static/chunks/webpack-23055d52f9c766c3.js",
@@ -21,12 +21,12 @@
       "static/chunks/main-app-c1532ef50aa77d54.js",
       "static/chunks/app/api/runs/[runId]/stream/route-d3f2e7a69c5f8701.js"
     ],
-    "/api/runs/route": [
+    "/[[...path]]/route": [
       "static/chunks/webpack-23055d52f9c766c3.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/58-c28ff8f0f0abb352.js",
       "static/chunks/main-app-c1532ef50aa77d54.js",
-      "static/chunks/app/api/runs/route-d3f2e7a69c5f8701.js"
+      "static/chunks/app/[[...path]]/route-d3f2e7a69c5f8701.js"
     ]
   }
 }

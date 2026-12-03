@@ -13,7 +13,7 @@ Consumes for this stage: `nfr-design/performance-design.md`, `security-design.md
 
 | Facet | Choice | Rationale |
 |---|---|---|
-| Compute model | **Serverless** — Vercel Functions via Next.js App Router route handlers (`/api/research` SSE stream, `/api/pdf` download); no containers, no VMs | Zero-ops free tier; per-request scale-out matches the stateless design (SCALE5 — scale-out only, no scaling config to run); streaming responses supported (NFR1.3); one deploy covers API + PDF (tech-stack) |
+| Compute model | **Serverless** — Vercel Functions via Next.js App Router route handlers (`POST /api/runs`, `GET /api/runs/{runId}/stream` SSE, `POST /api/runs/{runId}/pdf`); no containers, no VMs | Zero-ops free tier; per-request scale-out matches the stateless design (SCALE5 — scale-out only, no scaling config to run); streaming responses supported (NFR1.3); one deploy covers API + PDF (tech-stack) |
 | Networking topology | Platform-managed HTTPS ingress + CDN edge; **egress = outbound `fetch` only** to the fixed sector→feed catalogue and the model provider endpoint; no VPC/subnet/peering | Same-origin shell⇄API (contract-summary) — the shell and API live under one origin, no CORS surface; fixed catalogue makes SSRF impossible (security-design); no private networking exists to misconfigure |
 | Storage strategy | **None** — no database, queue, cache, search index, or object bucket; only in-memory per-instance state (rate-limiter counters) | Zero-persistence mandate (SEC2/SCALE7): nothing to leak, breach, migrate, back up, or pay for; report history is client-side by design (FD W7) |
 | Environments | **production** (`main`) + **preview** (every PR gets a free Vercel preview deployment = the staging check) + **local dev** (`npm run dev`) (Q1 A) | Solo zero-budget MVP: the preview URL *is* staging; no second project to drift; no promotion machinery |
@@ -26,7 +26,7 @@ Consumes for this stage: `nfr-design/performance-design.md`, `security-design.md
 
 | Service | Role | Configuration | Notes |
 |---|---|---|---|
-| Vercel Functions (`/api/research`, `/api/pdf`) | compute | Standard memory, default region, free-tier duration envelope, response streaming enabled on `/api/research` | Route handlers run the RouteEdge → ResearchOrchestrator → ModelGateway → ReportBuilder chain (logical-components); PDF renders in-process and streams bytes back |
+| Vercel Functions (`/api/runs` family: POST start, GET stream, POST pdf) | compute | Standard memory, default region, free-tier duration envelope, response streaming enabled on `GET /api/runs/{runId}/stream` | Route handlers run the RouteEdge → ResearchOrchestrator → ModelGateway → ReportBuilder chain (logical-components); PDF renders in-process and streams bytes back |
 | Vercel CDN / Edge Network | cdn | Hashed static assets `public, max-age=31536000, immutable`; `index.html` `no-cache`; **`/api/*` never cached** (dynamic passthrough so SSE first bytes flush immediately, NFR1.3) | Serves u1's shell from the same project (Q4 A); edge cache is the only "cache" in the system |
 | Vercel DNS | dns | Platform-managed `*.vercel.app` | Custom domain = post-MVP, free-tier compatible |
 | Vercel Environment Variables | secrets (config) | `VELONA_API_KEY` — type **sensitive/secret**, targets **production + preview** (already provisioned on project `ai-sbdc`) | The only secret in the system; read at call time by `ModelGateway` only (AUTHZ1); rotation = update value + redeploy |
