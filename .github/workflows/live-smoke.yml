@@ -23,18 +23,19 @@ jobs:
     steps:
       - name: Wait for deployment to answer
         env:
-          BASE: ${{ inputs.base_url }}
+          BASE: ${{ inputs.base_url || 'https://ai-sbdc-git-arena-021bc91b-ai-sbdc-sri-akhil-sj-s-projects.vercel.app' }}
         run: |
           for i in $(seq 1 36); do
             code=$(curl -sS -o /dev/null -w '%{http_code}' -m 10 "$BASE/" || true)
             if [ "$code" = "200" ]; then echo "up (try $i)"; exit 0; fi
             echo "try $i: HTTP $code"; sleep 10
           done
+          echo "deployment never answered 200 (last HTTP $code)" >> "$GITHUB_STEP_SUMMARY"
           echo "deployment never answered 200"; exit 1
 
       - name: Smoke battery (Stage 4 checklist)
         env:
-          BASE: ${{ inputs.base_url }}
+          BASE: ${{ inputs.base_url || 'https://ai-sbdc-git-arena-021bc91b-ai-sbdc-sri-akhil-sj-s-projects.vercel.app' }}
         run: |
           set -u
           PASS=0; FAIL=0
