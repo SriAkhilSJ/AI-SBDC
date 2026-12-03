@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { POST } from "../app/api/runs/[runId]/pdf/route";
+import { pdfRun as POST } from "@/http/handlers";
 import { createRun, resetStore, type RunRecord } from "@/pipeline/run-store";
 import { SECTOR_CATALOGUE } from "@/feeds/catalogue";
 import type { ReportPayload } from "@/lib/schemas";

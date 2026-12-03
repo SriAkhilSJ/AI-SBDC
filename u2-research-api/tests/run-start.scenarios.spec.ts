@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { POST } from "../app/api/runs/route";
+import { startRun as POST } from "@/http/handlers";
 import { resetStore } from "@/pipeline/run-store";
 
 vi.mock("@/pipeline/orchestrator", () => ({

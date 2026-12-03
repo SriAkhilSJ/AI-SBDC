@@ -1,0 +1,213 @@
+/**
+ * HTTP handlers for the /api surface (W1 run start, W2 stream, W4 pdf).
+ *
+ * These live outside `app/` so the whole API ships as ONE Vercel function
+ * (app/api/[[...path]]/route.ts). The run store is per-instance by design
+ * (BR6.5 — the server persists nothing), so run creation, event streaming and
+ * pdf rendering must share one lambda process or the stream/pdf requests would
+ * land in a different instance's empty store and 404. Keep the three entry
+ * points in this one module — do not split them back into separate route files.
+ */
+import { NextResponse, type NextRequest } from "next/server";
+import { PdfRequestSchema, PDF_CONTENT_TYPE, StartRunRequestSchema } from "@/lib/schemas";
+import { problemBody, unknownRunProblem, ProblemError } from "@/lib/envelope";
+import { rateLimiter } from "@/ratelimit/bucket";
+import { createRun, getRun, isTerminal, type RunRecord } from "@/pipeline/run-store";
+import { selectShortlist } from "@/feeds/catalogue";
+import { runPipeline } from "@/pipeline/orchestrator";
+import { renderPdf } from "@/report/pdf";
+import type { RunEvent } from "@/lib/schemas";
+import { logLine, newRequestId } from "@/log/logger";
+import { randomUUID } from "node:crypto";
+
+function clientIp(req: NextRequest): string {
+  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+}
+
+/**
+ * POST /api/runs — start a research run (W1, BR1).
+ * Whole-request validation → rate buckets → 202 { runId } → pipeline kicked
+ * asynchronously so the SSE endpoint attaches to an already-running job.
+ */
+export async function startRun(req: NextRequest): Promise<NextResponse> {
+  const requestId = newRequestId();
+  const startedAt = Date.now();
+  const route = "/api/runs";
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    logLine("request", { request_id: requestId, route, status: 400, duration_ms: Date.now() - startedAt, outcome: "validation" });
+    return NextResponse.json(problemBody("validation"), { status: 400 });
+  }
+
+  // Whole-request gate (BR1.1): any failure → 400 validation, no run created.
+  // The place rule is strict at the server: present AND non-empty after trim,
+  // never defaulted (US1.2) — the contract's min(1) alone admits whitespace.
+  const parsed = StartRunRequestSchema.safeParse(body);
+  if (!parsed.success || parsed.data.place.trim().length === 0) {
+    logLine("request", { request_id: requestId, route, status: 400, duration_ms: Date.now() - startedAt, outcome: "validation" });
+    return NextResponse.json(problemBody("validation"), { status: 400 });
+  }
+
+  // Rate buckets (BR5.5): 30 req/min + 3 runs/min per IP, best-effort per instance.
+  const ip = clientIp(req);
+  if (rateLimiter.overCap(ip, "request") || rateLimiter.overCap(ip, "run")) {
+    logLine("request", { request_id: requestId, route, status: 429, duration_ms: Date.now() - startedAt, outcome: "rate_limited" });
+    return NextResponse.json(problemBody("retryable", true), { status: 429 });
+  }
+
+  const runId = randomUUID();
+  const shortlist = selectShortlist(parsed.data.place);
+  const record = createRun(runId, parsed.data, shortlist);
+  void runPipeline(record); // async kick: the stream endpoint attaches to this job
+
+  logLine("request", { request_id: requestId, run_id: runId, route, status: 202, duration_ms: Date.now() - startedAt, outcome: "accepted" });
+  return NextResponse.json({ runId }, { status: 202 });
+}
+
+function sseChunk(event: RunEvent): string {
+  return `event: ${event.type}\nid: ${event.seq}\ndata: ${JSON.stringify(event)}\n\n`;
+}
+
+/**
+ * GET /api/runs/{runId}/stream — SSE stream of run events (W2, BR2).
+ * Events are seq-ordered (BR2.1); the terminal event closes the stream
+ * (contract: no auto re-open). Unknown runId → 404 Problem.
+ */
+export async function streamRun(
+  _req: NextRequest,
+  context: { params: Promise<{ runId: string }> },
+): Promise<Response> {
+  const requestId = newRequestId();
+  const { runId } = await context.params;
+  const record: RunRecord | undefined = getRun(runId);
+  if (!record) {
+    const { body, status } = unknownRunProblem();
+    return NextResponse.json(body, { status });
+  }
+
+  const encoder = new TextEncoder();
+  let detach: (() => void) | null = null;
+
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      let closed = false;
+      const safeEnqueue = (chunk: string): void => {
+        if (closed) return;
+        try {
+          controller.enqueue(encoder.encode(chunk));
+        } catch {
+          closed = true;
+        }
+      };
+
+      const finish = (): void => {
+        if (closed) return;
+        closed = true;
+        detach?.();
+        try {
+          controller.close();
+        } catch {
+          /* already closed */
+        }
+      };
+
+      // Replay what the run has produced so far (the shell opens the stream
+      // right after 202; seq stays contract-monotonic either way).
+      for (const event of record.events) safeEnqueue(sseChunk(event));
+
+      const listener = (event: RunEvent): void => {
+        safeEnqueue(sseChunk(event));
+        if (event.type === "complete" || event.type === "error") finish();
+      };
+      record.listeners.add(listener);
+      detach = () => record.listeners.delete(listener);
+
+      // Serverless safety: if the kick from startRun never got to run (its
+      // lambda can freeze right after the 202), start the pipeline from the
+      // stream request, which pins this instance alive for the whole run.
+      if (record.state === "created") void runPipeline(record);
+
+      if (isTerminal(record.state)) finish();
+    },
+    cancel() {
+      // Listener gone: the run continues to terminal on its own (BR1.3).
+      detach?.();
+    },
+  });
+
+  logLine("request", {
+    request_id: requestId,
+    run_id: runId,
+    route: "/api/runs/:runId/stream",
+    status: 200,
+    outcome: "stream_open",
+  });
+
+  return new Response(stream, {
+    headers: {
+      "content-type": "text/event-stream; charset=utf-8",
+      "cache-control": "no-cache, no-transform",
+      connection: "keep-alive",
+      "x-accel-buffering": "no",
+    },
+  });
+}
+
+/**
+ * POST /api/runs/{runId}/pdf — render the run's report PDF at the requested
+ * depth (W4, BR7): raw application/pdf bytes, no share link. The body's
+ * `depth` is its own (BR7.2). Unknown runId → Problem; renderer crash →
+ * `retryable` Problem (never HTML).
+ */
+export async function pdfRun(
+  req: NextRequest,
+  context: { params: Promise<{ runId: string }> },
+): Promise<Response> {
+  const requestId = newRequestId();
+  const startedAt = Date.now();
+  const { runId } = await context.params;
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json(problemBody("validation"), { status: 400 });
+  }
+  const parsed = PdfRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(problemBody("validation"), { status: 400 });
+  }
+
+  const record = getRun(runId);
+  if (!record || record.draft === null) {
+    const { body: problem, status } = unknownRunProblem();
+    return NextResponse.json(problem, { status });
+  }
+
+  try {
+    const bytes = await renderPdf(record.draft, record.sections, parsed.data.depth);
+    logLine("request", {
+      request_id: requestId,
+      run_id: runId,
+      route: "/api/runs/:runId/pdf",
+      status: 200,
+      duration_ms: Date.now() - startedAt,
+      outcome: "pdf_rendered",
+    });
+    return new Response(bytes as BodyInit, {
+      headers: {
+        "content-type": PDF_CONTENT_TYPE,
+        "content-disposition": `attachment; filename="sbdc-research-${runId.slice(0, 8)}.pdf"`,
+      },
+    });
+  } catch {
+    // Renderer crash → generic retryable Problem, never an error page (W4).
+    logLine("error", { request_id: requestId, run_id: runId, code: "retryable", duration_ms: Date.now() - startedAt });
+    return NextResponse.json(problemBody("retryable"), { status: 503 });
+  }
+}
+
+export { ProblemError };

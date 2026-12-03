@@ -36,7 +36,7 @@ Source: `engine sensor-traceability --stage build-and-test` (2026-12-03, replay 
 | AC1.3.2 | true | u1-shell/tests/ShellReducer.test.ts; u3-contracts/tests/start-run.test.ts |
 | AC2.1.1 | true | u2-research-api/src/feeds/catalogue.ts |
 | AC2.1.2 | true | u2-research-api/src/feeds/client.ts |
-| AC2.2.1 | true | u1-shell/src/components/StreamView.tsx; u2-research-api/app/api/runs/[runId]/stream/route.ts; u3-contracts/src/schemas/events.ts |
+| AC2.2.1 | true | u1-shell/src/components/StreamView.tsx; u2-research-api/src/http/handlers.ts; u3-contracts/src/schemas/events.ts |
 | AC2.2.2 | true | u1-shell/tests/FocusManager.test.tsx; u2-research-api/src/pipeline/orchestrator.ts; u3-contracts/tests/events.test.ts |
 | AC2.3.1 | true | u1-shell/src/components/Blocks.tsx; u2-research-api/src/lib/envelope.ts; u3-contracts/src/schemas/events.ts |
 | AC2.3.2 | true | u1-shell/tests/App.flow.test.tsx; u2-research-api/tests/errors.scenarios.spec.ts; u3-contracts/src/schemas/problem.ts |
@@ -49,7 +49,7 @@ Source: `engine sensor-traceability --stage build-and-test` (2026-12-03, replay 
 | AC3.2.2 | true | u1-shell/tests/App.flow.test.tsx |
 | AC4.1.1 | true | u1-shell/src/lib/PdfClient.ts; u2-research-api/src/report/builder.ts |
 | AC4.1.2 | true | u1-shell/src/lib/PdfClient.ts |
-| AC4.2.1 | true | u1-shell/tests/PdfClient.test.ts; u2-research-api/app/api/runs/[runId]/pdf/route.ts; u3-contracts/src/schemas/pdf.ts |
+| AC4.2.1 | true | u1-shell/tests/PdfClient.test.ts; u2-research-api/src/http/handlers.ts; u3-contracts/src/schemas/pdf.ts |
 | AC4.2.2 | true | u1-shell/src/components/ResultView.tsx; u2-research-api/src/report/pdf.tsx; u3-contracts/tests/pdf.test.ts |
 | AC5.1.1 | true | u1-shell/src/components/AppShell.tsx |
 | AC5.1.2 | true | u1-shell/src/components/HistoryPanel.tsx |

@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { GET as streamGET } from "../../app/api/runs/[runId]/stream/route";
+import { streamRun as streamGET } from "@/http/handlers";
 import { runPipeline } from "@/pipeline/orchestrator";
 import { createRun, resetStore } from "@/pipeline/run-store";
 import { SECTOR_CATALOGUE } from "@/feeds/catalogue";

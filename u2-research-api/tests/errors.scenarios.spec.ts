@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { POST } from "../app/api/runs/route";
+import { startRun as POST } from "@/http/handlers";
 import { runPipeline } from "@/pipeline/orchestrator";
 import { createRun, resetStore, type RunRecord } from "@/pipeline/run-store";
 import { SECTOR_CATALOGUE } from "@/feeds/catalogue";
