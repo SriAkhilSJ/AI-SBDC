@@ -1,6 +1,0 @@
-{
-  "/api/runs/[runId]/pdf/route": "/api/runs/[runId]/pdf",
-  "/api/runs/route": "/api/runs",
-  "/api/runs/[runId]/stream/route": "/api/runs/[runId]/stream",
-  "/[[...path]]/route": "/[[...path]]"
-}
