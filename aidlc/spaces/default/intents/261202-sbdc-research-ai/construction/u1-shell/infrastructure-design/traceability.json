@@ -1,0 +1,86 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u1-shell",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR3.5",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR4.3",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR5.1"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "PerfMarks stream-event-render mark plus CI-tested rAF pipeline (monitoring-design budget table)"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "Vite hashed-asset caching headers + BundleBudget <= 150 KB gzip CI gate (infrastructure-specification, cicd-pipeline)"
+    },
+    {
+      "id": "NFR3.5",
+      "status": "OK",
+      "target": "HTTPS/HSTS/nosniff/referrer/DENY headers at the static edge (infrastructure-specification caching table)"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "history-read/history-save PerfMarks in dev console report (monitoring-design)"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "budgeted interaction points observed by PerfMarks; no field RUM in MVP (monitoring-design)"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "zero client secrets: empty VITE_* namespace asserted in CI, server-only env storage (infrastructure-specification)"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "MarkdownSection sanitizer covered by unit gates in the verify pipeline (cicd-pipeline parity rule)"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "no analytics/beacons/session replay; console context lines exclude content (monitoring-design privacy alignment)"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "OK",
+      "target": "HistoryStore validate-on-read exercised by the vitest gate (cicd-pipeline test gate)"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "onerror/unhandledrejection console handlers plus unknown-event unit tests (monitoring-design, cicd-pipeline)"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "expected-failure states surface as DegradationRouter console lines in monitoring-design; test gate covers reducer"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "storage-fault paths unit-tested through the CI test gate (cicd-pipeline)"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "PR verify pipeline gates + per-PR previews + SHA-linked deploys (cicd-pipeline)"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "stage": "nfr-design",
+  "unit": "u3-contracts",
+  "upstream_ids": [
+    "NFR3.1",
+    "NFR4.1"
+  ],
+  "coverage": [
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "Secrets Management + Encryption Design: ModelGateway chokepoint, env-only key, never logged/returned/shown"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "Fail-Safe Rendering: finished state only on terminal done event; error/interrupted states stay visibly partial"
+    }
+  ]
+}

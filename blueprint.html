@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBDC Research — Blueprint (Rough Mockups)</title>
+<style>
+  :root { --ink:#1a1a2e; --muted:#555; --line:#ddd; --accent:#2b6cb0; --bg:#f7f7f9; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: var(--ink); background: var(--bg); margin: 0; padding: 2rem 1rem 4rem; }
+  main { max-width: 860px; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 2rem; }
+  h1 { font-size: 1.6rem; border-bottom: 3px solid var(--accent); padding-bottom: .4rem; }
+  h2 { font-size: 1.2rem; color: var(--accent); margin-top: 2.2rem; }
+  h3 { font-size: 1.02rem; margin-top: 1.6rem; }
+  p, li { line-height: 1.55; color: #333; }
+  .meta { color: var(--muted); font-size: .9rem; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 6px; overflow-x: auto; font-size: .82rem; line-height: 1.35; }
+  .note { background: #fffbe6; border-left: 4px solid #e6a700; padding: .6rem .9rem; font-size: .92rem; margin: 1rem 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th, td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #eef2f7; }
+  footer { max-width: 860px; margin: 1rem auto 0; color: var(--muted); font-size: .85rem; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SBDC Research — Blueprint</h1>
+  <p class="meta">Rough Mockups (stage 4 of 19) · generated from <code>wireframes.md</code> and <code>user-flow.md</code> · grounded in the intent statement, scope document, and intent backlog.</p>
+
+  <div class="note">Approval status: this blueprint mirrors the wireframes awaiting your review. Reply <strong>1</strong> to Approve (continue with the open finding accepted) or <strong>2</strong> for Request Changes.</div>
+
+  <h2>1. Information Architecture</h2>
+  <ul>
+    <li><strong>Start view</strong> (entry): text input panel — type what you feel or want, with your place in the text. Research runs <em>inline</em> on this same screen. History link in the header.</li>
+    <li><strong>Result view</strong>: recommendation with trending signal, problem statement, startup contacts, report depth choice, PDF download.</li>
+    <li><strong>History view</strong>: saved past reports; one click from any screen.</li>
+    <li>Single-page structure: Start &lt;-&gt; Result, Start &lt;-&gt; History. No follow-up chat in v1.</li>
+  </ul>
+
+  <h2>2. Screen: Start (with inline progress)</h2>
+  <pre>
++--------------------------------------------------+
+| [Logo] SBDC Research          [History]          |
++--------------------------------------------------+
+|                                                  |
+|  What do you feel or want to build?              |
+|  +--------------------------------------------+  |
+|  | e.g. I want to start a business in cafe    |  |
+|  | in Whitefield, Bangalore                   |  |
+|  +--------------------------------------------+  |
+|  [ Start research ]                              |
+|                                                  |
+|  -- progress state (same screen, after submit) --|
+|  | Researching sectors for your input...       |  |
+|  | [=========>         ] 55%                  |  |
+|                                                  |
++--------------------------------------------------+
+  </pre>
+  <ul>
+    <li><strong>States:</strong> empty (placeholder + hint), loading (inline progress above), error ("Research could not start — check your connection" + Retry).</li>
+    <li><strong>Accessibility:</strong> h1 page heading; header/main/footer landmarks; keyboard entry = text area; progress announced politely to screen readers.</li>
+    <li><strong>Mobile:</strong> single stacked column, full-width input and button, touch targets ≥ 44×44 px.</li>
+  </ul>
+
+  <h2>3. Screen: Result</h2>
+  <pre>
++--------------------------------------------------+
+| [Logo] SBDC Research          [History]          |
++--------------------------------------------------+
+| Your sector recommendation                       |
+| +----------------------------------------------+ |
+| | Chosen sector: &lt;name&gt;   Trending: &lt;signal&gt;   | |
+| +----------------------------------------------+ |
+| Problem statement                                |
+| &lt;2-4 sentence write-up&gt;                          |
+|                                                  |
+| Recent startup contacts                          |
+|  - &lt;name&gt; - &lt;city&gt; - &lt;link&gt;                      |
+|  - &lt;name&gt; - &lt;city&gt; - &lt;link&gt;                      |
+|                                                  |
+| Report depth: ( ) Short   ( ) Deep               |
+| [ Download PDF ]                                 |
+|                                                  |
++--------------------------------------------------+
+  </pre>
+  <ul>
+    <li><strong>States:</strong> loading (skeleton blocks), success (above), error (Retry back to Start), partial (incomplete sources are labeled, never hidden).</li>
+    <li><strong>Accessibility:</strong> h2 per block; radio group with arrow keys; download is the primary action; trending shown with icon + text, not color alone.</li>
+    <li><strong>Mobile:</strong> blocks stack; download button full width.</li>
+  </ul>
+
+  <h2>4. Screen: History</h2>
+  <pre>
++--------------------------------------------------+
+| [Logo] SBDC Research          [History]          |
++--------------------------------------------------+
+| Your past reports                                |
+| +----------------------------------------------+ |
+| | &lt;sector&gt; - &lt;place&gt;        &lt;date&gt;   [Open]    | |
+| | &lt;sector&gt; - &lt;place&gt;        &lt;date&gt;   [Open]    | |
+| +----------------------------------------------+ |
+|                                                  |
++--------------------------------------------------+
+  </pre>
+  <ul>
+    <li><strong>States:</strong> empty ("No reports yet — start your first research." + button), populated (newest first), error (Retry).</li>
+    <li><strong>Accessibility:</strong> semantic list; each Open names its sector; keyboard entry = first item.</li>
+  </ul>
+
+  <h2>5. User Flow</h2>
+  <pre>
+[Open site]
+    |
+    v
+[Start view: type input + place]
+    |
+    v
+[Start research] ---> (empty input) ---> [inline hint, stay]
+    |
+    v
+[Inline progress on Start view] ---> (failure) ---> [error + Retry]
+    |
+    v
+[Result view: recommendation + trending]
+    |
+    +----> [Problem statement]
+    +----> [Startup contacts]
+    +----> [Pick depth: Short / Deep]
+    |
+    v
+[Download PDF] -----> [PDF saved to device]
+    |
+    v
+[History view] -----> [Open a past report]
+  </pre>
+  <ul>
+    <li><strong>Success:</strong> deep-analysis PDF with graphs downloaded; the report is saved and findable in History.</li>
+    <li><strong>Error paths:</strong> empty input → inline hint; research failure → plain-language error + Retry; model key missing/exhausted → clear "temporarily unavailable" message; partial sources → labeled as incomplete.</li>
+  </ul>
+
+  <h2>6. Design Notes</h2>
+  <table>
+    <tr><th>Area</th><th>Decision</th></tr>
+    <tr><td>Screens in v1</td><td>Start, progress (inline on Start), Result, History — all confirmed</td></tr>
+    <tr><td>Brand / visual style</td><td>Not yet defined — clean default look for now</td></tr>
+    <tr><td>Devices</td><td>Desktop and mobile browsers both</td></tr>
+    <tr><td>Accessibility</td><td>Not yet defined by you — sensible defaults applied (keyboard, labels, contrast, non-color-only indicators)</td></tr>
+    <tr><td>PDF</td><td>Download only — no shareable link</td></tr>
+    <tr><td>Open item</td><td>Sector breadth per run (AI shortlist vs fixed list vs you name them) — still open from Scope Definition</td></tr>
+  </table>
+</main>
+<footer>Companion rendering of ideation/rough-mockups/wireframes.md and user-flow.md — those files remain the record.</footer>
+</body>
+</html>

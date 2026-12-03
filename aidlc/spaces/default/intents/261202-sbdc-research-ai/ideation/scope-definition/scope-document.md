@@ -1,0 +1,37 @@
+# Scope Document
+
+Grounded in the intent statement (`ideation/intent-capture/intent-statement.md`), the feasibility assessment (`ideation/feasibility/feasibility-assessment.md`), the constraint register (`ideation/feasibility/constraint-register.md`), and the confirmed answers in `scope-definition-questions.md` (Q1–Q5).
+
+## In Scope (v1)
+
+- The core loop: the user types what they feel or want (with their place read from the input text) → the AI researches candidate sectors → recommends which sector to choose. [Q1][intent]
+- Saved history of past reports — the user can come back to reports they generated. [Q1]
+- Trending-sector signal ("what's hot right now") in the recommendation. [Q2]
+- A written problem statement for the chosen sector. [Q2]
+- A choice of report depth/length (short vs deep). [Q2]
+- Contacts of recent startups in the output — added by the person at the summary confirmation: "Also providing contacts of recent startups,it's great i feel,as SBDC did😁" [Q2][feedback]
+- PDF report with deep analysis and graphs, downloadable (download is fine — no shareable link). [Q2][intent]
+- Research scoped to the user's place from their input text — never whole-world analysis. [project rule][intent]
+
+## Out of Scope (this version)
+
+- Live paid market-data feeds — curated and free sources only. [intent]
+- Accounts or billing. [intent]
+- A mobile app — website only. [intent]
+- Shareable links to reports — downloading the PDF is enough. [Q2]
+- A follow-up conversation about the same research — not selected for v1. [Q1]
+- Whole-world analysis — the product always works from the user's place. [project rule]
+- Sector breadth per run: not yet defined — open (see Open Items). [Q3]
+
+## Value Stream
+
+User input (place + intent text) → sector research over free/public sources with the AI agent → analysis, trending signal, and recommendation → problem statement + startup contacts → report generation with graphs → PDF download → saved to history.
+
+## Success Metrics
+
+- The user receives a PDF report with deep analysis, research, and graphs — "pure SBDC" quality. [intent]
+
+## Open Items
+
+- Sector breadth per run is "not yet defined" (Q3): whether the AI picks the candidate shortlist, a fixed 3–5 list, or the user names them — settle before or during construction. [Q3]
+- Regulatory floor from feasibility: a basic privacy notice for user-typed input, pending the "not yet defined" regulatory answer. [feasibility Q2]

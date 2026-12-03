@@ -1,0 +1,15 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-contracts",
+  "version": 1,
+  "writes": [
+    { "path": "u3-contracts/src/" },
+    { "path": "u3-contracts/tests/" },
+    { "path": "u3-contracts/package.json" },
+    { "path": "u3-contracts/package-lock.json" },
+    { "path": "u3-contracts/tsconfig.json" },
+    { "path": "u3-contracts/vitest.config.ts" },
+    { "path": "u3-contracts/README.md" },
+    { "path": ".gitignore" }
+  ]
+}

@@ -1,0 +1,108 @@
+import { describe, expect, it, vi } from "vitest";
+import { consumeStream } from "../src/state/StreamConsumer";
+import type { RunEvent } from "../src/lib/contracts";
+
+type Handler = ((ev: { data: string }) => void) | null;
+
+class MockEventSource {
+  static instances: MockEventSource[] = [];
+  onmessage: Handler = null;
+  onerror: (() => void) | null = null;
+  closed = false;
+  constructor(public url: string) {
+    MockEventSource.instances.push(this);
+  }
+  close(): void {
+    this.closed = true;
+  }
+  emit(payload: unknown): void {
+    this.onmessage?.({ data: JSON.stringify(payload) });
+  }
+  emitRaw(data: string): void {
+    this.onmessage?.({ data });
+  }
+}
+
+beforeEach(() => {
+  MockEventSource.instances = [];
+});
+
+function setup() {
+  const onEvent = vi.fn<(e: RunEvent) => void>();
+  const onDisconnect = vi.fn();
+  const handle = consumeStream(
+    "run-9",
+    { onEvent, onDisconnect },
+    MockEventSource as unknown as new (url: string) => never,
+  );
+  const source = MockEventSource.instances[0];
+  return { onEvent, onDisconnect, handle, source };
+}
+
+describe("StreamConsumer", () => {
+  it("subscribes to the contract stream endpoint", () => {
+    setup();
+    expect(MockEventSource.instances[0].url).toBe("/api/runs/run-9/stream");
+  });
+
+  it("dispatches valid events", () => {
+    const { onEvent, source } = setup();
+    source.emit({ type: "progress", seq: 1, text: "hi" });
+    expect(onEvent).toHaveBeenCalledTimes(1);
+    expect(onEvent.mock.calls[0][0]).toMatchObject({ type: "progress" });
+    expect(source.closed).toBe(false);
+  });
+
+  it("ignores unknown event types without closing (NFR4.3)", () => {
+    const { onEvent, onDisconnect, source } = setup();
+    source.emit({ type: "telemetry", seq: 1 });
+    expect(onEvent).not.toHaveBeenCalled();
+    expect(onDisconnect).not.toHaveBeenCalled();
+    expect(source.closed).toBe(false);
+  });
+
+  it("malformed known event stops the render via onDisconnect (NFR4.3)", () => {
+    const { onEvent, onDisconnect, source } = setup();
+    source.emit({ type: "section", seq: 1 }); // missing section payload
+    expect(onEvent).not.toHaveBeenCalled();
+    expect(onDisconnect).toHaveBeenCalledTimes(1);
+    expect(source.closed).toBe(true);
+  });
+
+  it("closes on terminal complete — no auto re-open (contract)", () => {
+    const { onEvent, source } = setup();
+    source.emit({
+      type: "complete",
+      seq: 2,
+      report: {
+        runId: "run-9",
+        sector: "S",
+        trending: "T",
+        problemStatement: "P",
+        contacts: [],
+        place: "X",
+        savedAt: "2026-12-03T10:00:00.000Z",
+      },
+    });
+    expect(onEvent).toHaveBeenCalledTimes(1);
+    expect(source.closed).toBe(true);
+    // messages after close are ignored
+    source.emit({ type: "progress", seq: 3, text: "late" });
+    expect(onEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("connection drop maps to onDisconnect (interrupted) and closes", () => {
+    const { onDisconnect, source } = setup();
+    source.onerror?.();
+    expect(onDisconnect).toHaveBeenCalledTimes(1);
+    expect(source.closed).toBe(true);
+  });
+
+  it("non-JSON payload disconnects safely", () => {
+    const { onEvent, onDisconnect, source } = setup();
+    source.emitRaw("{not json");
+    expect(onEvent).not.toHaveBeenCalled();
+    expect(onDisconnect).toHaveBeenCalledTimes(1);
+    expect(source.closed).toBe(true);
+  });
+});
