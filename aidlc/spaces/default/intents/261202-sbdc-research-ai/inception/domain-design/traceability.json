@@ -1,0 +1,41 @@
+{
+  "stage": "domain-design",
+  "upstream_ids": [
+    "US1.1",
+    "US1.2",
+    "US1.3",
+    "US2.1",
+    "US2.2",
+    "US2.3",
+    "US2.4",
+    "US3.1",
+    "US3.2",
+    "US4.1",
+    "US4.2",
+    "US5.1",
+    "US5.2",
+    "US5.3",
+    "US6.1",
+    "US6.2",
+    "US6.3"
+  ],
+  "coverage": [
+    { "id": "US1.1", "status": "OK", "target": "AppShell" },
+    { "id": "US1.2", "status": "OK", "target": "PlaceResolver" },
+    { "id": "US1.3", "status": "OK", "target": "AppShell" },
+    { "id": "US2.1", "status": "OK", "target": "ResearchOrchestrator" },
+    { "id": "US2.2", "status": "OK", "target": "ResearchOrchestrator" },
+    { "id": "US2.3", "status": "OK", "target": "ResearchOrchestrator" },
+    { "id": "US2.4", "status": "OK", "target": "ResearchOrchestrator" },
+    { "id": "US3.1", "status": "OK", "target": "ReportBuilder" },
+    { "id": "US3.2", "status": "OK", "target": "ReportBuilder" },
+    { "id": "US4.1", "status": "OK", "target": "ReportBuilder" },
+    { "id": "US4.2", "status": "OK", "target": "ReportBuilder" },
+    { "id": "US5.1", "status": "OK", "target": "AppShell, HistoryStore" },
+    { "id": "US5.2", "status": "OK", "target": "HistoryStore" },
+    { "id": "US5.3", "status": "OK", "target": "AppShell, HistoryStore" },
+    { "id": "US6.1", "status": "OK", "target": "AppShell" },
+    { "id": "US6.2", "status": "OK", "target": "ModelGateway" },
+    { "id": "US6.3", "status": "OK", "target": "ModelGateway" }
+  ]
+}

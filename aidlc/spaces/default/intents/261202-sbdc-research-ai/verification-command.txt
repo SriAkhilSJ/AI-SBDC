@@ -1,0 +1,1 @@
+cd u3-contracts && npx vitest run && npx tsc --noEmit && cd ../u1-shell && npx tsc --noEmit && npx vitest run

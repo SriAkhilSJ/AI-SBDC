@@ -1,0 +1,37 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-shell",
+  "version": 1,
+  "writes": [
+    {
+      "path": "u1-shell/src/"
+    },
+    {
+      "path": "u1-shell/tests/"
+    },
+    {
+      "path": "u1-shell/scripts/"
+    },
+    {
+      "path": "u1-shell/package.json"
+    },
+    {
+      "path": "u1-shell/package-lock.json"
+    },
+    {
+      "path": "u1-shell/tsconfig.json"
+    },
+    {
+      "path": "u1-shell/vite.config.ts"
+    },
+    {
+      "path": "u1-shell/index.html"
+    },
+    {
+      "path": "u1-shell/.gitignore"
+    },
+    {
+      "path": "u1-shell/README.md"
+    }
+  ]
+}

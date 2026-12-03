@@ -1,0 +1,80 @@
+{
+  "stage": "nfr-design",
+  "unit": "u1-shell",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR3.5",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "StreamConsumer rAF-batched queue: one validated commit per frame, event mark inside flush"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "Vendor-split Vite build, system fonts, initial JS <= 150 KB gzip asserted by BundleBudget"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "HistoryStore index/payload split: one boot read, index-only list render, reference lookup on open"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "Synchronous pending states in reducer transitions; local-only hints and announcements"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "First-party /api/* calls only, fixed zod envelope, no VITE_* secrets, bundle key-pattern check"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "MarkdownSection: markdown -> DOMPurify allowlist -> single sanitized innerHTML; text nodes elsewhere"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "Storage inventory {version, savedAt, report} plus pre-first-run privacy notice; no other outbound channel"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "OK",
+      "target": "HistoryRecord zod validate-on-read with migrate-forward chain; failures discarded before render"
+    },
+    {
+      "id": "NFR3.5",
+      "status": "OK",
+      "target": "HTTPS-only, no secret URLs, prod sourcemaps off, DegradationRouter fixed copy map"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "ShellReducer terminal-event gate: result only on validated complete; single-flight; save-on-complete"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "HistoryStore try/catch boundaries: quota eviction then notice, unusable store degrades sidebar only"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "StreamConsumer validates event union: unknown ignored with dev warn, malformed stops render"
+    }
+  ]
+}
