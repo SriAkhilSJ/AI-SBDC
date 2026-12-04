@@ -97,7 +97,8 @@ export async function callModel(call: ModelCall): Promise<ModelResult> {
             const mres = await fetch(`${baseUrl}/models`, { headers: { authorization: `Bearer ${apiKey}` } });
             const mjson = (await mres.json().catch(() => null)) as { data?: { id?: string }[] } | null;
             const ids = (mjson?.data ?? []).map((d) => d.id ?? "").filter(Boolean);
-            models = ` | models(${ids.length}): ${ids.slice(0, 60).join(",")}`;
+            const hits = ids.filter((id) => /glm|batch|cheap/i.test(id));
+            models = ` | catalog ${ids.length}; glm/batch matches(${hits.length}): ${hits.slice(0, 80).join(",")}`;
           } catch {
             models = " | models: fetch failed";
           }
