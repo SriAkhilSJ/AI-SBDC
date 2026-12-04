@@ -1,5 +1,7 @@
 // App: wires ShellReducer + effects (run start, stream consume, save-on-complete,
-// privacy notice first-run gate, perf marks, announcements).
+// privacy notice first-run gate, perf marks, announcements). Presentation is a
+// chat-style feed: user prompt bubble, assistant panel that streams live, and a
+// input dock pinned to the bottom in every phase.
 import { useEffect, useReducer, useRef, useState } from "react";
 import { AppShell } from "./components/AppShell";
 import { Composer } from "./components/Composer";
@@ -15,6 +17,12 @@ import { resolvePlace } from "./lib/PlaceResolver";
 import { codeFromStatus } from "./lib/DegradationRouter";
 import { mark, report as perfReport } from "./lib/PerfMarks";
 import type { ProblemCode, RunEvent } from "./lib/contracts";
+
+const SUGGESTIONS = [
+  "Organic tiffin delivery for working professionals in Mysuru",
+  "Protein-preserved healthy snacks in Whitefield, Bengaluru",
+  "EV two-wheeler sales and service in Mangaluru",
+];
 
 export default function App(): React.ReactElement {
   const [state, dispatch] = useReducer(shellReducer, initialState);
@@ -141,6 +149,7 @@ export default function App(): React.ReactElement {
   };
 
   const activeRunId = state.report?.runId ?? null;
+  const inFlight = state.phase === "submitting" || state.phase === "streaming";
 
   return (
     <AppShell
@@ -155,37 +164,85 @@ export default function App(): React.ReactElement {
     >
       <LiveRegion message={state.live} />
 
-      {state.phase === "result" && state.report && (
-        <ResultView
-          report={state.report}
-          depth={state.depth}
-          onDepth={(depth) => dispatch({ type: "SET_DEPTH", depth })}
-          onNewResearch={() => dispatch({ type: "NEW_RESEARCH" })}
-          onPdfError={(code) => setDownloadingError(code)}
-          onAnnounce={(message) => dispatch({ type: "ANNOUNCE", message })}
-        />
-      )}
+      <div className="feed" data-testid="feed">
+        {/* Idle hero — greeting + one-tap suggestions (fill the dock). */}
+        {state.phase === "idle" && !state.request && (
+          <section className="hero">
+            <h1>What should we research?</h1>
+            <p>Small-business market research for India — streamed live, saved to a PDF.</p>
+            <div className="suggestions">
+              {SUGGESTIONS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => dispatch({ type: "SET_TEXT", text: s })}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
-      {state.phase === "history" && state.report && (
-        <ResultView
-          report={state.report}
-          depth={state.depth}
-          onDepth={(depth) => dispatch({ type: "SET_DEPTH", depth })}
-          onNewResearch={() => dispatch({ type: "NEW_RESEARCH" })}
-          onPdfError={(code) => setDownloadingError(code)}
-          onAnnounce={(message) => dispatch({ type: "ANNOUNCE", message })}
-        />
-      )}
+        {/* User prompt bubble — echoes the submitted request. */}
+        {state.request && (
+          <div className="msg msg-user">
+            <div className="bubble bubble-user" data-testid="user-prompt">
+              {state.request.text}
+              <div className="bubble-meta">
+                <span className="meta-chip">{state.request.place}</span>
+                <span className="meta-chip">
+                  {state.request.depth === "deep" ? "Deep" : "Short"}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
 
-      {(state.phase === "error" || state.phase === "degradation") && state.blockCode && (
-        <ErrorBlock code={state.blockCode} onRetry={() => dispatch({ type: "RETRY" })} />
-      )}
+        {state.phase === "submitting" && (
+          <div className="msg msg-assistant">
+            <div className="bubble bubble-assistant status-line">
+              <span className="pulse-dot" aria-hidden="true" />
+              <span>Starting your research…</span>
+            </div>
+          </div>
+        )}
 
-      {state.phase === "streaming" && (
-        <StreamView recap={state.recap} progress={state.progress} sections={state.sections} />
-      )}
+        {state.phase === "streaming" && (
+          <div className="msg msg-assistant">
+            <StreamView recap={state.recap} progress={state.progress} sections={state.sections} />
+          </div>
+        )}
 
-      {(state.phase === "idle" || state.phase === "submitting") && (
+        {(state.phase === "result" || state.phase === "history") && state.report && (
+          <div className="msg msg-assistant">
+            <ResultView
+              report={state.report}
+              depth={state.depth}
+              onDepth={(depth) => dispatch({ type: "SET_DEPTH", depth })}
+              onNewResearch={() => dispatch({ type: "NEW_RESEARCH" })}
+              onPdfError={(code) => setDownloadingError(code)}
+              onAnnounce={(message) => dispatch({ type: "ANNOUNCE", message })}
+            />
+          </div>
+        )}
+
+        {(state.phase === "error" || state.phase === "degradation") && state.blockCode && (
+          <div className="msg msg-assistant">
+            <ErrorBlock code={state.blockCode} onRetry={() => dispatch({ type: "RETRY" })} />
+          </div>
+        )}
+
+        {downloadingError && (
+          <div className="msg msg-assistant">
+            <ErrorBlock code={downloadingError} onRetry={() => setDownloadingError(null)} />
+          </div>
+        )}
+      </div>
+
+      {/* Persistent bottom dock — the composer while idle/submitting, a
+          status bar while the run streams, a restart bar once done. */}
+      {state.phase === "idle" || state.phase === "submitting" ? (
         <Composer
           text={state.text}
           place={state.place}
@@ -198,10 +255,30 @@ export default function App(): React.ReactElement {
           onPlace={(place) => dispatch({ type: "SET_PLACE", place })}
           onSubmit={handleSubmit}
         />
-      )}
-
-      {downloadingError && (
-        <ErrorBlock code={downloadingError} onRetry={() => setDownloadingError(null)} />
+      ) : inFlight ? (
+        <div className="dock">
+          <div className="locked-bar" role="status">
+            <span className="pulse-dot" aria-hidden="true" />
+            <span>Researching — streaming above…</span>
+          </div>
+        </div>
+      ) : (
+        <div className="dock">
+          <div className="locked-bar">
+            <span>
+              {state.phase === "error" || state.phase === "degradation"
+                ? "Run ended."
+                : "Report ready."}
+            </span>
+            <button
+              type="button"
+              className="research-action"
+              onClick={() => dispatch({ type: "NEW_RESEARCH" })}
+            >
+              New research
+            </button>
+          </div>
+        </div>
       )}
 
       {privacyOpen && (
