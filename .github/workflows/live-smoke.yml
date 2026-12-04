@@ -61,6 +61,7 @@ jobs:
 
           # 1. Shell loads over HTTPS (one-origin Q4)
           curl -sS --retry 3 --retry-delay 2 --retry-all-errors -D /tmp/h-root -o /tmp/root.html -w "root: %{http_code} %{content_type} %{time_total}s\n" "$BASE/"
+          echo "::notice title=live-smoke root::$(head -1 /tmp/h-root | tr -d '\r') | $(head -c 160 /tmp/root.html | tr '\n\r' '  ')"
           grep -qi "<!doctype html" /tmp/root.html && ok "GET / serves the shell (doctype html)" || bad "GET / missing shell doctype"
           grep -qi "cache-control: no-cache" /tmp/h-root && ok "HTML cache-control: no-cache" || bad "HTML cache-control missing no-cache"
           grep -qi "strict-transport-security" /tmp/h-root && ok "HSTS header present" || bad "HSTS header missing"
@@ -118,7 +119,7 @@ jobs:
             elif grep -q "event: error" /tmp/stream.txt; then
               ERR=$(grep -A2 "event: error" /tmp/stream.txt | grep "^data:" | head -1 | cut -c6-)
               echo "run errored: $ERR"
-              DETAIL=$(grep "model detail" /tmp/stream.txt | head -1 | sed 's/.*model detail: //' | tr -d '\r' | head -c 220)
+              DETAIL=$(grep "model detail" /tmp/stream.txt | head -1 | sed 's/.*model detail: //' | tr -d '\r' | head -c 800)
               echo "::error title=live-smoke run error::${ERR:0:200}${DETAIL:+ | $DETAIL}"
               echo "$ERR" | grep -Eq '"code":"(unavailable|retryable|interrupted)"' && ok "error envelope shape valid" || bad "error envelope shape wrong"
               echo "$ERR" | grep -q '"code":"unavailable"' && echo "::notice::Model unavailable — key/base-URL mismatch? Check MODEL_BASE_URL/MODEL_NAME in Vercel env."
