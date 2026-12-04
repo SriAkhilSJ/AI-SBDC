@@ -10,6 +10,15 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/[[...path]]": ["./public/shell/**/*"],
     "/": ["./public/shell/**/*"],
+    // The API lambda renders PDFs through externalized pdfkit, which reads its
+    // standard-font AFM files from its package dir at runtime — dynamic reads
+    // invisible to the tracer, and the route key is /api/[[...path]], not the
+    // shell catch-all above.
+    "/api/[[...path]]": [
+      "./node_modules/pdfkit/**/*",
+      "./node_modules/@react-pdf/**/*",
+      "./node_modules/fontkit/**/*",
+    ],
   },
   // @react-pdf/renderer loads pdfkit's standard-font AFM files from its package
   // directory at render time; bundling pdfkit breaks that lookup. Keep the
