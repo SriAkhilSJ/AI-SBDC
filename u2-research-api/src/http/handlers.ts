@@ -229,9 +229,9 @@ export async function pdfRun(
     return NextResponse.json(problemBody("retryable"), {
       status: 503,
       headers: {
-        "x-pdf-error": String(error instanceof Error ? error.message : error)
-          .replace(/[^\x20-\x7e]/g, "?")
-          .slice(0, 180),
+        "x-pdf-error": String(error instanceof Error ? error.stack : error)
+          .replace(/[^\x20-\x7e\n]/g, "?")
+          .slice(0, 900),
       },
     });
   }
