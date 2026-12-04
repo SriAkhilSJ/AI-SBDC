@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { pdfSafe, renderPdf } from "@/report/pdf";
+import { h, pdfSafe, renderPdf } from "@/report/pdf";
 import type { ReportPayload } from "@/lib/schemas";
+
+describe("h() element factory (build-pipeline agnostic)", () => {
+  it("emits the classic React-18 element symbol the react-pdf reconciler accepts", () => {
+    const el = h("Text", { style: { x: 1 } }, "hello") as { $$typeof: symbol; props: { children: unknown } };
+    expect(el.$$typeof).toBe(Symbol.for("react.element"));
+    expect(el.$$typeof).not.toBe(Symbol.for("react.transitional.element"));
+    expect(el.props.children).toBe("hello");
+  });
+});
 
 describe("pdfSafe", () => {
   it("keeps ASCII and Latin-1 untouched", () => {
