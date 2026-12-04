@@ -18,8 +18,71 @@
  *    everything else (emoji, arrows, CJK) is dropped — hostile model output
  *    can never crash the renderer.
  */
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import path from "node:path";
 import { Document, Page, Text, View, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
 import type { ReportPayload, Section } from "@/lib/schemas";
+import courier from "pdfkit/standard-fonts/Courier";
+import courierBold from "pdfkit/standard-fonts/CourierBold";
+import courierBoldOblique from "pdfkit/standard-fonts/CourierBoldOblique";
+import courierOblique from "pdfkit/standard-fonts/CourierOblique";
+import helvetica from "pdfkit/standard-fonts/Helvetica";
+import helveticaBold from "pdfkit/standard-fonts/HelveticaBold";
+import helveticaBoldOblique from "pdfkit/standard-fonts/HelveticaBoldOblique";
+import helveticaOblique from "pdfkit/standard-fonts/HelveticaOblique";
+import symbol from "pdfkit/standard-fonts/Symbol";
+import timesRoman from "pdfkit/standard-fonts/TimesRoman";
+import timesBold from "pdfkit/standard-fonts/TimesBold";
+import timesBoldItalic from "pdfkit/standard-fonts/TimesBoldItalic";
+import timesItalic from "pdfkit/standard-fonts/TimesItalic";
+import zapfDingbats from "pdfkit/standard-fonts/ZapfDingbats";
+
+/**
+ * AFM data for the 14 standard fonts, statically imported so the bundler
+ * embeds them in the function bundle (pdfkit's runtime lookup of
+ * `./standard-fonts/<Name>` is a dynamic require the file tracer cannot see).
+ */
+const STD_FONTS: unknown[] = [
+  courier, courierBold, courierBoldOblique, courierOblique,
+  helvetica, helveticaBold, helveticaBoldOblique, helveticaOblique,
+  symbol, timesRoman, timesBold, timesBoldItalic, timesItalic,
+  zapfDingbats,
+];
+
+type PdfkitWithRegistry = { registerStdFonts?: (...fontData: unknown[]) => void };
+
+let fontsReady: Promise<void> | null = null;
+
+/**
+ * Register the standard fonts on every pdfkit module instance the runtime may
+ * hold: the CJS entry (require condition) and the ESM entry
+ * (pdfkit.node.mjs — the one @react-pdf/renderer's ESM import resolves to;
+ * the two entries keep separate registries). The ESM entry is loaded through a
+ * non-analyzable dynamic import so webpack leaves it to the real ESM loader,
+ * whose module cache is keyed by URL and therefore shared with the renderer.
+ */
+function ensureStdFonts(): Promise<void> {
+  fontsReady ??= (async () => {
+    const candidates: PdfkitWithRegistry[] = [];
+    const req = createRequire(import.meta.url);
+    try {
+      candidates.push(req("pdfkit") as PdfkitWithRegistry);
+    } catch {
+      /* CJS entry not present — the ESM one below is the renderer's path. */
+    }
+    try {
+      const cjsEntry = req.resolve("pdfkit");
+      const esmEntry = path.join(path.dirname(cjsEntry), "pdfkit.node.mjs");
+      const dynamicImport = new Function("u", "return import(u)") as (u: string) => Promise<unknown>;
+      candidates.push((await dynamicImport(pathToFileURL(esmEntry).href)) as PdfkitWithRegistry);
+    } catch {
+      /* fall through — registration on whichever instance is reachable */
+    }
+    for (const instance of candidates) instance.registerStdFonts?.(...STD_FONTS);
+  })();
+  return fontsReady;
+}
 
 const REACT_ELEMENT_TYPE = Symbol.for("react.element");
 
@@ -139,5 +202,6 @@ export async function renderPdf(
   sections: Section[],
   depth: "short" | "deep",
 ): Promise<Uint8Array> {
+  await ensureStdFonts();
   return renderToBuffer(buildPdfDocument(payload, sections, depth) as never);
 }
