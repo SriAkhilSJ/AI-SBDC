@@ -49,8 +49,8 @@ Source: `engine sensor-traceability --stage build-and-test` (2026-12-03, replay 
 | AC3.2.2 | true | u1-shell/tests/App.flow.test.tsx |
 | AC4.1.1 | true | u1-shell/src/lib/PdfClient.ts; u2-research-api/src/report/builder.ts |
 | AC4.1.2 | true | u1-shell/src/lib/PdfClient.ts |
-| AC4.2.1 | true | u1-shell/tests/PdfClient.test.ts; u2-research-api/src/http/handlers.ts; u3-contracts/src/schemas/pdf.ts |
-| AC4.2.2 | true | u1-shell/src/components/ResultView.tsx; u2-research-api/src/report/pdf.tsx; u3-contracts/tests/pdf.test.ts |
+| AC4.2.1 | false — NOT MET: no graphs in PDF (see audit/stage-rebaseline-2026-12-04.md F1) | u1-shell/tests/PdfClient.test.ts; u2-research-api/src/http/handlers.ts; u3-contracts/src/schemas/pdf.ts |
+| AC4.2.2 | true | u1-shell/src/components/ResultView.tsx; u2-research-api/src/report/pdf.ts; u3-contracts/tests/pdf.test.ts |
 | AC5.1.1 | true | u1-shell/src/components/AppShell.tsx |
 | AC5.1.2 | true | u1-shell/src/components/HistoryPanel.tsx |
 | AC5.2.1 | true | u1-shell/src/lib/HistoryStore.ts |
