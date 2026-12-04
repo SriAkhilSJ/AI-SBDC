@@ -100,7 +100,7 @@ jobs:
               head -c 5 /tmp/report.pdf | grep -q "%PDF" && ok "PDF Short starts with %PDF" || bad "PDF bytes invalid"
               grep -qi "application/pdf" /dev/null 2>/dev/null; echo "pdf-size: $(wc -c < /tmp/report.pdf) bytes"
             elif grep -q "event: error" /tmp/stream.txt; then
-              ERR=$(grep -A1 "event: error" /tmp/stream.txt | tail -1)
+              ERR=$(grep -A2 "event: error" /tmp/stream.txt | grep "^data:" | head -1 | cut -c6-)
               echo "run errored: $ERR"
               echo "::error title=live-smoke run error::${ERR:0:250}"
               echo "$ERR" | grep -Eq '"code":"(unavailable|retryable|interrupted)"' && ok "error envelope shape valid" || bad "error envelope shape wrong"
