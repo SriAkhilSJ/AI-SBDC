@@ -155,3 +155,5 @@ jobs:
           [ "$FAIL" -eq 0 ]
 
 # smoke of 66c56b9: chat-style delta streaming + SSE keepalive/reconnect
+
+# smoke of 6533c3c: named-SSE-listener fix (the stream is finally read)
