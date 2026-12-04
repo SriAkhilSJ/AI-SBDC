@@ -25,6 +25,23 @@ import { localize } from "@/feeds/catalogue";
 
 const IDLE_WINDOW_MS = Number(process.env.IDLE_WINDOW_MS ?? 60_000);
 
+/** RES2 keepalive tick while a model call is in flight (see withKeepalive). */
+const KEEPALIVE_MS = 15_000;
+
+/**
+ * RES2 keepalive: a model call can stay silent past the idle window on a slow
+ * provider, and intermediaries cut idle SSE pipes. Emitting a presence tick
+ * keeps both alive without inventing run content.
+ */
+async function withKeepalive<T>(tick: () => void, work: () => Promise<T>): Promise<T> {
+  const timer = setInterval(tick, KEEPALIVE_MS);
+  try {
+    return await work();
+  } finally {
+    clearInterval(timer);
+  }
+}
+
 function progress(text: string): string {
   // Safe-copy narration only (BR4.3): fixed phrasing, catalogue names, no raw errors.
   return text.slice(0, 500);
@@ -96,9 +113,13 @@ export async function runPipeline(record: RunRecord): Promise<void> {
         .slice(0, 6000);
 
       const modelStart = Date.now();
-      const answer = await callModel({
-        messages: sectionPrompt(spec, record.request.place, record.request.text, record.request.depth, snippets),
-      });
+      const answer = await withKeepalive(
+        () => emit({ type: "progress", text: progress("still generating — the model is taking a moment") }),
+        () =>
+          callModel({
+            messages: sectionPrompt(spec, record.request.place, record.request.text, record.request.depth, snippets),
+          }),
+      );
       modelMs += Date.now() - modelStart;
       record.modelRetries += answer.retries;
 
@@ -133,9 +154,13 @@ export async function runPipeline(record: RunRecord): Promise<void> {
       .join("; ")
       .slice(0, 500);
 
-    const recommendation = await callModel({
-      messages: recommendationPrompt(record.request.place, record.request.text, summaries, seeds),
-    });
+    const recommendation = await withKeepalive(
+      () => emit({ type: "progress", text: progress("still generating — the model is taking a moment") }),
+      () =>
+        callModel({
+          messages: recommendationPrompt(record.request.place, record.request.text, summaries, seeds),
+        }),
+    );
     record.modelRetries += recommendation.retries;
 
     let payload;

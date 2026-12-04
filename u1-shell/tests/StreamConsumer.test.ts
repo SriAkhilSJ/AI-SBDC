@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { consumeStream } from "../src/state/StreamConsumer";
+import { consumeStream, RECONNECT_SILENCE_MS } from "../src/state/StreamConsumer";
 import type { RunEvent } from "../src/lib/contracts";
 
 type Handler = ((ev: { data: string }) => void) | null;
@@ -91,11 +91,40 @@ describe("StreamConsumer", () => {
     expect(onEvent).toHaveBeenCalledTimes(1);
   });
 
-  it("connection drop maps to onDisconnect (interrupted) and closes", () => {
+  it("a drop does not kill the stream — the EventSource reconnects", () => {
+    vi.useFakeTimers();
+    const { onDisconnect, onEvent, source } = setup();
+    source.onerror?.();
+    expect(onDisconnect).not.toHaveBeenCalled();
+    expect(source.closed).toBe(false);
+    // Replay after reconnect: still alive, no duplicate dispatch for seq 1.
+    source.emit({ type: "progress", seq: 1, text: "hi" });
+    vi.advanceTimersByTime(RECONNECT_SILENCE_MS * 2);
+    expect(onDisconnect).not.toHaveBeenCalled();
+    expect(onEvent).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it("replayed events after reconnect are deduped by seq (BR2.1)", () => {
+    const { onEvent, source } = setup();
+    source.emit({ type: "progress", seq: 1, text: "hi" });
+    source.onerror?.();
+    // Server replays from the start after the reconnect.
+    source.emit({ type: "progress", seq: 1, text: "hi" });
+    source.emit({ type: "progress", seq: 2, text: "more" });
+    expect(onEvent).toHaveBeenCalledTimes(2);
+    expect(onEvent.mock.calls[1][0]).toMatchObject({ seq: 2 });
+  });
+
+  it("silence beyond the reconnect budget maps to onDisconnect (interrupted)", () => {
+    vi.useFakeTimers();
     const { onDisconnect, source } = setup();
     source.onerror?.();
+    expect(onDisconnect).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(RECONNECT_SILENCE_MS);
     expect(onDisconnect).toHaveBeenCalledTimes(1);
     expect(source.closed).toBe(true);
+    vi.useRealTimers();
   });
 
   it("non-JSON payload disconnects safely", () => {
