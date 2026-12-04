@@ -148,13 +148,24 @@ export async function runPipeline(record: RunRecord): Promise<void> {
       record.modelRetries += answer.retries;
 
       const partial = outcome.allFailed;
+      // FR8: the source URLs actually used for this section.
+      const citations = outcome.results
+        .filter((r) => r.ok && r.payload)
+        .map((r) => r.url)
+        .slice(0, 8);
       if (partial) {
         partialCount += 1;
         record.partialKeys.add(spec.sector);
         emit({ type: "progress", text: progress("sources slow — continuing with what we have") });
       }
 
-      const chunks = chunkSection(key, title, answer.text || "The sources did not support a write-up for this sector.", partial);
+      const chunks = chunkSection(
+        key,
+        title,
+        answer.text || "The sources did not support a write-up for this sector.",
+        partial,
+        citations,
+      );
       record.sections.push(...chunks);
       for (const chunk of chunks) {
         emit(partial ? { type: "partial", section: chunk } : { type: "section", section: chunk });
@@ -193,6 +204,7 @@ export async function runPipeline(record: RunRecord): Promise<void> {
         record.runId,
         record.request.place,
         record.shortlist.map((s) => s.sector),
+        outcomes,
       );
     } catch (error) {
       if (error instanceof ReportValidationError) {

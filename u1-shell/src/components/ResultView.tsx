@@ -30,6 +30,65 @@ export function ResultView({
         <MarkdownSection content={report.problemStatement} />
       </article>
 
+      <section className="charts" data-testid="charts-block" aria-label="Research charts">
+        {report.charts.map((chart) => (
+          <figure key={chart.id} data-testid={`chart-${chart.id}`}>
+            <figcaption>{chart.title}</figcaption>
+            <ul className="chart-bars">
+              {chart.series.map((s) => (
+                <li key={s.label}>
+                  <span className="chart-label">{s.label}</span>
+                  <span className="chart-track">
+                    <span
+                      className="chart-fill"
+                      style={{
+                        width: `${Math.max(2, Math.round((100 * s.value) / Math.max(1, ...chart.series.map((x) => x.value))))}%`,
+                      }}
+                    />
+                  </span>
+                  <span className="chart-value">
+                    {s.value}
+                    {chart.unit ? ` ${chart.unit}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </figure>
+        ))}
+      </section>
+
+      <section className="economics" data-testid="economics-block" aria-label="Unit economics">
+        <h3>Unit economics (curated benchmark)</h3>
+        <ul>
+          <li>
+            <strong>Capex:</strong> {report.economics.capex}
+          </li>
+          <li>
+            <strong>Monthly cost:</strong> {report.economics.monthlyCost}
+          </li>
+          <li>
+            <strong>Margin:</strong> {report.economics.margin}
+          </li>
+          <li>
+            <strong>Break-even:</strong> {report.economics.breakEven}
+          </li>
+        </ul>
+        <p className="benchmark-note">{report.economics.note}</p>
+      </section>
+
+      <section className="regulation" data-testid="regulation-block" aria-label="Regulatory checklist">
+        <h3>Regulatory checklist</h3>
+        <ul>
+          {report.regulation.map((r, i) => (
+            <li key={`${r.name}-${i}`}>
+              <strong>{r.name}</strong>
+              <span className="loc"> — {r.authority}</span>
+              {r.note && <div className="detail">{r.note}</div>}
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="contacts" data-testid="contacts-list" aria-label="Local contacts">
         <h3>Local help</h3>
         {report.contacts.length === 0 ? (

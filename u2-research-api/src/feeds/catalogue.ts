@@ -18,30 +18,35 @@ export const SECTOR_CATALOGUE: SectorSpec[] = [
     queries: ["home food tiffin service {place}", "cloud kitchen {place}"],
     sourceHints: [NEWS_RSS("{query}")],
     contactsSeeds: ["tiffin service startup {place}", "cloud kitchen {place}"],
+    osmTags: [["amenity", "restaurant"], ["cuisine", "indian"]],
   },
   {
     sector: "Craft beverage & micro-brewery",
     queries: ["brewery {place}", "craft beverage startup {place}"],
     sourceHints: [NEWS_RSS("{query}")],
     contactsSeeds: ["brewery {place}", "beverage startup {place}"],
+    osmTags: [["amenity", "bar"], ["craft", "brewery"]],
   },
   {
     sector: "Metal fabrication & welding",
     queries: ["metal fabrication {place}", "welding workshop {place}"],
     sourceHints: [NEWS_RSS("{query}")],
     contactsSeeds: ["fabrication workshop {place}", "steelworks MSME {place}"],
+    osmTags: [["craft", "metal_construction"], ["craft", "welder"]],
   },
   {
     sector: "Organic farming & fresh produce",
     queries: ["organic farming {place}", "fresh produce startup {place}"],
     sourceHints: [NEWS_RSS("{query}")],
     contactsSeeds: ["organic farm {place}", "agri startup {place}"],
+    osmTags: [["shop", "farm"], ["craft", "gardener"]],
   },
   {
     sector: "EV two-wheeler sales & service",
     queries: ["EV two wheeler {place}", "electric scooter service {place}"],
     sourceHints: [NEWS_RSS("{query}")],
     contactsSeeds: ["EV dealer {place}", "electric scooter startup {place}"],
+    osmTags: [["amenity", "charging_station"], ["shop", "motorcycle"]],
   },
 ];
 

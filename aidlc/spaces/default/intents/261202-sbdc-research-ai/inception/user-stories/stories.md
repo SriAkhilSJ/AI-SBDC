@@ -129,7 +129,7 @@ As Asha, I want to download the report as a PDF on my device, so that I can keep
 - Requirements: FR4, FR4.2
 - Dependencies: US4.1
 - Acceptance criteria:
-  - **AC4.2.1** Given a completed result and chosen depth, When she presses download, Then a PDF containing the deep analysis and graphs for that run is saved to her device.
+  - **AC4.2.1** Given a completed result and chosen depth, When she presses download, Then a PDF containing the run's sector analysis is saved to her device. Content assertions (re-baseline R3): PDF text extraction contains every sector section title and ≥2 chart labels; the document embeds ≥2 rendered chart figures. Download-plumbing tests alone do NOT satisfy this AC.
   - **AC4.2.2** Given the download completes, Then no shareable link or hosted copy is offered (out of scope by decision).
 - INVEST notes: end-to-end vertical slice.
 
@@ -205,3 +205,42 @@ As Asha, I want the founder's API key never shown to me and a short privacy noti
 ## Coverage note
 
 17 stories across the six workflows. Every FR1–FR6 / NFR1–NFR5 element is mapped in `traceability.json`. Standing project rules are carried as explicit stories: place-from-input (US1.2), chat-style streaming (US2.2), left-sidebar history (US5.1).
+
+## Re-baseline R3 (2026-12-04) — depth stories
+
+### US6.1 — Numbers an entrepreneur can plan with (FR6)
+As Asha, I want the report to show an unit-economics band for the chosen sector
+(capex, monthly costs, margin, break-even, cost structure), so that I can judge
+whether the business is financeable.
+
+- Priority: Must Have
+- Requirements: FR6
+- Dependencies: US3.1
+- Acceptance criteria:
+  - **AC6.1.1** Given a completed run, Then the result and PDF contain an economics band with capex/monthly/margin ranges and a break-even note, every value labeled "curated benchmark — verify locally".
+  - **AC6.1.2** Given the economics values, Then none of them originate from the language model (they come from the curated sector templates) — asserted by test.
+
+### US6.2 — Regulatory checklist (FR7)
+As Asha, I want a checklist of licences/registrations for the chosen sector with
+the issuing authority, so that I know the compliance steps before starting.
+
+- Priority: Must Have
+- Requirements: FR7
+- Dependencies: US3.1
+- Acceptance criteria:
+  - **AC6.2.1** Given a completed run, Then the result and PDF contain ≥3 regulation items, each with name and authority.
+
+### US6.3 — Citations on every claim (FR8)
+As Asha, I want each section to list the sources actually used, so that I can
+trust and verify the analysis.
+
+- Priority: Must Have
+- Requirements: FR8
+- Dependencies: US2.2
+- Acceptance criteria:
+  - **AC6.3.1** Given a completed run, Then each section event carries ≥1 citation URL and the UI lists them under the section.
+  - **AC6.3.2** Given the PDF, Then it lists the citations per section (content assertion).
+
+### US6.4 — ≥2 source classes (FR9)
+- Acceptance criteria:
+  - **AC6.4.1** Given a run where ≥2 source classes respond, Then research notes include facts from both classes; where a class fails, FR2.4 degradation labeling applies and the run may still complete.

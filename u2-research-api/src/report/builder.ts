@@ -16,6 +16,8 @@ import {
 import type { SectorSpec } from "@/pipeline/run-store";
 import type { SectorFeedOutcome } from "@/feeds/client";
 import { localize } from "@/feeds/catalogue";
+import { costStructureChart, resolveTemplates } from "@/report/templates";
+import type { ChartSeries, EconomicsBand, RegulationItem } from "@/lib/schemas";
 
 export class ReportValidationError extends Error {
   constructor() {
@@ -25,11 +27,18 @@ export class ReportValidationError extends Error {
 }
 
 /** Chunk content at the 32 KB cap (BR8.2); overflow chunks reuse the key with continuation:more. */
-export function chunkSection(key: string, title: string, content: string, partial: boolean): Section[] {
+export function chunkSection(
+  key: string,
+  title: string,
+  content: string,
+  partial: boolean,
+  citations?: string[],
+): Section[] {
+  const cite = citations && citations.length > 0 ? citations : undefined;
   const chunks: Section[] = [];
   const bytes = utf8Bytes(content);
   if (bytes <= SECTION_CONTENT_MAX_BYTES) {
-    chunks.push({ key, title, content, partial: partial || undefined, continuation: "none" });
+    chunks.push({ key, title, content, partial: partial || undefined, continuation: "none", citations: cite });
     return chunks;
   }
   // Split on a character budget safely under the byte cap (multibyte-safe-ish: re-check).
@@ -49,6 +58,7 @@ export function chunkSection(key: string, title: string, content: string, partia
       content: piece,
       partial: partial || undefined,
       continuation: rest.length > 0 ? "more" : "none",
+      citations: cite,
     });
   }
   return chunks;
@@ -115,12 +125,39 @@ export function recommendationPrompt(
   ];
 }
 
+/**
+ * Report extras (re-baseline R2): economics + regulation from CURATED
+ * TEMPLATES (never model output — AC6.1.2) and charts from real run data
+ * (per-sector source-signal counts) plus the template cost structure.
+ */
+export function buildReportExtras(
+  sector: string,
+  outcomes: SectorFeedOutcome[],
+): { economics: EconomicsBand; regulation: RegulationItem[]; charts: ChartSeries[] } {
+  const { economics, regulation } = resolveTemplates(sector);
+  const series = outcomes.map((o) => ({
+    label: o.sector,
+    value: o.results.reduce((sum, r) => sum + (r.count ?? 0), 0),
+  }));
+  // Degenerate runs (few/no outcomes) still draw an honest empty chart.
+  while (series.length < 2) series.push({ label: `${sector} (no data)`, value: 0 });
+  const signals: ChartSeries = {
+    id: "chart-signals",
+    title: "Research signals collected per sector (source items)",
+    kind: "bar",
+    unit: "items",
+    series,
+  };
+  return { economics, regulation, charts: [signals, costStructureChart(sector)] };
+}
+
 /** Parse the model's JSON answer defensively; a bad shape raises ReportValidationError. */
 export function parseRecommendation(
   raw: string,
   runId: string,
   place: string,
   allowedSectors: string[],
+  outcomes: SectorFeedOutcome[] = [],
 ): ReportPayload {
   const cleaned = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
   let parsed: unknown;
@@ -150,9 +187,11 @@ export function parseRecommendation(
     : [];
 
   const sector = typeof obj.sector === "string" ? obj.sector : "";
+  const chosen = allowedSectors.includes(sector) ? sector : (allowedSectors[0] ?? sector);
+  const extras = buildReportExtras(chosen, outcomes);
   const payload: ReportPayload = {
     runId,
-    sector: allowedSectors.includes(sector) ? sector : (allowedSectors[0] ?? sector),
+    sector: chosen,
     trending: typeof obj.trending === "string" && obj.trending ? obj.trending : "No clear trending signal found in the sources.",
     problemStatement:
       typeof obj.problemStatement === "string" && obj.problemStatement
@@ -161,6 +200,8 @@ export function parseRecommendation(
     contacts,
     place,
     savedAt: new Date().toISOString(),
+    // Curated templates + run-data charts — the model's JSON cannot reach these.
+    ...extras,
   };
   // Belt: the contract schema is the final word before any `complete` emission.
   return ReportPayloadSchema.parse(payload);

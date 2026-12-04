@@ -69,6 +69,13 @@ export function StreamView({
             )}
           </h3>
           <MarkdownSection content={s.content} />
+          {(s.citations ?? []).length > 0 && (
+            <ul className="citations" data-testid={`citations-${s.key}`}>
+              {(s.citations ?? []).map((u) => (
+                <li key={u}>{u}</li>
+              ))}
+            </ul>
+          )}
         </article>
       ))}
 

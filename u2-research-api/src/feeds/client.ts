@@ -7,6 +7,7 @@
  * (BR4.2).
  */
 import { localize } from "@/feeds/catalogue";
+import { collectOsmSignals } from "@/feeds/osm";
 import type { SectorSpec } from "@/pipeline/run-store";
 
 export const FEED_TIMEOUT_MS = 5_000;
@@ -16,6 +17,8 @@ export interface FeedResult {
   ok: boolean;
   payload: string | null;
   error: "timeout" | "http" | "parse" | "none";
+  /** Real signal count behind the payload (news titles / OSM listings) — chart data. */
+  count?: number;
 }
 
 /** Build the concrete fetch URL from a hint template (URL-encoded interpolation only). */
@@ -52,8 +55,8 @@ async function fetchOne(url: string, timeoutMs: number): Promise<FeedResult> {
     if (!response.ok) return { url, ok: false, payload: null, error: "http" };
     const body = await response.text();
     const titles = parseFeedTitles(body);
-    if (titles.length === 0) return { url, ok: false, payload: null, error: "parse" };
-    return { url, ok: true, payload: titles.join(" | "), error: "none" };
+    if (titles.length === 0) return { url, ok: false, payload: null, error: "parse", count: 0 };
+    return { url, ok: true, payload: titles.join(" | "), error: "none", count: titles.length };
   } catch {
     // Abort (timeout) and network failures share one honest label.
     return { url, ok: false, payload: null, error: "timeout" };

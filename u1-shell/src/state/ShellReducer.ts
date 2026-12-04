@@ -21,6 +21,8 @@ export interface SectionView {
   partial: boolean;
   /** true while the previous event for this key declared continuation "more" */
   more: boolean;
+  /** Source URLs used for this section (FR8). */
+  citations?: string[];
 }
 
 /** A section still being typed by the model (live `delta` buffer). */
@@ -102,6 +104,7 @@ function upsertSection(sections: SectionView[], section: Section): SectionView[]
     content: section.content,
     partial: section.partial === true,
     more: section.continuation === "more",
+    citations: section.citations && section.citations.length > 0 ? section.citations : undefined,
   };
   const idx = sections.findIndex((s) => s.key === section.key);
   if (idx === -1) return [...sections, incoming];
@@ -113,6 +116,7 @@ function upsertSection(sections: SectionView[], section: Section): SectionView[]
     content: existing.more ? existing.content + incoming.content : incoming.content,
     partial: existing.partial || incoming.partial,
     more: incoming.more,
+    citations: incoming.citations ?? existing.citations,
   };
   const next = sections.slice();
   next[idx] = merged;

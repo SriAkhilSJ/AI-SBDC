@@ -35,3 +35,11 @@ User input (place + intent text) → sector research over free/public sources wi
 
 - Sector breadth per run is "not yet defined" (Q3): whether the AI picks the candidate shortlist, a fixed 3–5 list, or the user names them — settle before or during construction. [Q3]
 - Regulatory floor from feasibility: a basic privacy notice for user-typed input, pending the "not yet defined" regulatory answer. [feasibility Q2]
+
+## Amendment — re-baseline R1 (2026-12-04)
+
+**Decision: KEEP "PDF with deep analysis and graphs" in scope.** The scope
+already lists it (In Scope, Value Stream) and feasibility R4 scoped the
+mitigation as free-tier-safe ("generate charts server-side"). The v1 build
+missed it; the fix is build compliance, not a scope cut. No silent middle
+ground: "deep analysis" is now quantified in requirements (re-baseline R2).

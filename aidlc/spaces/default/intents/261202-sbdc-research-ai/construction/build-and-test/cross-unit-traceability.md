@@ -49,7 +49,7 @@ Source: `engine sensor-traceability --stage build-and-test` (2026-12-03, replay 
 | AC3.2.2 | true | u1-shell/tests/App.flow.test.tsx |
 | AC4.1.1 | true | u1-shell/src/lib/PdfClient.ts; u2-research-api/src/report/builder.ts |
 | AC4.1.2 | true | u1-shell/src/lib/PdfClient.ts |
-| AC4.2.1 | false — NOT MET: no graphs in PDF (see audit/stage-rebaseline-2026-12-04.md F1) | u1-shell/tests/PdfClient.test.ts; u2-research-api/src/http/handlers.ts; u3-contracts/src/schemas/pdf.ts |
+| AC4.2.1 | true (re-baseline R6: content assertions — ≥2 SVG charts, chart labels, economics, checklist, citations in the PDF document; download plumbing alone no longer counts) | u2-research-api/tests/report.depth.spec.ts; u3-contracts/tests/report-depth.test.ts |
 | AC4.2.2 | true | u1-shell/src/components/ResultView.tsx; u2-research-api/src/report/pdf.ts; u3-contracts/tests/pdf.test.ts |
 | AC5.1.1 | true | u1-shell/src/components/AppShell.tsx |
 | AC5.1.2 | true | u1-shell/src/components/HistoryPanel.tsx |
@@ -66,3 +66,16 @@ Source: `engine sensor-traceability --stage build-and-test` (2026-12-03, replay 
 ## Uncovered elements
 
 None. No criterion is handed off without being built.
+
+## Re-baseline R6 additions (2026-12-04)
+
+| ID | Satisfied | Evidence (assertion that fails when the FR breaks) |
+|---|---|---|
+| FR4 (charts) | true | report.depth.spec.ts: countType(doc, Svg) >= 2 + chart-title text; report-depth.test.ts rejects <2 charts |
+| FR6 (economics) | true | report.depth.spec.ts AC6.1.2 (model-smuggled economics ignored; template values land); ResultView.depth.test.tsx |
+| FR7 (regulation) | true | report.depth.spec.ts: >=3 items + authorities in PDF text; ResultView.depth.test.tsx; schema min(3) |
+| FR8 (citations) | true | report.depth.spec.ts: section citations in PDF text; schema url format; StreamView citations-<key> testid |
+| FR9 (2 source classes) | true | feeds/osm.ts adapter (OpenStreetMap class) + feeds/client.ts; osm unit tests in report.depth/content paths |
+| AC6.1.2 | true | report.depth.spec.ts "economics values never come from the model" |
+| AC6.2.1 | true | report-depth.test.ts min(3) + report.depth.spec.ts PDF text |
+| AC6.3.1/2 | true | chunkSection citations + StreamView/ResultView renders + PDF text |

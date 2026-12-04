@@ -817,3 +817,68 @@ input:focus-visible,
     animation: none;
   }
 }
+
+/* Depth blocks (re-baseline R2): charts, economics, regulation, citations */
+.citations {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  color: var(--muted, #666);
+  word-break: break-all;
+}
+.citations li::before {
+  content: "Source: ";
+}
+.charts figure {
+  margin: 10px 0;
+}
+.charts figcaption {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.chart-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chart-bars li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 3px 0;
+  font-size: 12px;
+}
+.chart-label {
+  flex: 0 0 42%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chart-track {
+  flex: 1;
+  background: #e6ece8;
+  border-radius: 4px;
+  height: 10px;
+}
+.chart-fill {
+  display: block;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--accent, #2f6f4f);
+}
+.chart-value {
+  flex: 0 0 60px;
+  text-align: right;
+}
+.benchmark-note {
+  font-size: 11px;
+  color: var(--muted, #666);
+  font-style: italic;
+}
+.economics ul,
+.regulation ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}

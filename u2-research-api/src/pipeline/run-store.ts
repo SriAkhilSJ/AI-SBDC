@@ -12,6 +12,8 @@ export interface SectorSpec {
   queries: string[];
   sourceHints: string[];
   contactsSeeds: string[];
+  /** OpenStreetMap tag unions [key, value] for the local-supply source class (FR9). */
+  osmTags?: Array<[string, string]>;
 }
 
 export interface RunRecord {

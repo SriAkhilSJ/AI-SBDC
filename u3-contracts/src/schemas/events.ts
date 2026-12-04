@@ -22,6 +22,8 @@ export const SectionSchema = z.object({
     ),
   partial: z.boolean().optional(),
   continuation: z.enum(["none", "more"]).optional(),
+  /** Source URLs actually used for this section (FR8, re-baseline R2). */
+  citations: z.array(z.string().url().max(500)).max(12).optional(),
 });
 
 export type Section = z.infer<typeof SectionSchema>;

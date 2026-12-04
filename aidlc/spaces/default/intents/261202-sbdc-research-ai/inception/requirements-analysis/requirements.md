@@ -79,3 +79,26 @@ The person wants a free, SBDC-style research AI for India: an aspiring entrepren
 
 - Deployment cadence and hosting tooling are not yet defined; revisit when the free-hosting choice is made. [team-practices]
 - Regulatory floor: the "not yet defined" regulatory answer may still surface a specific requirement beyond the assumed privacy notice. [feasibility]
+
+## Re-baseline R2 (2026-12-04) — quantified depth
+
+"Deep analysis" (FR4) is now measurable. In Deep mode, each sector section MUST contain:
+demand evidence with time signals, a named competitor landscape (names only when
+sources name them), an unit-economics band, risks, and first steps; the section
+carries ≥3 citations (source URLs actually used). Short mode stays a concise scan
+but keeps citations. The report contains ≥2 rendered charts.
+
+- **FR6** — The result includes an unit-economics band for the chosen sector:
+  capex range, monthly cost range, margin range, break-even note, and a typical
+  cost-structure breakdown (curated benchmark data, labeled as such — never
+  model-invented numbers).
+- **FR7** — The result includes a regulatory checklist for the chosen sector and
+  country (India v1): licence/registration items with the issuing authority.
+- **FR8** — Sections carry citations (URLs of sources actually used); the UI
+  renders them and the PDF lists them.
+- **FR9** — Research draws on ≥2 source classes per run where available: news,
+  public/government open data, trend signals. Degradation rules (FR2.4) apply
+  per source class.
+
+Verification rule (re-baseline R6): every FR/AC traceability row must point at
+an assertion that FAILS when the FR breaks. Proxy verification is a defect.

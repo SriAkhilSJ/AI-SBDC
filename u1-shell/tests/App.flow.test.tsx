@@ -13,6 +13,42 @@ const report: ReportPayload = {
   contacts: [],
   place: "Indiranagar",
   savedAt: "2026-12-03T10:00:00.000Z",
+  economics: {
+    capex: "INR 2-5 lakh",
+    monthlyCost: "INR 1-2 lakh",
+    margin: "20-30%",
+    breakEven: "12 months",
+    note: "Curated benchmark ranges (India MSME) - verify locally before planning.",
+    costStructure: [
+      { label: "Inputs", pct: 60 },
+      { label: "Labour", pct: 40 },
+    ],
+  },
+  regulation: [
+    { name: "Udyam MSME registration", authority: "Ministry of MSME" },
+    { name: "GST registration", authority: "CBIC" },
+    { name: "Trade licence", authority: "Local municipal body" },
+  ],
+  charts: [
+    {
+      id: "chart-signals",
+      title: "Research signals collected per sector (source items)",
+      kind: "bar",
+      series: [
+        { label: "Alpha", value: 2 },
+        { label: "Beta", value: 1 },
+      ],
+    },
+    {
+      id: "chart-cost",
+      title: "Typical cost structure",
+      kind: "bar",
+      series: [
+        { label: "Inputs", value: 60 },
+        { label: "Labour", value: 40 },
+      ],
+    },
+  ],
 };
 
 class MockEventSource {
@@ -194,6 +230,42 @@ describe("App flows", () => {
         {
           version: 1,
           savedAt: "2026-12-03T09:00:00.000Z",
+  economics: {
+    capex: "INR 2-5 lakh",
+    monthlyCost: "INR 1-2 lakh",
+    margin: "20-30%",
+    breakEven: "12 months",
+    note: "Curated benchmark ranges (India MSME) - verify locally before planning.",
+    costStructure: [
+      { label: "Inputs", pct: 60 },
+      { label: "Labour", pct: 40 },
+    ],
+  },
+  regulation: [
+    { name: "Udyam MSME registration", authority: "Ministry of MSME" },
+    { name: "GST registration", authority: "CBIC" },
+    { name: "Trade licence", authority: "Local municipal body" },
+  ],
+  charts: [
+    {
+      id: "chart-signals",
+      title: "Research signals collected per sector (source items)",
+      kind: "bar",
+      series: [
+        { label: "Alpha", value: 2 },
+        { label: "Beta", value: 1 },
+      ],
+    },
+    {
+      id: "chart-cost",
+      title: "Typical cost structure",
+      kind: "bar",
+      series: [
+        { label: "Inputs", value: 60 },
+        { label: "Labour", value: 40 },
+      ],
+    },
+  ],
           report: { ...report, runId: "seeded" },
         },
       ]),

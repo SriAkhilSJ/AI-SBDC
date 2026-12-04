@@ -23,12 +23,14 @@ import {
   Document,
   Font,
   Page,
+  Rect,
+  Svg,
   Text,
   View,
   StyleSheet,
   renderToBuffer,
 } from "@react-pdf/renderer";
-import type { ReportPayload, Section } from "@/lib/schemas";
+import type { ChartSeries, ReportPayload, Section } from "@/lib/schemas";
 import courier from "pdfkit/standard-fonts/Courier";
 import courierBold from "pdfkit/standard-fonts/CourierBold";
 import courierBoldOblique from "pdfkit/standard-fonts/CourierBoldOblique";
@@ -154,10 +156,38 @@ const styles = StyleSheet.create({
   page: { padding: 32, fontSize: 11, lineHeight: 1.5 },
   title: { fontSize: 20, marginBottom: 12 },
   h2: { fontSize: 14, marginTop: 14, marginBottom: 6 },
+  chartTitle: { fontSize: 11, marginTop: 8, marginBottom: 2, fontWeight: 700 },
+  cite: { marginTop: 2, fontSize: 8, color: "#555" },
   meta: { marginBottom: 4 },
   section: { marginTop: 10 },
   warn: { marginTop: 8, color: "#8a6d00" },
 });
+
+/** Horizontal bar chart as pure SVG vector primitives (FR4 "graphs"). */
+function barChart(chart: ChartSeries) {
+  const max = Math.max(1, ...chart.series.map((s) => s.value));
+  const rowH = 20;
+  const height = chart.series.length * rowH + 4;
+  return h(
+    Svg,
+    { width: 480, height },
+    ...chart.series.flatMap((s, i) => [
+      h(
+        Text,
+        { x: 0, y: i * rowH + 13, fontSize: 8, fill: "#222222" },
+        pdfSafe(s.label.length > 30 ? `${s.label.slice(0, 28)}..` : s.label),
+      ),
+      h(Rect, {
+        x: 190,
+        y: i * rowH + 4,
+        width: Math.max(2, Math.round((250 * s.value) / max)),
+        height: 12,
+        fill: "#2f6f4f",
+      }),
+      h(Text, { x: 452, y: i * rowH + 13, fontSize: 8, fill: "#222222" }, String(s.value)),
+    ]),
+  );
+}
 
 export function buildPdfDocument(payload: ReportPayload, sections: Section[], depth: "short" | "deep") {
   const contactLines =
@@ -187,6 +217,9 @@ export function buildPdfDocument(payload: ReportPayload, sections: Section[], de
                 h(Text, { style: styles.h2 }, pdfSafe(section.title)),
                 section.partial ? h(Text, { style: styles.warn }, "! Some sources failed - treat as incomplete.") : null,
                 h(Text, null, pdfSafe(section.content)),
+                ...(section.citations ?? []).map((url, ci) =>
+                  h(Text, { key: `c-${ci}`, style: styles.cite }, pdfSafe(`Source: ${url}`)),
+                ),
               ),
             ),
           ),
@@ -209,9 +242,35 @@ export function buildPdfDocument(payload: ReportPayload, sections: Section[], de
       h(Text, null, pdfSafe(payload.trending)),
       h(Text, { style: styles.h2 }, "Problem statement"),
       h(Text, null, pdfSafe(payload.problemStatement)),
+      h(Text, { style: styles.h2 }, "Research charts"),
+      ...payload.charts.flatMap((chart) => [
+        h(Text, { key: `${chart.id}-t`, style: styles.chartTitle }, pdfSafe(chart.title)),
+        barChart(chart),
+      ]),
+      h(Text, { style: styles.h2 }, "Unit economics (curated benchmark)"),
+      h(Text, null, pdfSafe(`Capex: ${payload.economics.capex}`)),
+      h(Text, null, pdfSafe(`Monthly cost: ${payload.economics.monthlyCost}`)),
+      h(Text, null, pdfSafe(`Margin: ${payload.economics.margin}`)),
+      h(Text, null, pdfSafe(`Break-even: ${payload.economics.breakEven}`)),
+      h(Text, { style: styles.warn }, pdfSafe(payload.economics.note)),
+      h(Text, { style: styles.h2 }, "Regulatory checklist"),
+      ...payload.regulation.map((item, index) =>
+        h(
+          Text,
+          { key: `reg-${index}` },
+          pdfSafe(`- ${item.name} — ${item.authority}${item.note ? ` (${item.note})` : ""}`),
+        ),
+      ),
       h(Text, { style: styles.h2 }, "Contacts"),
       ...contactLines,
       ...deepNotes,
+      h(Text, { style: styles.h2 }, "Sources used"),
+      ...(sections.flatMap((s) => s.citations ?? []).length > 0
+        ? sections
+            .flatMap((s) => s.citations ?? [])
+            .slice(0, 24)
+            .map((url, index) => h(Text, { key: `src-${index}`, style: styles.cite }, pdfSafe(`- ${url}`)))
+        : [h(Text, { key: "src-none", style: styles.cite }, "No source URLs were recorded for this run.")]),
     ),
   ) as never;
 }
