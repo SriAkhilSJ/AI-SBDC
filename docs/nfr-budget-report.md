@@ -72,3 +72,10 @@ READY deployment. All deployments from `ed2b201` onward are green builds.
 - `ci-pipeline` construction stage (loaded, deferred) — produces
   `ci-config.md`, `quality-gates.md`, `ci-pipeline-questions.md` from
   `code-summary.md`; awaiting go-ahead.
+
+## Re-baseline R7 (2026-12-04, 8e43849)
+Depth features added (2 SVG charts, economics band, checklist, citations, OSM source
+class). Live smoke 47415327022 = 16/0 within existing caps: stream ≤53s and pdf ≤110s
+budgets unchanged (charts render as vector primitives — negligible PDF cost; OSM runs
+in the existing 5s per-feed envelope, parallel). No budget revision required; numbers
+re-validated live.
