@@ -19,7 +19,15 @@
  *    can never crash the renderer.
  */
 import { createRequire } from "node:module";
-import { Document, Page, Text, View, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
+import {
+  Document,
+  Font,
+  Page,
+  Text,
+  View,
+  StyleSheet,
+  renderToBuffer,
+} from "@react-pdf/renderer";
 import type { ReportPayload, Section } from "@/lib/schemas";
 import courier from "pdfkit/standard-fonts/Courier";
 import courierBold from "pdfkit/standard-fonts/CourierBold";
@@ -76,6 +84,21 @@ function ensureStdFonts(): Promise<void> {
       /* fall through — registration on whichever instance is reachable */
     }
     for (const instance of candidates) instance.registerStdFonts?.(...STD_FONTS);
+    // Warm @react-pdf/font's FontStore explicitly. Its constructor eagerly
+    // loads the standard variants via pdfkit and swallows the bundled-mode
+    // failure, leaving `data` null; layout then dies in textkit on
+    // `null.unitsPerEm`. A later load self-heals through the registry, but
+    // only for nodes the asset walk reaches — so warm all variants here.
+    for (const fontFamily of ["Helvetica", "Courier", "Times-Roman"]) {
+      for (const [fontWeight, fontStyle] of [
+        [400, "normal"],
+        [700, "normal"],
+        [400, "italic"],
+        [700, "italic"],
+      ] as const) {
+        await Font.load({ fontFamily, fontWeight, fontStyle });
+      }
+    }
   })();
   return fontsReady;
 }
