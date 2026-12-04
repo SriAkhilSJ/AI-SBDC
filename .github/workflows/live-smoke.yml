@@ -7,6 +7,7 @@
 # (Re-fired: model-catalogue diagnostic for velona.in — glm/batch candidates.)
 # (Re-fired: MODEL_NAME=z-ai/glm-5.3-flash + shell tracing fix — verification run.)
 # (Re-fired: JSX-free PDF tree (react-pdf symbol fix) — full 16-check verification.)
+# (Re-fired: pdfkit externalized — AFM fonts resolvable; PDF check re-verified.)
 name: live-smoke
 # workflow_dispatch: manual runs (once this file lands on the default branch).
 # push (paths: this file): each edit of this workflow fires a smoke run on the
