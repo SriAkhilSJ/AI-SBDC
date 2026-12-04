@@ -15,6 +15,7 @@
 # (Re-fired: bounded rebuild retry — PDF check re-verified.)
 # (Re-fired: FontStore warmed after AFM registration — PDF check re-verified.)
 # (Re-fired: diagnostic header retired — final verification of the clean build.)
+# (Re-fired: chat-style streaming UI — full verification of the redesign.)
 name: live-smoke
 # workflow_dispatch: manual runs (once this file lands on the default branch).
 # push (paths: this file): each edit of this workflow fires a smoke run on the
