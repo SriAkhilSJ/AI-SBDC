@@ -40,9 +40,9 @@ jobs:
           BASE: ${{ inputs.base_url || 'https://ai-sbdc-git-arena-021bc91b-ai-sbdc-sri-akhil-sj-s-projects.vercel.app' }}
         run: |
           set -u
-          PASS=0; FAIL=0
+          PASS=0; FAIL=0; FAILED=""; M=""
           ok()  { echo "PASS: $1"; PASS=$((PASS+1)); echo "- ✅ $1" >> "$GITHUB_STEP_SUMMARY"; }
-          bad() { echo "FAIL: $1"; FAIL=$((FAIL+1)); echo "- ❌ $1" >> "$GITHUB_STEP_SUMMARY"; }
+          bad() { echo "FAIL: $1"; FAIL=$((FAIL+1)); FAILED="$FAILED$1; "; echo "- ❌ $1" >> "$GITHUB_STEP_SUMMARY"; }
 
           echo "## Live smoke — $BASE" >> "$GITHUB_STEP_SUMMARY"
 
@@ -68,6 +68,7 @@ jobs:
           grep -q '"code":"validation"' /tmp/bad.json && ok "400 envelope shape {code:validation}" || bad "400 envelope shape wrong: $(cat /tmp/bad.json)"
           T=$(echo "$R" | cut -d' ' -f2)
           awk -v t="$T" 'BEGIN{exit !(t<=0.5)}' && ok "validation latency ${T}s (budget 0.1s locally; generous bound over HTTPS)" || bad "validation latency ${T}s too high"
+          M="validation-latency ${T}s"
 
           # 3. Real research run streams and completes (the live key test)
           RUN=$(curl -sS -o /tmp/run.json -w '%{http_code}' -X POST "$BASE/api/runs" -H 'content-type: application/json' \
@@ -78,7 +79,8 @@ jobs:
             bad "POST /api/runs did not return a runId"
           else
             ok "POST accepted, runId minted"
-            curl -sS -N --max-time 240 -D /tmp/h-s -o /tmp/stream.txt -w "stream: %{http_code} first-byte %{time_starttransfer}s total %{time_total}s\n" "$BASE/api/runs/$RID/stream" || true
+            SW=$(curl -sS -N --max-time 240 -D /tmp/h-s -o /tmp/stream.txt -w "code %{http_code} first-byte %{time_starttransfer}s total %{time_total}s" "$BASE/api/runs/$RID/stream" || true)
+            echo "stream: $SW"; M="$M; stream $SW"
             echo "stream-headers:"; head -4 /tmp/h-s
             echo "::notice title=live-smoke stream::status=$(head -1 /tmp/h-s | tr -d '\r') bytes=$(wc -c < /tmp/stream.txt)"
             echo "::group::stream body"; cat /tmp/stream.txt | head -c 3000; echo "::endgroup::"
@@ -95,8 +97,9 @@ jobs:
               echo "$LAST" | grep -q '"place":"Mysuru"' && ok "report payload scoped to place" || bad "report payload missing place"
               echo "$LAST" | grep -Eq 'sk-[A-Za-z0-9]' && bad "KEY-LIKE STRING IN EVENT" || ok "no key-like strings in events (scrub)"
               # 4. PDF Short downloads (bytes, no share link)
-              curl -sS -o /tmp/report.pdf -w "pdf: %{http_code} %{content_type} %{size_download}B %{time_total}s\n" \
-                -X POST "$BASE/api/runs/$RID/pdf" -H 'content-type: application/json' -d '{"depth":"short"}'
+              PW=$(curl -sS -o /tmp/report.pdf -w "code %{http_code} type %{content_type} bytes %{size_download} total %{time_total}s" \
+                -X POST "$BASE/api/runs/$RID/pdf" -H 'content-type: application/json' -d '{"depth":"short"}')
+              echo "pdf: $PW"; M="$M; pdf $PW"
               head -c 5 /tmp/report.pdf | grep -q "%PDF" && ok "PDF Short starts with %PDF" || bad "PDF bytes invalid"
               grep -qi "application/pdf" /dev/null 2>/dev/null; echo "pdf-size: $(wc -c < /tmp/report.pdf) bytes"
             elif grep -q "event: error" /tmp/stream.txt; then
@@ -114,5 +117,6 @@ jobs:
 
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "**Result: $PASS passed, $FAIL failed**" >> "$GITHUB_STEP_SUMMARY"
-          echo "::notice title=live-smoke result::$PASS passed, $FAIL failed"
+          echo "::notice title=live-smoke metrics::$M"
+          echo "::notice title=live-smoke result::$PASS passed, $FAIL failed${FAILED:+ — failed: $FAILED}"
           [ "$FAIL" -eq 0 ]
