@@ -19,8 +19,6 @@
  *    can never crash the renderer.
  */
 import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
-import path from "node:path";
 import { Document, Page, Text, View, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
 import type { ReportPayload, Section } from "@/lib/schemas";
 import courier from "pdfkit/standard-fonts/Courier";
@@ -56,26 +54,24 @@ let fontsReady: Promise<void> | null = null;
 
 /**
  * Register the standard fonts on every pdfkit module instance the runtime may
- * hold: the CJS entry (require condition) and the ESM entry
- * (pdfkit.node.mjs — the one @react-pdf/renderer's ESM import resolves to;
- * the two entries keep separate registries). The ESM entry is loaded through a
- * non-analyzable dynamic import so webpack leaves it to the real ESM loader,
- * whose module cache is keyed by URL and therefore shared with the renderer.
+ * hold. The CJS (`require` condition) and ESM (`import` condition) entries
+ * keep separate registries, and @react-pdf/renderer — external ESM — uses the
+ * ESM entry (pdfkit.node.mjs). The bare specifier is imported through a
+ * non-analyzable dynamic import so webpack defers to the real ESM loader,
+ * whose resolution and module cache match the renderer's exactly.
  */
 function ensureStdFonts(): Promise<void> {
   fontsReady ??= (async () => {
     const candidates: PdfkitWithRegistry[] = [];
-    const req = createRequire(import.meta.url);
     try {
+      const req = createRequire(import.meta.url);
       candidates.push(req("pdfkit") as PdfkitWithRegistry);
     } catch {
-      /* CJS entry not present — the ESM one below is the renderer's path. */
+      /* CJS entry not present in the lambda — the ESM one below is the renderer's path. */
     }
     try {
-      const cjsEntry = req.resolve("pdfkit");
-      const esmEntry = path.join(path.dirname(cjsEntry), "pdfkit.node.mjs");
       const dynamicImport = new Function("u", "return import(u)") as (u: string) => Promise<unknown>;
-      candidates.push((await dynamicImport(pathToFileURL(esmEntry).href)) as PdfkitWithRegistry);
+      candidates.push((await dynamicImport("pdfkit")) as PdfkitWithRegistry);
     } catch {
       /* fall through — registration on whichever instance is reachable */
     }
