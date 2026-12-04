@@ -15,10 +15,12 @@ export type ModelFailure = "unavailable" | "retryable";
 
 export class ModelError extends Error {
   readonly failure: ModelFailure;
-  constructor(failure: ModelFailure) {
+  readonly detail?: string;
+  constructor(failure: ModelFailure, detail?: string) {
     super(failure);
     this.name = "ModelError";
     this.failure = failure;
+    this.detail = detail;
   }
 }
 
@@ -57,7 +59,7 @@ function sleep(ms: number): Promise<void> {
  */
 export async function callModel(call: ModelCall): Promise<ModelResult> {
   const apiKey = key();
-  if (!apiKey) throw new ModelError("unavailable");
+  if (!apiKey) throw new ModelError("unavailable", "VELONA_API_KEY missing");
 
   const { baseUrl, model } = providerConfig();
   let retries = 0;
@@ -78,16 +80,19 @@ export async function callModel(call: ModelCall): Promise<ModelResult> {
         }),
       });
 
-      if (response.status === 401 || response.status === 403) throw new ModelError("unavailable");
+      if (response.status === 401 || response.status === 403) throw new ModelError("unavailable", `model ${response.status}`);
       if (response.status === 429 || response.status >= 500) {
         if (attempt < MAX_MODEL_RETRIES) {
           retries += 1;
           await sleep(200 * (attempt + 1) + Math.floor(Math.random() * 150)); // jittered backoff ≤ 3
           continue;
         }
-        throw new ModelError("retryable");
+        throw new ModelError("retryable", `model ${response.status} retries exhausted`);
       }
-      if (!response.ok || response.body === null) throw new ModelError("retryable");
+      if (!response.ok || response.body === null) {
+        const snippet = await response.text().catch(() => "");
+        throw new ModelError("retryable", `model ${response.status}: ${snippet.slice(0, 180)}`);
+      }
 
       // Consume the SSE chunk stream per the external standard; accumulate content.
       const reader = response.body.getReader();
@@ -146,7 +151,7 @@ export async function callModel(call: ModelCall): Promise<ModelResult> {
         await sleep(200 * (attempt + 1) + Math.floor(Math.random() * 150));
         continue;
       }
-      throw new ModelError("retryable");
+      throw new ModelError("retryable", `transport ${String(error).slice(0, 140)}`);
     }
   }
 }
