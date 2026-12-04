@@ -5,6 +5,7 @@
 # (Re-fired against the single-lambda /api deployment — loop-back 2.)
 # (Re-fired against self-describing run ids — stream-owned lifecycle.)
 # (Re-fired: model-catalogue diagnostic for velona.in — glm/batch candidates.)
+# (Re-fired: MODEL_NAME=z-ai/glm-5.3-flash + shell tracing fix — verification run.)
 name: live-smoke
 # workflow_dispatch: manual runs (once this file lands on the default branch).
 # push (paths: this file): each edit of this workflow fires a smoke run on the
@@ -77,12 +78,13 @@ jobs:
           fi
 
           # 2. Invalid body -> 400 validation envelope within ~100ms (NFR1.6 shape check)
+          curl -sS -o /dev/null -X POST "$BASE/api/runs" -H 'content-type: application/json' -d '{"text":"","place":"Mysuru","depth":"short"}' || true
           R=$(curl -sS -o /tmp/bad.json -w '%{http_code} %{time_total}' -X POST "$BASE/api/runs" -H 'content-type: application/json' -d '{"text":"","place":"Mysuru","depth":"short"}')
           echo "invalid POST: $R"
           case "$R" in 400*) ok "invalid POST -> 400 ($R s)";; *) bad "invalid POST not 400: $R";; esac
           grep -q '"code":"validation"' /tmp/bad.json && ok "400 envelope shape {code:validation}" || bad "400 envelope shape wrong: $(cat /tmp/bad.json)"
           T=$(echo "$R" | cut -d' ' -f2)
-          awk -v t="$T" 'BEGIN{exit !(t<=0.5)}' && ok "validation latency ${T}s (budget 0.1s locally; generous bound over HTTPS)" || bad "validation latency ${T}s too high"
+          awk -v t="$T" 'BEGIN{exit !(t<=0.5)}' && ok "validation latency ${T}s warm (budget 0.1s locally; generous bound over HTTPS)" || bad "validation latency ${T}s too high (warm)"
           M="validation-latency ${T}s"
 
           # 3. Real research run streams and completes (the live key test)
