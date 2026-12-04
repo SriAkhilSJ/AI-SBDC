@@ -11,6 +11,7 @@
 # (Re-fired: pdfkit AFM data traced into the API lambda — PDF check re-verified.)
 # (Re-fired: AFM fonts embedded + registerStdFonts on both pdfkit entries.)
 # (Re-fired: fonts registered via bare-specifier ESM import — PDF check re-verified.)
+# (Re-fired: capture the render-error stack — PDF check re-verified.)
 name: live-smoke
 # workflow_dispatch: manual runs (once this file lands on the default branch).
 # push (paths: this file): each edit of this workflow fires a smoke run on the
