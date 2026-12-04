@@ -39,7 +39,7 @@ describe("FocusManager (accessibility checklist)", () => {
   });
 
   it("stream view focuses the recap line on mount", () => {
-    render(<StreamView recap="my idea" progress={[]} sections={[]} />);
+    render(<StreamView recap="my idea" progress={[]} sections={[]} drafts={[]} />);
     expect(document.activeElement).toHaveTextContent("my idea");
     expect(screen.getByTestId("stream-region")).toHaveAttribute("aria-live", "polite");
     expect(screen.getByTestId("stream-region")).toHaveAttribute("aria-label", "Research results");

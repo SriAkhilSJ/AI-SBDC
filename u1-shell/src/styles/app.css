@@ -792,3 +792,28 @@ input:focus-visible,
     animation: none;
   }
 }
+
+/* Live typing (delta stream) */
+.section-draft {
+  border-style: dashed;
+}
+.section-draft p {
+  display: inline;
+}
+.typing-cursor {
+  display: inline-block;
+  color: var(--accent);
+  font-weight: 700;
+  animation: sbdc-blink 0.9s steps(2, start) infinite;
+  margin-left: 2px;
+}
+@keyframes sbdc-blink {
+  to {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typing-cursor {
+    animation: none;
+  }
+}

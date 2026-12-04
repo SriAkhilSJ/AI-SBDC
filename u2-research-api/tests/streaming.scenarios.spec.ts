@@ -98,6 +98,41 @@ describe("Scenario: streaming the research like an AI chat", () => {
     expect(run.events.some((e) => e.type === "section" || e.type === "partial")).toBe(false);
   });
 
+  it("streams the model's deltas as `delta` events before the settled section (chat-style)", async () => {
+    vi.mocked(callModel).mockImplementation(
+      async (call: {
+        messages: Array<{ content: string }>;
+        onDelta?: (text: string) => void;
+      }) => {
+        const isRecommendation = call.messages.some((m) => m.content.includes("JSON object"));
+        if (isRecommendation) {
+          return { text: recommendationJson, usage: { prompt_tokens: 1, completion_tokens: 1 }, retries: 0 };
+        }
+        call.onDelta?.("Home tiffin ");
+        call.onDelta?.("demand is rising.");
+        return {
+          text: "Home tiffin demand is rising.",
+          usage: { prompt_tokens: 1, completion_tokens: 1 },
+          retries: 0,
+        };
+      },
+    );
+    const run = record();
+    await runPipeline(run);
+    const deltas = run.events.filter((e) => e.type === "delta") as Array<{
+      key: string;
+      title: string;
+      text: string;
+    }>;
+    expect(deltas.length).toBeGreaterThanOrEqual(SECTOR_CATALOGUE.length * 2);
+    expect(deltas[0].key).toBe("sector-1");
+    expect(deltas[0].title.length).toBeGreaterThan(0);
+    // Deltas arrive before their section settles.
+    const firstSectionIdx = run.events.findIndex((e) => e.type === "section");
+    const firstDeltaIdx = run.events.findIndex((e) => e.type === "delta");
+    expect(firstDeltaIdx).toBeLessThan(firstSectionIdx);
+  });
+
   it("emits seq monotonic from 1 across all events (BR2.1)", async () => {
     const run = record();
     await runPipeline(run);

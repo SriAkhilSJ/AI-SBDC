@@ -39,6 +39,13 @@ export const RunEventSchema = z.discriminatedUnion("type", [
     text: z.string().max(500, "progress text must be at most 500 characters"),
   }),
   z.object({
+    type: z.literal("delta"),
+    seq: seqSchema,
+    key: z.string().min(1).max(120),
+    title: z.string().min(1).max(200),
+    text: z.string().max(2000, "delta text must be at most 2000 characters"),
+  }),
+  z.object({
     type: z.literal("section"),
     seq: seqSchema,
     section: SectionSchema,
@@ -62,5 +69,5 @@ export const RunEventSchema = z.discriminatedUnion("type", [
 
 export type RunEvent = z.infer<typeof RunEventSchema>;
 
-/** The five SSE event names, in stream order of meaning. */
-export const SSE_EVENT_TYPES = ["progress", "section", "partial", "complete", "error"] as const;
+/** The SSE event names, in stream order of meaning. */
+export const SSE_EVENT_TYPES = ["progress", "delta", "section", "partial", "complete", "error"] as const;

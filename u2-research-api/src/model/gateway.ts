@@ -25,6 +25,8 @@ export class ModelError extends Error {
 export interface ModelCall {
   messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
   usage?: { prompt_tokens?: number; completion_tokens?: number };
+  /** Streaming hook: called per content delta as the provider emits it. */
+  onDelta?: (text: string) => void;
 }
 
 export interface ModelResult {
@@ -112,7 +114,11 @@ export async function callModel(call: ModelCall): Promise<ModelResult> {
               choices?: Array<{ delta?: { content?: string } }>;
               usage?: { prompt_tokens?: number; completion_tokens?: number };
             };
-            text += json.choices?.[0]?.delta?.content ?? "";
+          const content = json.choices?.[0]?.delta?.content ?? "";
+          if (content) {
+            text += content;
+            call.onDelta?.(content);
+          }
             if (json.usage) {
               promptTokens = json.usage.prompt_tokens ?? promptTokens;
               completionTokens = json.usage.completion_tokens ?? completionTokens;

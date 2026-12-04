@@ -176,4 +176,28 @@ describe("ShellReducer", () => {
     expect(s.place).toBe("Koramangala");
     expect(s.live).toBe("Place set to Koramangala");
   });
+
+  it("delta events type into a live draft that the section event then settles", () => {
+    let s = streamingState();
+    s = shellReducer(s, {
+      type: "EVENT",
+      event: { type: "delta", seq: 1, key: "sector-1", title: "Tiffin", text: "Hello " },
+    } as ShellAction);
+    s = shellReducer(s, {
+      type: "EVENT",
+      event: { type: "delta", seq: 2, key: "sector-1", title: "Tiffin", text: "world" },
+    } as ShellAction);
+    expect(s.drafts).toEqual([{ key: "sector-1", title: "Tiffin", text: "Hello world" }]);
+    s = shellReducer(s, {
+      type: "EVENT",
+      event: {
+        type: "section",
+        seq: 3,
+        section: { key: "sector-1", title: "Tiffin", content: "Hello world!" },
+      },
+    } as ShellAction);
+    expect(s.drafts).toEqual([]);
+    expect(s.sections).toHaveLength(1);
+    expect(s.sections[0].content).toBe("Hello world!");
+  });
 });

@@ -3,16 +3,18 @@
 // entrance animation. Recap keeps focus for screen-reader continuity.
 import { useEffect, useRef } from "react";
 import { MarkdownSection } from "./MarkdownSection";
-import type { SectionView } from "../state/ShellReducer";
+import type { DraftView, SectionView } from "../state/ShellReducer";
 
 export function StreamView({
   recap,
   progress,
   sections,
+  drafts,
 }: {
   recap: string;
   progress: string[];
   sections: SectionView[];
+  drafts: DraftView[];
 }): React.ReactElement {
   const recapRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -67,6 +69,17 @@ export function StreamView({
             )}
           </h3>
           <MarkdownSection content={s.content} />
+        </article>
+      ))}
+
+      {/* Live typing: the model's deltas render here as they arrive. */}
+      {drafts.map((d) => (
+        <article className="section-card section-draft" key={d.key} data-testid={`draft-${d.key}`}>
+          <h3>{d.title}</h3>
+          <MarkdownSection content={d.text} />
+          <span className="typing-cursor" aria-hidden="true">
+            ▍
+          </span>
         </article>
       ))}
     </section>

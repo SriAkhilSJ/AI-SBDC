@@ -86,7 +86,10 @@ export async function runPipeline(record: RunRecord): Promise<void> {
     for (const spec of record.shortlist) {
       emit({ type: "progress", text: progress(`checking sources for ${spec.sector}`) });
     }
-    const collected = await collectSectorFeeds(record.shortlist, record.request.place);
+    const collected = await withKeepalive(
+      () => emit({ type: "progress", text: progress("sources are slow — still checking") }),
+      () => collectSectorFeeds(record.shortlist, record.request.place),
+    );
     outcomes.push(...collected);
     feedsMs = Date.now() - feedsStart;
     record.feedDead = outcomes.reduce((n, o) => n + o.results.filter((r) => !r.ok).length, 0);
@@ -104,6 +107,7 @@ export async function runPipeline(record: RunRecord): Promise<void> {
       const spec = record.shortlist[index];
       if (!spec) continue;
       const title = sectionTitle(spec, record.request.place);
+      const key = `sector-${index + 1}`;
       emit({ type: "progress", text: progress(`drafting section ${spec.sector}`) });
 
       const snippets = outcome.results
@@ -112,14 +116,34 @@ export async function runPipeline(record: RunRecord): Promise<void> {
         .join("\n")
         .slice(0, 6000);
 
+      // Chat-style streaming: forward the model's deltas as `delta` events,
+      // throttled to ~150ms so the wire stays light but the client types.
+      let deltaBuf = "";
+      let deltaFlushed = 0;
+      const flushDelta = (): void => {
+        if (!deltaBuf) return;
+        const text = deltaBuf;
+        deltaBuf = "";
+        deltaFlushed = Date.now();
+        emit({ type: "delta", key, title, text });
+      };
+
       const modelStart = Date.now();
       const answer = await withKeepalive(
-        () => emit({ type: "progress", text: progress("still generating — the model is taking a moment") }),
+        () => {
+          flushDelta();
+          emit({ type: "progress", text: progress("still generating — the model is taking a moment") });
+        },
         () =>
           callModel({
             messages: sectionPrompt(spec, record.request.place, record.request.text, record.request.depth, snippets),
+            onDelta: (chunk) => {
+              deltaBuf += chunk;
+              if (Date.now() - deltaFlushed >= 150) flushDelta();
+            },
           }),
       );
+      flushDelta();
       modelMs += Date.now() - modelStart;
       record.modelRetries += answer.retries;
 
@@ -130,7 +154,6 @@ export async function runPipeline(record: RunRecord): Promise<void> {
         emit({ type: "progress", text: progress("sources slow — continuing with what we have") });
       }
 
-      const key = `sector-${index + 1}`;
       const chunks = chunkSection(key, title, answer.text || "The sources did not support a write-up for this sector.", partial);
       record.sections.push(...chunks);
       for (const chunk of chunks) {

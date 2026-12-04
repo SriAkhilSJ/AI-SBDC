@@ -210,7 +210,12 @@ export default function App(): React.ReactElement {
 
         {state.phase === "streaming" && (
           <div className="msg msg-assistant">
-            <StreamView recap={state.recap} progress={state.progress} sections={state.sections} />
+            <StreamView
+              recap={state.recap}
+              progress={state.progress}
+              sections={state.sections}
+              drafts={state.drafts}
+            />
           </div>
         )}
 
