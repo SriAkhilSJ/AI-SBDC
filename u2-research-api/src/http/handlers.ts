@@ -230,7 +230,8 @@ export async function pdfRun(
       status: 503,
       headers: {
         "x-pdf-error": String(error instanceof Error ? error.stack : error)
-          .replace(/[^\x20-\x7e\n]/g, "?")
+          .replace(/\r?\n/g, " >> ")
+          .replace(/[^\x20-\x7e]/g, "?")
           .slice(0, 900),
       },
     });

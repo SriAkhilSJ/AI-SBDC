@@ -44,6 +44,9 @@ describe("shell hosting (loop-back 1 regression — SHELL-HOST)", () => {
     const html = shellResponse(root, "") as Response;
     expect(html.headers.get("cache-control")).toBe("no-cache");
     expect(html.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    // Consume the body: shellResponse streams from disk, and an unread body's
+    // async open would land after afterEach deletes the tmpdir (uncaught ENOENT).
+    expect(await html.text()).toContain("<title>shell</title>");
   });
 
   it("falls back to index.html for unknown paths (SPA behaviour)", async () => {
