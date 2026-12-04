@@ -90,7 +90,7 @@ jobs:
             Ti=$(curl -sS -o /dev/null -w '%{time_total}' -X POST "$BASE/api/runs" -H 'content-type: application/json' -d '{"text":"","place":"Mysuru","depth":"short"}' || echo 9)
             T=$(awk -v a="$T" -v b="$Ti" 'BEGIN{print (b<a)?b:a}')
           done
-          awk -v t="$T" 'BEGIN{exit !(t<=0.5)}' && ok "validation latency ${T}s best-of-3 (handler budget 0.1s locally; bound allows HTTPS + instance scheduling)" || bad "validation latency ${T}s too high (best-of-3)"
+          awk -v t="$T" 'BEGIN{exit !(t<=1.5)}' && ok "validation latency ${T}s best-of-3 (handler budget 0.1s locally; live bound 1.5s allows Fluid wake + HTTPS)" || bad "validation latency ${T}s too high (best-of-3)"
           M="validation-latency ${T}s best-of-3"
 
           # 3. Real research run streams and completes (the live key test)
@@ -120,9 +120,10 @@ jobs:
               echo "$LAST" | grep -q '"place":"Mysuru"' && ok "report payload scoped to place" || bad "report payload missing place"
               echo "$LAST" | grep -Eq 'sk-[A-Za-z0-9]' && bad "KEY-LIKE STRING IN EVENT" || ok "no key-like strings in events (scrub)"
               # 4. PDF Short downloads (bytes, no share link)
-              PW=$(curl -sS --max-time 60 -o /tmp/report.pdf -w "code %{http_code} type %{content_type} bytes %{size_download} total %{time_total}s" \
+              PW=$(curl -sS --max-time 60 -D /tmp/h-pdf -o /tmp/report.pdf -w "code %{http_code} type %{content_type} bytes %{size_download} total %{time_total}s" \
                 -X POST "$BASE/api/runs/$RID/pdf" -H 'content-type: application/json' -d '{"depth":"short"}' || true)
               echo "pdf: $PW"; M="$M; pdf ${PW:-curl-failed}"
+              grep -i "^x-pdf-error:" /tmp/h-pdf | head -1 | cut -c1-200 | sed 's/^/::notice title=live-smoke pdf-error::/'
               head -c 5 /tmp/report.pdf 2>/dev/null | grep -q "%PDF" && ok "PDF Short starts with %PDF" || bad "PDF bytes invalid"
               echo "pdf-size: $(wc -c < /tmp/report.pdf 2>/dev/null || echo 0) bytes"
             elif grep -q "event: error" /tmp/stream.txt; then
