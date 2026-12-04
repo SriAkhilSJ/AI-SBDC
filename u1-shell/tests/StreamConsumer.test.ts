@@ -1,25 +1,43 @@
 import { describe, expect, it, vi } from "vitest";
 import { consumeStream, RECONNECT_SILENCE_MS } from "../src/state/StreamConsumer";
-import type { RunEvent } from "../src/lib/contracts";
+import { SSE_EVENT_TYPES, type RunEvent } from "../src/lib/contracts";
 
-type Handler = ((ev: { data: string }) => void) | null;
+type Handler = (ev: { data: string }) => void;
 
+/**
+ * Spec-faithful EventSource double: named events (`event: <type>`) are
+ * delivered ONLY to same-name addEventListener handlers. `onmessage` is not
+ * part of the surface — mirroring the browser, which never fires it for
+ * named events.
+ */
 class MockEventSource {
   static instances: MockEventSource[] = [];
-  onmessage: Handler = null;
+  listeners = new Map<string, Handler[]>();
   onerror: (() => void) | null = null;
   closed = false;
   constructor(public url: string) {
     MockEventSource.instances.push(this);
   }
+  addEventListener(type: string, handler: Handler): void {
+    const arr = this.listeners.get(type) ?? [];
+    arr.push(handler);
+    this.listeners.set(type, arr);
+  }
   close(): void {
     this.closed = true;
   }
+  /** Deliver a frame under its `event: <payload.type>` name. */
   emit(payload: unknown): void {
-    this.onmessage?.({ data: JSON.stringify(payload) });
+    const type = (payload as { type?: string }).type ?? "message";
+    for (const h of this.listeners.get(type) ?? []) h({ data: JSON.stringify(payload) });
   }
+  /** Deliver raw frame bytes under a specific wire name. */
+  deliverRaw(type: string, data: string): void {
+    for (const h of this.listeners.get(type) ?? []) h({ data });
+  }
+  /** Deliver raw bytes under every wire name (malformed frame test). */
   emitRaw(data: string): void {
-    this.onmessage?.({ data });
+    for (const handlers of this.listeners.values()) for (const h of handlers) h({ data });
   }
 }
 
@@ -45,6 +63,11 @@ describe("StreamConsumer", () => {
     expect(MockEventSource.instances[0].url).toBe("/api/runs/run-9/stream");
   });
 
+  it("registers a listener for EVERY wire event name (onmessage never fires for named events)", () => {
+    const { source } = setup();
+    expect([...source.listeners.keys()].sort()).toEqual([...SSE_EVENT_TYPES].sort());
+  });
+
   it("dispatches valid events", () => {
     const { onEvent, source } = setup();
     source.emit({ type: "progress", seq: 1, text: "hi" });
@@ -55,7 +78,10 @@ describe("StreamConsumer", () => {
 
   it("ignores unknown event types without closing (NFR4.3)", () => {
     const { onEvent, onDisconnect, source } = setup();
+    // Spec layer: an `event: telemetry` frame reaches no listener at all.
     source.emit({ type: "telemetry", seq: 1 });
+    // Guard layer: an unknown type inside a delivered frame is dropped.
+    source.deliverRaw("progress", JSON.stringify({ type: "telemetry", seq: 1 }));
     expect(onEvent).not.toHaveBeenCalled();
     expect(onDisconnect).not.toHaveBeenCalled();
     expect(source.closed).toBe(false);

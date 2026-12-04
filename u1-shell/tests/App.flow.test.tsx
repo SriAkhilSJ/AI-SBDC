@@ -17,17 +17,24 @@ const report: ReportPayload = {
 
 class MockEventSource {
   static instances: MockEventSource[] = [];
-  onmessage: ((ev: { data: string }) => void) | null = null;
+  listeners = new Map<string, Array<(ev: { data: string }) => void>>();
   onerror: (() => void) | null = null;
   closed = false;
   constructor(public url: string) {
     MockEventSource.instances.push(this);
   }
+  addEventListener(type: string, handler: (ev: { data: string }) => void): void {
+    const arr = this.listeners.get(type) ?? [];
+    arr.push(handler);
+    this.listeners.set(type, arr);
+  }
   close(): void {
     this.closed = true;
   }
+  /** Spec-faithful: named frames reach only same-name listeners. */
   emit(payload: unknown): void {
-    this.onmessage?.({ data: JSON.stringify(payload) });
+    const type = (payload as { type?: string }).type ?? "message";
+    for (const h of this.listeners.get(type) ?? []) h({ data: JSON.stringify(payload) });
   }
 }
 

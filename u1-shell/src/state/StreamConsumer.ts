@@ -27,7 +27,9 @@ export interface StreamHandle {
 }
 
 type EventSourceLike = {
-  onmessage: ((ev: { data: string }) => void) | null;
+  // Spec: named SSE events (`event: progress` …) are delivered ONLY to
+  // same-name addEventListener handlers — `onmessage` never fires for them.
+  addEventListener(type: string, handler: (ev: { data: string }) => void): void;
   onerror: (() => void) | null;
   close(): void;
 };
@@ -60,7 +62,7 @@ export function consumeStream(
     source.close();
   };
 
-  source.onmessage = (ev) => {
+  const handle = (ev: { data: string }): void => {
     if (closed) return;
     // Any byte means the pipe is alive again — cancel the give-up timer.
     if (dropTimer) {
@@ -97,6 +99,12 @@ export function consumeStream(
       close(); // terminal: never re-open (contract)
     }
   };
+
+  // One listener per wire event name — the only way a real EventSource
+  // delivers `event: <type>` frames to us.
+  for (const type of SSE_EVENT_TYPES) {
+    source.addEventListener(type, handle);
+  }
 
   source.onerror = () => {
     if (closed) return;
