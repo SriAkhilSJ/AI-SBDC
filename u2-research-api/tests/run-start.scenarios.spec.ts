@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { startRun as POST } from "@/http/handlers";
 import { resetStore } from "@/pipeline/run-store";
+import { decodeRunId } from "@/pipeline/run-id";
 
 vi.mock("@/pipeline/orchestrator", () => ({
   runPipeline: vi.fn(async () => {}),
@@ -44,10 +45,14 @@ describe("Scenario: starting a research run", () => {
   });
 
   it("accepts emoji, unicode and long text", async () => {
-    const res = await post({ text: "🍳 café idea — मसाला & more! " + "long ".repeat(500), place: "Mysuru", depth: "deep" });
+    const text = "🍳 café idea — मसाला & more! " + "long ".repeat(500);
+    const res = await post({ text, place: "Mysuru", depth: "deep" });
     expect(res.status).toBe(202);
     const body = (await res.json()) as { runId: string };
-    expect(body.runId).toMatch(/^[0-9a-f-]{36}$/);
+    // runId is contract-opaque (z.string().min(1)); it must round-trip the
+    // request so any serverless instance can serve the run (see run-id.ts).
+    expect(body.runId).toMatch(/^r1\.[A-Za-z0-9_-]+$/);
+    expect(decodeRunId(body.runId)).toEqual({ text, place: "Mysuru", depth: "deep" });
   });
 
   it("answers the 4th research run in a minute with 429 retryable", async () => {

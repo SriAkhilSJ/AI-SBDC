@@ -13,12 +13,12 @@ import { PdfRequestSchema, PDF_CONTENT_TYPE, StartRunRequestSchema } from "@/lib
 import { problemBody, unknownRunProblem, ProblemError } from "@/lib/envelope";
 import { rateLimiter } from "@/ratelimit/bucket";
 import { createRun, getRun, isTerminal, type RunRecord } from "@/pipeline/run-store";
+import { encodeRunId, decodeRunId } from "@/pipeline/run-id";
 import { selectShortlist } from "@/feeds/catalogue";
 import { runPipeline } from "@/pipeline/orchestrator";
 import { renderPdf } from "@/report/pdf";
 import type { RunEvent } from "@/lib/schemas";
 import { logLine, newRequestId } from "@/log/logger";
-import { randomUUID } from "node:crypto";
 
 function clientIp(req: NextRequest): string {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
@@ -26,8 +26,11 @@ function clientIp(req: NextRequest): string {
 
 /**
  * POST /api/runs — start a research run (W1, BR1).
- * Whole-request validation → rate buckets → 202 { runId } → pipeline kicked
- * asynchronously so the SSE endpoint attaches to an already-running job.
+ * Whole-request validation → rate buckets → 202 { runId } with a
+ * self-describing id (see src/pipeline/run-id.ts). The pipeline is owned by
+ * the stream endpoint: it hydrates the record and kicks the run inside the
+ * SSE request, which pins that instance for the run's lifetime. Nothing is
+ * created or started here — this handler must return an idle instance.
  */
 export async function startRun(req: NextRequest): Promise<NextResponse> {
   const requestId = newRequestId();
@@ -58,13 +61,23 @@ export async function startRun(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json(problemBody("retryable", true), { status: 429 });
   }
 
-  const runId = randomUUID();
-  const shortlist = selectShortlist(parsed.data.place);
-  const record = createRun(runId, parsed.data, shortlist);
-  void runPipeline(record); // async kick: the stream endpoint attaches to this job
+  const runId = encodeRunId(parsed.data);
 
   logLine("request", { request_id: requestId, run_id: runId, route, status: 202, duration_ms: Date.now() - startedAt, outcome: "accepted" });
   return NextResponse.json({ runId }, { status: 202 });
+}
+
+/**
+ * Reconstruct a run record on a store miss from its self-describing id.
+ * Returns undefined when the id is opaque (contract-shaped garbage) or the
+ * request it encodes no longer parses.
+ */
+function hydrateRun(runId: string): RunRecord | undefined {
+  const existing = getRun(runId);
+  if (existing) return existing;
+  const request = decodeRunId(runId);
+  if (!request) return undefined;
+  return createRun(runId, request, selectShortlist(request.place));
 }
 
 function sseChunk(event: RunEvent): string {
@@ -82,7 +95,7 @@ export async function streamRun(
 ): Promise<Response> {
   const requestId = newRequestId();
   const { runId } = await context.params;
-  const record: RunRecord | undefined = getRun(runId);
+  const record: RunRecord | undefined = hydrateRun(runId);
   if (!record) {
     const { body, status } = unknownRunProblem();
     return NextResponse.json(body, { status });
@@ -181,7 +194,13 @@ export async function pdfRun(
     return NextResponse.json(problemBody("validation"), { status: 400 });
   }
 
-  const record = getRun(runId);
+  let record = hydrateRun(runId);
+  // Cross-instance rebuild: if this instance never saw the run (or it never
+  // started), execute the pipeline here to completion — same request, same
+  // feeds, same report shape. The stream instance holds the fast path.
+  if (record && record.draft === null && record.state === "created") {
+    await runPipeline(record);
+  }
   if (!record || record.draft === null) {
     const { body: problem, status } = unknownRunProblem();
     return NextResponse.json(problem, { status });
