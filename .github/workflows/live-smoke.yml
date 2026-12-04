@@ -35,6 +35,19 @@ jobs:
           echo "deployment never answered 200 (last HTTP $code)" >> "$GITHUB_STEP_SUMMARY"
           echo "deployment never answered 200"; exit 1
 
+      - name: Model endpoint probe (no credentials)
+        run: |
+          for U in "https://velona.in/v1" "http://velona.in/v1"; do
+            : > /tmp/probe.json
+            echo "::group::probe $U"
+            curl -sS --max-time 15 -o /tmp/probe.json -w "probe $U: code %{http_code} type %{content_type} total %{time_total}s\n" \
+              -X POST "$U/chat/completions" \
+              -H 'content-type: application/json' \
+              -d '{"model":"glm5.3batch","messages":[{"role":"user","content":"ping"}]}' || echo "probe $U: TRANSPORT ERROR"
+            head -c 300 /tmp/probe.json 2>/dev/null; echo
+            echo "::endgroup::"
+            echo "::notice title=model probe $U::$(head -c 180 /tmp/probe.json 2>/dev/null | tr '\n\r' '  ')"
+          done
       - name: Smoke battery (Stage 4 checklist)
         env:
           BASE: ${{ inputs.base_url || 'https://ai-sbdc-git-arena-021bc91b-ai-sbdc-sri-akhil-sj-s-projects.vercel.app' }}
@@ -47,7 +60,7 @@ jobs:
           echo "## Live smoke — $BASE" >> "$GITHUB_STEP_SUMMARY"
 
           # 1. Shell loads over HTTPS (one-origin Q4)
-          curl -sS -D /tmp/h-root -o /tmp/root.html -w "root: %{http_code} %{content_type} %{time_total}s\n" "$BASE/"
+          curl -sS --retry 3 --retry-delay 2 --retry-all-errors -D /tmp/h-root -o /tmp/root.html -w "root: %{http_code} %{content_type} %{time_total}s\n" "$BASE/"
           grep -qi "<!doctype html" /tmp/root.html && ok "GET / serves the shell (doctype html)" || bad "GET / missing shell doctype"
           grep -qi "cache-control: no-cache" /tmp/h-root && ok "HTML cache-control: no-cache" || bad "HTML cache-control missing no-cache"
           grep -qi "strict-transport-security" /tmp/h-root && ok "HSTS header present" || bad "HSTS header missing"
