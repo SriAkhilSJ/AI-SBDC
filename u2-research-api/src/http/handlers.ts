@@ -198,8 +198,15 @@ export async function pdfRun(
   // Cross-instance rebuild: if this instance never saw the run (or it never
   // started), execute the pipeline here to completion — same request, same
   // feeds, same report shape. The stream instance holds the fast path.
+  // The rebuild is a re-execution, so transient sources/model failures
+  // (AC2.4.2 `retryable`, e.g. every feed timing out at once) can leave no
+  // draft; give it a bounded retry before answering.
   if (record && record.draft === null && record.state === "created") {
     await runPipeline(record);
+    for (let attempt = 1; attempt < 3 && record.draft === null; attempt += 1) {
+      record = createRun(runId, record.request, record.shortlist);
+      await runPipeline(record);
+    }
   }
   if (!record || record.draft === null) {
     const { body: problem, status } = unknownRunProblem();
