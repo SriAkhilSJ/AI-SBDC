@@ -222,10 +222,18 @@ export async function pdfRun(
         "content-disposition": `attachment; filename="sbdc-research-${runId.slice(0, 8)}.pdf"`,
       },
     });
-  } catch {
+  } catch (error) {
     // Renderer crash → generic retryable Problem, never an error page (W4).
+    // x-pdf-error: temporary diagnostic header (render-failure identification).
     logLine("error", { request_id: requestId, run_id: runId, code: "retryable", duration_ms: Date.now() - startedAt });
-    return NextResponse.json(problemBody("retryable"), { status: 503 });
+    return NextResponse.json(problemBody("retryable"), {
+      status: 503,
+      headers: {
+        "x-pdf-error": String(error instanceof Error ? error.message : error)
+          .replace(/[^\x20-\x7e]/g, "?")
+          .slice(0, 180),
+      },
+    });
   }
 }
 
