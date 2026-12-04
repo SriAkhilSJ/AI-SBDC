@@ -118,7 +118,8 @@ jobs:
             elif grep -q "event: error" /tmp/stream.txt; then
               ERR=$(grep -A2 "event: error" /tmp/stream.txt | grep "^data:" | head -1 | cut -c6-)
               echo "run errored: $ERR"
-              echo "::error title=live-smoke run error::${ERR:0:250}"
+              DETAIL=$(grep "model detail" /tmp/stream.txt | head -1 | sed 's/.*model detail: //' | tr -d '\r' | head -c 220)
+              echo "::error title=live-smoke run error::${ERR:0:200}${DETAIL:+ | $DETAIL}"
               echo "$ERR" | grep -Eq '"code":"(unavailable|retryable|interrupted)"' && ok "error envelope shape valid" || bad "error envelope shape wrong"
               echo "$ERR" | grep -q '"code":"unavailable"' && echo "::notice::Model unavailable — key/base-URL mismatch? Check MODEL_BASE_URL/MODEL_NAME in Vercel env."
               echo "$ERR" | grep -Eq 'sk-[A-Za-z0-9]' && bad "KEY-LIKE STRING IN ERROR EVENT" || ok "no key-like strings in error event (scrub)"
