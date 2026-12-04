@@ -170,7 +170,6 @@ export async function runPipeline(record: RunRecord): Promise<void> {
     });
   } catch (error) {
     if (error instanceof ModelError) {
-      if (error.detail) emit({ type: "progress", text: `model detail: ${error.detail}` });
       emitError(record, error.failure);
       return;
     }
