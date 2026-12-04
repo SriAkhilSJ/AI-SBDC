@@ -3,6 +3,7 @@
 # only in Vercel env (VELONA_API_KEY); nothing here reads or prints it.
 # (Re-fired after Deployment Protection was disabled.)
 # (Re-fired against the single-lambda /api deployment — loop-back 2.)
+# (Re-fired against self-describing run ids — stream-owned lifecycle.)
 name: live-smoke
 # workflow_dispatch: manual runs (once this file lands on the default branch).
 # push (paths: this file): each edit of this workflow fires a smoke run on the
