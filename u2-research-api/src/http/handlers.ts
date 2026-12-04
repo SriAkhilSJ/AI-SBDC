@@ -231,17 +231,14 @@ export async function pdfRun(
     });
   } catch (error) {
     // Renderer crash → generic retryable Problem, never an error page (W4).
-    // x-pdf-error: temporary diagnostic header (render-failure identification).
-    logLine("error", { request_id: requestId, run_id: runId, code: "retryable", duration_ms: Date.now() - startedAt });
-    return NextResponse.json(problemBody("retryable"), {
-      status: 503,
-      headers: {
-        "x-pdf-error": String(error instanceof Error ? error.stack : error)
-          .replace(/\r?\n/g, " >> ")
-          .replace(/[^\x20-\x7e]/g, "?")
-          .slice(0, 900),
-      },
+    logLine("error", {
+      request_id: requestId,
+      run_id: runId,
+      code: "retryable",
+      duration_ms: Date.now() - startedAt,
+      outcome: "pdf_render_failed",
     });
+    return NextResponse.json(problemBody("retryable"), { status: 503 });
   }
 }
 
