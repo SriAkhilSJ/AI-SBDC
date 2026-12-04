@@ -91,7 +91,18 @@ export async function callModel(call: ModelCall): Promise<ModelResult> {
       }
       if (!response.ok || response.body === null) {
         const snippet = await response.text().catch(() => "");
-        throw new ModelError("retryable", `model ${response.status}: ${snippet.slice(0, 180)}`);
+        let models = "";
+        if (response.status === 404) {
+          try {
+            const mres = await fetch(`${baseUrl}/models`, { headers: { authorization: `Bearer ${apiKey}` } });
+            const mjson = (await mres.json().catch(() => null)) as { data?: { id?: string }[] } | null;
+            const ids = (mjson?.data ?? []).map((d) => d.id ?? "").filter(Boolean);
+            models = ` | models(${ids.length}): ${ids.slice(0, 60).join(",")}`;
+          } catch {
+            models = " | models: fetch failed";
+          }
+        }
+        throw new ModelError("retryable", `model ${response.status}: ${snippet.slice(0, 180)}${models}`);
       }
 
       // Consume the SSE chunk stream per the external standard; accumulate content.
