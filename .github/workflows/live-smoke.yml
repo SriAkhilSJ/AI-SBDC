@@ -58,6 +58,8 @@ jobs:
           PASS=0; FAIL=0; FAILED=""; M=""
           ok()  { echo "PASS: $1"; PASS=$((PASS+1)); echo "- ✅ $1" >> "$GITHUB_STEP_SUMMARY"; }
           bad() { echo "FAIL: $1"; FAIL=$((FAIL+1)); FAILED="$FAILED$1; "; echo "- ❌ $1" >> "$GITHUB_STEP_SUMMARY"; }
+          summary() { echo "::notice title=live-smoke metrics::$M"; echo "::notice title=live-smoke result::$PASS passed, $FAIL failed${FAILED:+ — failed: $FAILED} [exit $1]"; }
+          trap 'summary "rc=$? line=$LINENO"' EXIT
 
           echo "## Live smoke — $BASE" >> "$GITHUB_STEP_SUMMARY"
 
@@ -114,11 +116,11 @@ jobs:
               echo "$LAST" | grep -q '"place":"Mysuru"' && ok "report payload scoped to place" || bad "report payload missing place"
               echo "$LAST" | grep -Eq 'sk-[A-Za-z0-9]' && bad "KEY-LIKE STRING IN EVENT" || ok "no key-like strings in events (scrub)"
               # 4. PDF Short downloads (bytes, no share link)
-              PW=$(curl -sS -o /tmp/report.pdf -w "code %{http_code} type %{content_type} bytes %{size_download} total %{time_total}s" \
-                -X POST "$BASE/api/runs/$RID/pdf" -H 'content-type: application/json' -d '{"depth":"short"}')
-              echo "pdf: $PW"; M="$M; pdf $PW"
-              head -c 5 /tmp/report.pdf | grep -q "%PDF" && ok "PDF Short starts with %PDF" || bad "PDF bytes invalid"
-              grep -qi "application/pdf" /dev/null 2>/dev/null; echo "pdf-size: $(wc -c < /tmp/report.pdf) bytes"
+              PW=$(curl -sS --max-time 60 -o /tmp/report.pdf -w "code %{http_code} type %{content_type} bytes %{size_download} total %{time_total}s" \
+                -X POST "$BASE/api/runs/$RID/pdf" -H 'content-type: application/json' -d '{"depth":"short"}' || true)
+              echo "pdf: $PW"; M="$M; pdf ${PW:-curl-failed}"
+              head -c 5 /tmp/report.pdf 2>/dev/null | grep -q "%PDF" && ok "PDF Short starts with %PDF" || bad "PDF bytes invalid"
+              echo "pdf-size: $(wc -c < /tmp/report.pdf 2>/dev/null || echo 0) bytes"
             elif grep -q "event: error" /tmp/stream.txt; then
               ERR=$(grep -A2 "event: error" /tmp/stream.txt | grep "^data:" | head -1 | cut -c6-)
               echo "run errored: $ERR"
@@ -135,6 +137,4 @@ jobs:
 
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "**Result: $PASS passed, $FAIL failed**" >> "$GITHUB_STEP_SUMMARY"
-          echo "::notice title=live-smoke metrics::$M"
-          echo "::notice title=live-smoke result::$PASS passed, $FAIL failed${FAILED:+ — failed: $FAILED}"
           [ "$FAIL" -eq 0 ]
