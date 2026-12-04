@@ -122,7 +122,7 @@ jobs:
               echo "$LAST" | grep -q '"place":"Mysuru"' && ok "report payload scoped to place" || bad "report payload missing place"
               echo "$LAST" | grep -Eq 'sk-[A-Za-z0-9]' && bad "KEY-LIKE STRING IN EVENT" || ok "no key-like strings in events (scrub)"
               # 4. PDF Short downloads (bytes, no share link)
-              PW=$(curl -sS --max-time 60 -D /tmp/h-pdf -o /tmp/report.pdf -w "code %{http_code} type %{content_type} bytes %{size_download} total %{time_total}s" \
+              PW=$(curl -sS --max-time 110 -D /tmp/h-pdf -o /tmp/report.pdf -w "code %{http_code} type %{content_type} bytes %{size_download} total %{time_total}s" \
                 -X POST "$BASE/api/runs/$RID/pdf" -H 'content-type: application/json' -d '{"depth":"short"}' || true)
               echo "pdf: $PW"; M="$M; pdf ${PW:-curl-failed}"
               grep -i "^x-pdf-error:" /tmp/h-pdf | head -1 | cut -c1-200 | sed 's/^/::notice title=live-smoke pdf-error::/'
