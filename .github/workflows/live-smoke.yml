@@ -159,3 +159,5 @@ jobs:
 # smoke of 6533c3c: named-SSE-listener fix (the stream is finally read)
 
 # smoke of 8e43849: SBDC-depth re-baseline (charts/economics/checklist/citations)
+
+# smoke of b321036: research-paper PDF (E2E: create -> stream -> complete -> pdf)
