@@ -153,124 +153,221 @@ export function pdfSafe(input: string): string {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 32, fontSize: 11, lineHeight: 1.5 },
-  title: { fontSize: 20, marginBottom: 12 },
-  h2: { fontSize: 14, marginTop: 14, marginBottom: 6 },
-  chartTitle: { fontSize: 11, marginTop: 8, marginBottom: 2, fontWeight: 700 },
-  cite: { marginTop: 2, fontSize: 8, color: "#555" },
-  meta: { marginBottom: 4 },
-  section: { marginTop: 10 },
-  warn: { marginTop: 8, color: "#8a6d00" },
+  page: { padding: "54 60 66 60", fontSize: 10.5, lineHeight: 1.55, fontFamily: "Times-Roman" },
+  title: { fontSize: 17, fontWeight: 700, textAlign: "center", marginBottom: 3 },
+  subtitle: { fontSize: 12.5, fontWeight: 700, textAlign: "center", marginBottom: 8 },
+  meta: { fontSize: 9, textAlign: "center", color: "#444444", marginBottom: 1.5 },
+  rule: { borderBottomWidth: 1, borderBottomColor: "#222222", marginTop: 8, marginBottom: 12 },
+  h1: { fontSize: 12.5, fontWeight: 700, marginTop: 13, marginBottom: 5 },
+  h2: { fontSize: 11, fontWeight: 700, marginTop: 9, marginBottom: 3 },
+  body: { marginBottom: 4, textAlign: "justify" },
+  caption: { fontSize: 8.5, color: "#444444", marginTop: 3, marginBottom: 8, textAlign: "center" },
+  tableCaption: { fontSize: 9, fontWeight: 700, marginTop: 6, marginBottom: 3 },
+  row: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: "#999999", paddingVertical: 3 },
+  rowHead: { flexDirection: "row", borderBottomWidth: 0.9, borderBottomColor: "#333333", paddingVertical: 3 },
+  cellA: { flex: 2, paddingRight: 8, fontSize: 9.5 },
+  cellB: { flex: 3, fontSize: 9.5 },
+  cellN: { width: 24, fontSize: 9.5 },
+  cite: { fontSize: 8.5, color: "#333333", marginBottom: 2 },
+  refItem: { fontSize: 8.5, marginBottom: 2 },
+  warn: { marginTop: 4, marginBottom: 4, color: "#8a6d00", fontSize: 9 },
+  footer: { position: "absolute", left: 60, right: 60, bottom: 26, textAlign: "center", fontSize: 8, color: "#666666" },
 });
 
-/** Horizontal bar chart as pure SVG vector primitives (FR4 "graphs"). */
+/** Horizontal bar chart as SVG vector figures (FR4 "graphs"). */
 function barChart(chart: ChartSeries) {
   const max = Math.max(1, ...chart.series.map((s) => s.value));
-  const rowH = 20;
+  const rowH = 19;
   const height = chart.series.length * rowH + 4;
   return h(
     Svg,
-    { width: 480, height },
+    { width: 440, height },
     ...chart.series.flatMap((s, i) => [
       h(
         Text,
-        { x: 0, y: i * rowH + 13, fontSize: 8, fill: "#222222" },
+        { x: 0, y: i * rowH + 12, fontSize: 7.5, fill: "#222222" },
         pdfSafe(s.label.length > 30 ? `${s.label.slice(0, 28)}..` : s.label),
       ),
       h(Rect, {
-        x: 190,
-        y: i * rowH + 4,
-        width: Math.max(2, Math.round((250 * s.value) / max)),
-        height: 12,
-        fill: "#2f6f4f",
+        x: 185,
+        y: i * rowH + 3,
+        width: Math.max(2, Math.round((225 * s.value) / max)),
+        height: 11,
+        fill: "#1f4e79",
       }),
-      h(Text, { x: 452, y: i * rowH + 13, fontSize: 8, fill: "#222222" }, String(s.value)),
+      h(Text, { x: 418, y: i * rowH + 12, fontSize: 7.5, fill: "#222222" }, String(s.value)),
     ]),
   );
 }
 
+function twoColRow(a: string, b: string, head = false) {
+  return h(
+    View,
+    { style: head ? styles.rowHead : styles.row },
+    h(Text, { style: styles.cellA }, pdfSafe(a)),
+    h(Text, { style: styles.cellB }, pdfSafe(b)),
+  );
+}
+
+/**
+ * Research-paper document (the person's bar: "the PDF should look like a
+ * research paper"): title block, abstract, numbered sections, figure/table
+ * captions, per-section source markers, numbered references, page footer.
+ */
 export function buildPdfDocument(payload: ReportPayload, sections: Section[], depth: "short" | "deep") {
+  // Numbered references (research-paper style), deduped across sections.
+  const refIndex = new Map<string, number>();
+  for (const section of sections) {
+    for (const url of section.citations ?? []) {
+      if (!refIndex.has(url)) refIndex.set(url, refIndex.size + 1);
+    }
+  }
+  const markers = (section: Section): string => {
+    const ids = (section.citations ?? []).map((u) => refIndex.get(u)).filter((n): n is number => !!n);
+    return ids.length > 0 ? ` (see ${ids.map((n) => `[${n}]`).join(", ")})` : "";
+  };
+
+  const figureNo = { n: 0 };
+  const figure = (chart: ChartSeries) => {
+    figureNo.n += 1;
+    return [
+      h(Text, { key: `${chart.id}-cap`, style: styles.tableCaption }, pdfSafe(`Figure ${figureNo.n}. ${chart.title}`)),
+      barChart(chart),
+    ];
+  };
+
+  const abstract =
+    `This report evaluates ${sections.length} candidate business sectors for an aspiring ` +
+    `entrepreneur in ${pdfSafe(payload.place)}, and recommends ${pdfSafe(payload.sector)}. ` +
+    `Trending signal: ${pdfSafe(payload.trending)} ${pdfSafe(payload.problemStatement)}`;
+
   const contactLines =
     payload.contacts.length === 0
-      ? [h(Text, null, "No place-scoped contacts were found in the sources for this run.")]
+      ? [h(Text, { key: "c0", style: styles.body }, "No place-scoped contacts were found in the sources for this run.")]
       : payload.contacts.map((contact, index) =>
           h(
             Text,
-            { key: String(index) },
+            { key: `c${index}`, style: styles.body },
             pdfSafe(
               `- ${contact.name}${contact.location ? ` — ${contact.location}` : ""}${contact.detail ? ` (${contact.detail})` : ""}`,
             ),
           ),
         );
 
-  const deepNotes =
-    depth === "deep" && sections.length > 0
-      ? [
-          h(
-            View,
-            null,
-            h(Text, { style: styles.h2 }, "Sector notes"),
-            ...sections.map((section, index) =>
-              h(
-                View,
-                { key: String(index), style: styles.section, wrap: true },
-                h(Text, { style: styles.h2 }, pdfSafe(section.title)),
-                section.partial ? h(Text, { style: styles.warn }, "! Some sources failed - treat as incomplete.") : null,
-                h(Text, null, pdfSafe(section.content)),
-                ...(section.citations ?? []).map((url, ci) =>
-                  h(Text, { key: `c-${ci}`, style: styles.cite }, pdfSafe(`Source: ${url}`)),
-                ),
-              ),
-            ),
-          ),
-        ]
-      : [];
-
   return h(
     Document,
-    { title: pdfSafe(`SBDC research — ${payload.sector}`), author: "AI SBDC" },
+    { title: pdfSafe(`Sector Selection Research Report — ${payload.sector}`), author: "AI-SBDC Research" },
     h(
       Page,
       { size: "A4", style: styles.page },
-      h(Text, { style: styles.title }, "SBDC Sector Research"),
-      h(Text, { style: styles.meta }, pdfSafe(`Place: ${payload.place}`)),
-      h(Text, { style: styles.meta }, pdfSafe(`Saved: ${payload.savedAt}`)),
-      h(Text, { style: styles.meta }, `Depth: ${depth === "deep" ? "Deep analysis" : "Short brief"}`),
-      h(Text, { style: styles.h2 }, "Recommendation"),
-      h(Text, null, pdfSafe(payload.sector)),
-      h(Text, { style: styles.h2 }, "Trending signal"),
-      h(Text, null, pdfSafe(payload.trending)),
-      h(Text, { style: styles.h2 }, "Problem statement"),
-      h(Text, null, pdfSafe(payload.problemStatement)),
-      h(Text, { style: styles.h2 }, "Research charts"),
-      ...payload.charts.flatMap((chart) => [
-        h(Text, { key: `${chart.id}-t`, style: styles.chartTitle }, pdfSafe(chart.title)),
-        barChart(chart),
-      ]),
-      h(Text, { style: styles.h2 }, "Unit economics (curated benchmark)"),
-      h(Text, null, pdfSafe(`Capex: ${payload.economics.capex}`)),
-      h(Text, null, pdfSafe(`Monthly cost: ${payload.economics.monthlyCost}`)),
-      h(Text, null, pdfSafe(`Margin: ${payload.economics.margin}`)),
-      h(Text, null, pdfSafe(`Break-even: ${payload.economics.breakEven}`)),
-      h(Text, { style: styles.warn }, pdfSafe(payload.economics.note)),
-      h(Text, { style: styles.h2 }, "Regulatory checklist"),
-      ...payload.regulation.map((item, index) =>
-        h(
-          Text,
-          { key: `reg-${index}` },
-          pdfSafe(`- ${item.name} — ${item.authority}${item.note ? ` (${item.note})` : ""}`),
+      // —— Title block ——
+      h(Text, { style: styles.title }, "Sector Selection Research Report"),
+      h(Text, { style: styles.subtitle }, pdfSafe(`${payload.sector} in ${payload.place}`)),
+      h(Text, { style: styles.meta }, "AI-SBDC Research | SBDC-style small business sector analysis"),
+      h(Text, { style: styles.meta }, pdfSafe(`Depth: ${depth === "deep" ? "Deep analysis" : "Short brief"} | ${payload.savedAt}`)),
+      h(View, { style: styles.rule }),
+
+      // —— Abstract ——
+      h(Text, { style: styles.body }, h(Text, { style: { fontWeight: 700 } }, "Abstract. "), abstract),
+
+      // —— 1. Introduction ——
+      h(Text, { style: styles.h1 }, "1. Introduction"),
+      h(
+        Text,
+        { style: styles.body },
+        pdfSafe(
+          `Selecting the right business sector is the first decision an aspiring entrepreneur faces. ` +
+            `This study was commissioned for ${payload.place} and evaluates candidate sectors from live, ` +
+            `place-scoped public sources, with the goal of one actionable recommendation. Monetary figures ` +
+            `in this report are curated India MSME benchmark ranges (Section 5), not model estimates.`,
         ),
       ),
-      h(Text, { style: styles.h2 }, "Contacts"),
+
+      // —— 2. Data and Methodology ——
+      h(Text, { style: styles.h1 }, "2. Data and Methodology"),
+      h(
+        Text,
+        { style: styles.body },
+        pdfSafe(
+          `Research drew on two free source classes: (a) news and trend headlines via Google News RSS ` +
+            `queries scoped to ${payload.place}; (b) open geodata business listings via OpenStreetMap ` +
+            `Overpass. Each sector's analysis is synthesized from these snippets; every section lists its ` +
+            `sources in the References. Sections marked "partial" had failing sources and should be ` +
+            `treated as incomplete.`,
+        ),
+      ),
+      ...figure(payload.charts[0] ?? { id: "chart-signals", title: "Research signals", kind: "bar", series: [] }),
+
+      // —— 3. Sector Analysis ——
+      h(Text, { style: styles.h1 }, "3. Sector Analysis"),
+      ...sections.map((section, index) =>
+        h(
+          View,
+          { key: `s${index}`, wrap: true },
+          h(Text, { style: styles.h2 }, pdfSafe(`3.${index + 1} ${section.title}`)),
+          section.partial
+            ? h(Text, { style: styles.warn }, "! Some sources failed - treat this section as incomplete.")
+            : null,
+          h(Text, { style: styles.body }, pdfSafe(section.content) + markers(section)),
+        ),
+      ),
+
+      // —— 4. Findings ——
+      h(Text, { style: styles.h1 }, "4. Findings"),
+      h(Text, { style: styles.h2 }, "4.1 Trending signal"),
+      h(Text, { style: styles.body }, pdfSafe(payload.trending)),
+      h(Text, { style: styles.h2 }, "4.2 Problem statement"),
+      h(Text, { style: styles.body }, pdfSafe(payload.problemStatement)),
+
+      // —— 5. Unit Economics ——
+      h(Text, { style: styles.h1 }, "5. Unit Economics"),
+      h(Text, { style: styles.tableCaption }, pdfSafe(`Table 1. Unit-economics benchmark — ${payload.sector}`)),
+      twoColRow("Parameter", "Benchmark range", true),
+      twoColRow("Start-up capital (capex)", payload.economics.capex),
+      twoColRow("Monthly operating cost", payload.economics.monthlyCost),
+      twoColRow("Gross margin", payload.economics.margin),
+      twoColRow("Break-even", payload.economics.breakEven),
+      ...figure(payload.charts[1] ?? { id: "chart-cost", title: "Typical cost structure", kind: "bar", series: [] }),
+      h(Text, { style: styles.warn }, pdfSafe(payload.economics.note)),
+
+      // —— 6. Regulatory Compliance ——
+      h(Text, { style: styles.h1 }, "6. Regulatory Compliance"),
+      h(Text, { style: styles.tableCaption }, pdfSafe(`Table 2. Licensing and compliance checklist — ${payload.sector}`)),
+      h(
+        View,
+        { style: styles.rowHead },
+        h(Text, { style: styles.cellN }, "#"),
+        h(Text, { style: styles.cellA }, "Requirement"),
+        h(Text, { style: styles.cellB }, "Authority"),
+      ),
+      ...payload.regulation.map((item, index) =>
+        h(
+          View,
+          { key: `r${index}`, style: styles.row },
+          h(Text, { style: styles.cellN }, String(index + 1)),
+          h(Text, { style: styles.cellA }, pdfSafe(item.name)),
+          h(Text, { style: styles.cellB }, pdfSafe(item.authority)),
+        ),
+      ),
+
+      // —— 7. Local Contacts ——
+      h(Text, { style: styles.h1 }, "7. Local Contacts"),
       ...contactLines,
-      ...deepNotes,
-      h(Text, { style: styles.h2 }, "Sources used"),
-      ...(sections.flatMap((s) => s.citations ?? []).length > 0
-        ? sections
-            .flatMap((s) => s.citations ?? [])
-            .slice(0, 24)
-            .map((url, index) => h(Text, { key: `src-${index}`, style: styles.cite }, pdfSafe(`- ${url}`)))
-        : [h(Text, { key: "src-none", style: styles.cite }, "No source URLs were recorded for this run.")]),
+
+      // —— 8. References ——
+      h(Text, { style: styles.h1 }, "8. References"),
+      ...(refIndex.size > 0
+        ? [...refIndex.entries()].map(([url, n]) =>
+            h(Text, { key: `ref${n}`, style: styles.refItem }, pdfSafe(`[${n}] ${url}`)),
+          )
+        : [h(Text, { key: "ref0", style: styles.refItem }, "No source URLs were recorded for this run.")]),
+
+      // —— Footer ——
+      h(Text, {
+        style: styles.footer,
+        render: ({ pageNumber }: { pageNumber: number }) =>
+          pdfSafe(`AI-SBDC Sector Research — ${payload.place} | Page ${String(pageNumber)}`),
+      }),
     ),
   ) as never;
 }

@@ -86,23 +86,39 @@ describe("PDF content (AC4.2.1 — content assertions, re-baseline R3/R6)", () =
     const doc = buildPdfDocument(run.draft!, run.sections, "deep");
     const text = extractText(doc);
 
-    // AC4.2.1: chart labels + figures.
+    // Research-paper structure (the person's bar: "look like damn research papers").
+    expect(text).toContain("Sector Selection Research Report");
+    expect(text).toContain("Abstract.");
+    expect(text).toContain("1. Introduction");
+    expect(text).toContain("2. Data and Methodology");
+    expect(text).toContain("3. Sector Analysis");
+    expect(text).toContain("4. Findings");
+    expect(text).toContain("8. References");
+
+    // AC4.2.1: figures with captions.
     expect(countType(doc, Svg)).toBeGreaterThanOrEqual(2);
+    expect(text).toContain("Figure 1.");
+    expect(text).toContain("Figure 2.");
     expect(text).toContain("Research signals collected per sector");
     expect(text).toContain("Typical cost structure");
-    // AC6.1.1: economics band + honesty label.
-    expect(text).toContain("Unit economics (curated benchmark)");
-    expect(text).toContain("Capex: INR 1.5-5 lakh"); // template value for the chosen sector
+
+    // AC6.1.1: Table 1 economics + honesty label.
+    expect(text).toContain("Table 1.");
+    expect(text).toContain("Start-up capital (capex)");
+    expect(text).toContain("INR 1.5-5 lakh"); // template value for the chosen sector
     expect(text).toContain("verify locally before planning");
-    // AC6.2.1: checklist with authorities.
-    expect(text).toContain("Regulatory checklist");
+
+    // AC6.2.1: Table 2 checklist with authorities.
+    expect(text).toContain("Table 2.");
     expect(text).toContain("Udyam MSME registration");
     expect(text).toContain("Ministry of MSME");
-    // AC6.3.2: citations listed.
-    expect(text).toContain("https://news.example/0");
-    // Section analysis present in deep mode.
-    expect(text).toContain("Sector notes");
-    expect(text).toContain("Home-style food service");
+
+    // AC6.3.2: numbered references carry the citations.
+    expect(text).toContain("[1] https://news.example/0");
+
+    // Section analysis present with per-section source markers.
+    expect(text).toContain("3.1 Home-style food service");
+    expect(text).toContain("(see [1]");
   });
 
   it("AC6.1.2: economics values never come from the model", () => {
