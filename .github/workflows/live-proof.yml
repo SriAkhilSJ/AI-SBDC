@@ -14,11 +14,11 @@ on:
       idea:
         description: "Idea text"
         required: false
-        default: "a subscription bakery for diabetic-friendly sweets"
+        default: "Protein-preserved healthy snacks"
       place:
         description: "Place"
         required: false
-        default: "Kochi"
+        default: "Whitefield"
   push:
     paths:
       - ".github/workflows/live-proof.yml"
@@ -34,8 +34,8 @@ jobs:
         run: |
           set -euo pipefail
           NONCE="proof-$(date +%s)-$RANDOM"
-          IDEA="${{ inputs.idea || 'a subscription bakery for diabetic-friendly sweets' }}"
-          PLACE="${{ inputs.place || 'Kochi' }}"
+          IDEA="${{ inputs.idea || 'Protein-preserved healthy snacks' }}"
+          PLACE="${{ inputs.place || 'Whitefield' }}"
           echo "== live-proof nonce: $NONCE (idea: $IDEA | place: $PLACE) =="
 
           BODY=$(jq -n --arg t "$IDEA [ref $NONCE]" --arg p "$PLACE" '{text:$t, place:$p, depth:"deep"}')
