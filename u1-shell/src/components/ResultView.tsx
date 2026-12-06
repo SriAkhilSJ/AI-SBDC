@@ -1,12 +1,16 @@
-// ResultView: recommendation card, contacts (explicit no-contacts text),
-// depth selector for PDF, Download + New research actions.
+// ResultView (ReMVP): the case-file tail — summary brief, evidence blocks,
+// advisor checklist ("Your next steps"), and download actions. Download is
+// STATELESS (PdfClient posts this report + the streamed sections); Print is
+// the guaranteed fallback. Rendered BELOW the streamed research notes, which
+// never unmount — the document only grows.
 import { useState } from "react";
 import { MarkdownSection } from "./MarkdownSection";
-import { downloadPdf } from "../lib/PdfClient";
-import type { ProblemCode, ReportPayload } from "../lib/contracts";
+import { downloadReportPdf, printCaseFile } from "../lib/PdfClient";
+import type { ProblemCode, ReportPayload, Section } from "../lib/contracts";
 
 export function ResultView({
   report,
+  sections,
   depth,
   onDepth,
   onNewResearch,
@@ -14,6 +18,7 @@ export function ResultView({
   onAnnounce,
 }: {
   report: ReportPayload;
+  sections: Array<Pick<Section, "key" | "title" | "content"> & Partial<Pick<Section, "partial" | "citations">>>;
   depth: "short" | "deep";
   onDepth(value: "short" | "deep"): void;
   onNewResearch(): void;
@@ -23,12 +28,85 @@ export function ResultView({
   const [downloading, setDownloading] = useState(false);
 
   return (
-    <section className="result" data-testid="result-view">
+    <section className="result case-file" data-testid="result-view">
+      <p className="case-file-head" data-testid="case-file-head">
+        Business case file · {report.place} · {new Date(report.savedAt).toLocaleDateString()}
+      </p>
       <article className="recommendation" data-testid="recommendation-card">
         <h2>{report.sector}</h2>
         <p className="trending">{report.trending}</p>
         <MarkdownSection content={report.problemStatement} />
       </article>
+
+      {(report.nextSteps?.length ?? 0) > 0 && (
+        <section className="next-steps" data-testid="next-steps-block">
+          <h3>Your next steps</h3>
+          <ol>
+            {report.nextSteps!.map((step, i) => (
+              <li key={`step-${i}`}>{step}</li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <section className="charts" data-testid="charts-block" aria-label="Research charts">
+        {report.charts.map((chart) => (
+          <figure key={chart.id} data-testid={`chart-${chart.id}`}>
+            <figcaption>{chart.title}</figcaption>
+            <ul className="chart-bars">
+              {chart.series.map((s) => (
+                <li key={s.label}>
+                  <span className="chart-label">{s.label}</span>
+                  <span className="chart-track">
+                    <span
+                      className="chart-fill"
+                      style={{
+                        width: `${Math.max(2, Math.round((100 * s.value) / Math.max(1, ...chart.series.map((x) => x.value))))}%`,
+                      }}
+                    />
+                  </span>
+                  <span className="chart-value">
+                    {s.value}
+                    {chart.unit ? ` ${chart.unit}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </figure>
+        ))}
+      </section>
+
+      <section className="economics" data-testid="economics-block" aria-label="Unit economics">
+        <h3>Unit economics (curated benchmark)</h3>
+        <ul>
+          <li>
+            <strong>Capex:</strong> {report.economics.capex}
+          </li>
+          <li>
+            <strong>Monthly cost:</strong> {report.economics.monthlyCost}
+          </li>
+          <li>
+            <strong>Margin:</strong> {report.economics.margin}
+          </li>
+          <li>
+            <strong>Break-even:</strong> {report.economics.breakEven}
+          </li>
+        </ul>
+        <p className="benchmark-note">{report.economics.note}</p>
+      </section>
+
+      <section className="regulation" data-testid="regulation-block" aria-label="Regulatory checklist">
+        <h3>Regulatory checklist</h3>
+        <ul>
+          {report.regulation.map((r, i) => (
+            <li key={`${r.name}-${i}`}>
+              <strong>{r.name}</strong>
+              <span className="loc"> — {r.authority}</span>
+              {r.note && <div className="detail">{r.note}</div>}
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="contacts" data-testid="contacts-list" aria-label="Local contacts">
         <h3>Local help</h3>
@@ -66,8 +144,8 @@ export function ResultView({
           onClick={async () => {
             setDownloading(true); // synchronous pending (NFR1.4)
             try {
-              const outcome = await downloadPdf(report.runId, depth);
-              if (outcome.ok) onAnnounce("Report saved to your device");
+              const outcome = await downloadReportPdf(report, sections, depth);
+              if (outcome.ok) onAnnounce("Case file saved to your device");
               else onPdfError(outcome.code);
             } finally {
               setDownloading(false);
@@ -75,6 +153,13 @@ export function ResultView({
           }}
         >
           {downloading ? "Preparing…" : "Download PDF"}
+        </button>
+        <button
+          type="button"
+          data-testid="print-case"
+          onClick={() => printCaseFile()}
+        >
+          Print / Save as PDF
         </button>
         <button type="button" data-testid="new-research" onClick={onNewResearch}>
           New research

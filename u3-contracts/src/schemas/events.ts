@@ -22,6 +22,8 @@ export const SectionSchema = z.object({
     ),
   partial: z.boolean().optional(),
   continuation: z.enum(["none", "more"]).optional(),
+  /** Source URLs actually used for this section (FR8, re-baseline R2). */
+  citations: z.array(z.string().url().max(500)).max(12).optional(),
 });
 
 export type Section = z.infer<typeof SectionSchema>;
@@ -37,6 +39,13 @@ export const RunEventSchema = z.discriminatedUnion("type", [
     type: z.literal("progress"),
     seq: seqSchema,
     text: z.string().max(500, "progress text must be at most 500 characters"),
+  }),
+  z.object({
+    type: z.literal("delta"),
+    seq: seqSchema,
+    key: z.string().min(1).max(120),
+    title: z.string().min(1).max(200),
+    text: z.string().max(2000, "delta text must be at most 2000 characters"),
   }),
   z.object({
     type: z.literal("section"),
@@ -62,5 +71,5 @@ export const RunEventSchema = z.discriminatedUnion("type", [
 
 export type RunEvent = z.infer<typeof RunEventSchema>;
 
-/** The five SSE event names, in stream order of meaning. */
-export const SSE_EVENT_TYPES = ["progress", "section", "partial", "complete", "error"] as const;
+/** The SSE event names, in stream order of meaning. */
+export const SSE_EVENT_TYPES = ["progress", "delta", "section", "partial", "complete", "error"] as const;

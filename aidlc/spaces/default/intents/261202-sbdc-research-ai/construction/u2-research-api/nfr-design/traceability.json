@@ -1,0 +1,68 @@
+{
+  "stage": "nfr-design",
+  "unit": "u2-research-api",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR5.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.5",
+    "NFR1.6",
+    "NFR3.1",
+    "NFR4.1",
+    "NFR4.2"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "performance-design NFR1.1: pipeline kicked asynchronously at POST before the 202 returns (W1.4), first progress event from pipeline step 1; warm first event <= 2s; cold maps to retryable (NFR5.1)"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "reliability-design NFR5.1 + performance-design RES2: idle window is the safety valve; requests past it surface 503 retryable with client jittered backoff <= 3 then manual Retry; never an error page or hung socket"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "performance-design NFR1.2 (Q1 A): parallel per-sector feed fetch (Promise.allSettled), 5s hard timeout per feed, source stage <= ~6s typical; missed window => section partial (DEGR1); progress narration fills the gap"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "performance-design NFR1.5 path: write-through SSE (never accumulate-then-send), 32KB section chunk cap enforced at ReportBuilder assembly, continuation:more chunks as overflow valve"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "performance-design NFR1.4: @react-pdf/renderer inside the pdf route handler, raw bytes streamed back in-flight; Short <= 15s (Deep <= 25s target); render never blocks the research stream"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "performance-design NFR1.5: buffered flush per animation-frame-equivalent tick (<= 250ms), one enqueue per tick per stream, no per-token await bottleneck"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "OK",
+      "target": "performance-design NFR1.6 + security-design input validation: zod whole-request schema gate at RouteEdge before any provider/feed work, 400 code:validation answer within 100ms"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "security-design NFR3.1: ModelGateway is the sole key principal (AUTHZ1), env-only per-call read attached to outbound provider requests only; errors are constructed from the fixed copy table so the key cannot ride out via JSON.stringify"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "reliability-design NFR4.1: key missing/exhausted -> 503 unavailable before any provider call; mid-run failure/idle -> terminal error(interrupted); complete fires only with a valid ReportPayload; nothing persisted"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "security-design NFR4.2 + reliability-design: every error path returns the fixed {code,message,retryable} envelope built from allowlisted safe copy; unexpected exceptions map to generic retryable; no stack traces or provider bodies"
+    }
+  ]
+}

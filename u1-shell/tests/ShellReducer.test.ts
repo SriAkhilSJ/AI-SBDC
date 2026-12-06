@@ -15,6 +15,42 @@ const report: ReportPayload = {
   contacts: [{ name: "Local Help Desk", location: "Indiranagar" }],
   place: "Indiranagar",
   savedAt: "2026-12-03T10:00:00.000Z",
+  economics: {
+    capex: "INR 2-5 lakh",
+    monthlyCost: "INR 1-2 lakh",
+    margin: "20-30%",
+    breakEven: "12 months",
+    note: "Curated benchmark ranges (India MSME) - verify locally before planning.",
+    costStructure: [
+      { label: "Inputs", pct: 60 },
+      { label: "Labour", pct: 40 },
+    ],
+  },
+  regulation: [
+    { name: "Udyam MSME registration", authority: "Ministry of MSME" },
+    { name: "GST registration", authority: "CBIC" },
+    { name: "Trade licence", authority: "Local municipal body" },
+  ],
+  charts: [
+    {
+      id: "chart-signals",
+      title: "Research signals collected per sector (source items)",
+      kind: "bar",
+      series: [
+        { label: "Alpha", value: 2 },
+        { label: "Beta", value: 1 },
+      ],
+    },
+    {
+      id: "chart-cost",
+      title: "Typical cost structure",
+      kind: "bar",
+      series: [
+        { label: "Inputs", value: 60 },
+        { label: "Labour", value: 40 },
+      ],
+    },
+  ],
 };
 
 function streamingState(): ShellState {
@@ -175,5 +211,29 @@ describe("ShellReducer", () => {
     const s = shellReducer(initialState, { type: "SET_PLACE", place: "Koramangala" });
     expect(s.place).toBe("Koramangala");
     expect(s.live).toBe("Place set to Koramangala");
+  });
+
+  it("delta events type into a live draft that the section event then settles", () => {
+    let s = streamingState();
+    s = shellReducer(s, {
+      type: "EVENT",
+      event: { type: "delta", seq: 1, key: "sector-1", title: "Tiffin", text: "Hello " },
+    } as ShellAction);
+    s = shellReducer(s, {
+      type: "EVENT",
+      event: { type: "delta", seq: 2, key: "sector-1", title: "Tiffin", text: "world" },
+    } as ShellAction);
+    expect(s.drafts).toEqual([{ key: "sector-1", title: "Tiffin", text: "Hello world" }]);
+    s = shellReducer(s, {
+      type: "EVENT",
+      event: {
+        type: "section",
+        seq: 3,
+        section: { key: "sector-1", title: "Tiffin", content: "Hello world!" },
+      },
+    } as ShellAction);
+    expect(s.drafts).toEqual([]);
+    expect(s.sections).toHaveLength(1);
+    expect(s.sections[0].content).toBe("Hello world!");
   });
 });

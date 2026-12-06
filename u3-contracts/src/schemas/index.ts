@@ -15,8 +15,14 @@ export {
 export {
   ReportPayloadSchema,
   ContactSchema,
+  EconomicsBandSchema,
+  RegulationItemSchema,
+  ChartSeriesSchema,
   type ReportPayload,
   type Contact,
+  type EconomicsBand,
+  type RegulationItem,
+  type ChartSeries,
 } from "./report";
 export {
   ProblemEnvelopeSchema,

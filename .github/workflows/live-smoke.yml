@@ -1,0 +1,163 @@
+# Post-deploy live smoke — cicd-pipeline.md Stage 4 checklist, runnable against any
+# deployment URL (default: this branch's Vercel preview alias). The model key lives
+# only in Vercel env (VELONA_API_KEY); nothing here reads or prints it.
+# (Re-fired after Deployment Protection was disabled.)
+# (Re-fired against the single-lambda /api deployment — loop-back 2.)
+# (Re-fired against self-describing run ids — stream-owned lifecycle.)
+# (Re-fired: model-catalogue diagnostic for velona.in — glm/batch candidates.)
+# (Re-fired: MODEL_NAME=z-ai/glm-5.3-flash + shell tracing fix — verification run.)
+# (Re-fired: JSX-free PDF tree (react-pdf symbol fix) — full 16-check verification.)
+# (Re-fired: pdfkit externalized — AFM fonts resolvable; PDF check re-verified.)
+# (Re-fired: pdfkit AFM data traced into the API lambda — PDF check re-verified.)
+# (Re-fired: AFM fonts embedded + registerStdFonts on both pdfkit entries.)
+# (Re-fired: fonts registered via bare-specifier ESM import — PDF check re-verified.)
+# (Re-fired: capture the render-error stack — PDF check re-verified.)
+# (Re-fired: bounded rebuild retry — PDF check re-verified.)
+# (Re-fired: FontStore warmed after AFM registration — PDF check re-verified.)
+# (Re-fired: diagnostic header retired — final verification of the clean build.)
+# (Re-fired: chat-style streaming UI — full verification of the redesign.)
+name: live-smoke
+# workflow_dispatch: manual runs (once this file lands on the default branch).
+# push (paths: this file): each edit of this workflow fires a smoke run on the
+# branch — the way to run the checklist from a feature branch.
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Deployment base URL to smoke"
+        required: false
+        default: "https://ai-sbdc-git-arena-021bc91b-ai-sbdc-sri-akhil-sj-s-projects.vercel.app"
+  push:
+    paths:
+      - ".github/workflows/live-smoke.yml"
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Wait for deployment to answer
+        env:
+          BASE: ${{ inputs.base_url || 'https://ai-sbdc-git-arena-021bc91b-ai-sbdc-sri-akhil-sj-s-projects.vercel.app' }}
+        run: |
+          for i in $(seq 1 36); do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -m 10 "$BASE/" || true)
+            if [ "$code" = "200" ]; then echo "up (try $i)"; exit 0; fi
+            echo "try $i: HTTP $code"; sleep 10
+          done
+          echo "deployment never answered 200 (last HTTP $code)" >> "$GITHUB_STEP_SUMMARY"
+          echo "deployment never answered 200"; exit 1
+
+      - name: Model endpoint probe (no credentials)
+        run: |
+          for U in "https://velona.in/v1" "http://velona.in/v1"; do
+            : > /tmp/probe.json
+            echo "::group::probe $U"
+            curl -sS --max-time 15 -o /tmp/probe.json -w "probe $U: code %{http_code} type %{content_type} total %{time_total}s\n" \
+              -X POST "$U/chat/completions" \
+              -H 'content-type: application/json' \
+              -d '{"model":"glm5.3batch","messages":[{"role":"user","content":"ping"}]}' || echo "probe $U: TRANSPORT ERROR"
+            head -c 300 /tmp/probe.json 2>/dev/null; echo
+            echo "::endgroup::"
+            echo "::notice title=model probe $U::$(head -c 180 /tmp/probe.json 2>/dev/null | tr '\n\r' '  ')"
+          done
+      - name: Smoke battery (Stage 4 checklist)
+        env:
+          BASE: ${{ inputs.base_url || 'https://ai-sbdc-git-arena-021bc91b-ai-sbdc-sri-akhil-sj-s-projects.vercel.app' }}
+        run: |
+          set -u
+          PASS=0; FAIL=0; FAILED=""; M=""
+          ok()  { echo "PASS: $1"; PASS=$((PASS+1)); echo "- ✅ $1" >> "$GITHUB_STEP_SUMMARY"; }
+          bad() { echo "FAIL: $1"; FAIL=$((FAIL+1)); FAILED="$FAILED$1; "; echo "- ❌ $1" >> "$GITHUB_STEP_SUMMARY"; }
+          summary() { echo "::notice title=live-smoke metrics::$M"; echo "::notice title=live-smoke result::$PASS passed, $FAIL failed${FAILED:+ — failed: $FAILED} [exit $1]"; }
+          trap 'summary "rc=$? line=$LINENO"' EXIT
+
+          echo "## Live smoke — $BASE" >> "$GITHUB_STEP_SUMMARY"
+
+          # 1. Shell loads over HTTPS (one-origin Q4)
+          curl -sS --retry 3 --retry-delay 2 --retry-all-errors -D /tmp/h-root -o /tmp/root.html -w "root: %{http_code} %{content_type} %{time_total}s\n" "$BASE/"
+          echo "::notice title=live-smoke root::$(head -1 /tmp/h-root | tr -d '\r') | $(head -c 160 /tmp/root.html | tr '\n\r' '  ')"
+          grep -qi "<!doctype html" /tmp/root.html && ok "GET / serves the shell (doctype html)" || bad "GET / missing shell doctype"
+          grep -qi "cache-control: no-cache" /tmp/h-root && ok "HTML cache-control: no-cache" || bad "HTML cache-control missing no-cache"
+          grep -qi "strict-transport-security" /tmp/h-root && ok "HSTS header present" || bad "HSTS header missing"
+          grep -qi "x-content-type-options: nosniff" /tmp/h-root && ok "nosniff present" || bad "nosniff missing"
+          grep -qi "x-frame-options: deny" /tmp/h-root && ok "frame DENY present" || bad "frame DENY missing"
+          ASSET=$(grep -o '/assets/[^"]*\.css' /tmp/root.html | head -1)
+          if [ -n "${ASSET:-}" ]; then
+            curl -sS -D /tmp/h-a -o /dev/null "$BASE$ASSET"
+            grep -qi "cache-control: public, max-age=31536000, immutable" /tmp/h-a && ok "hashed asset immutable ($ASSET)" || bad "hashed asset not immutable ($ASSET)"
+          else
+            bad "no css asset found in index.html"
+          fi
+
+          # 2. Invalid body -> 400 validation envelope within ~100ms (NFR1.6 shape check)
+          curl -sS -o /dev/null -X POST "$BASE/api/runs" -H 'content-type: application/json' -d '{"text":"","place":"Mysuru","depth":"short"}' || true
+          R=$(curl -sS -o /tmp/bad.json -w '%{http_code} %{time_total}' -X POST "$BASE/api/runs" -H 'content-type: application/json' -d '{"text":"","place":"Mysuru","depth":"short"}')
+          echo "invalid POST: $R"
+          case "$R" in 400*) ok "invalid POST -> 400 ($R s)";; *) bad "invalid POST not 400: $R";; esac
+          grep -q '"code":"validation"' /tmp/bad.json && ok "400 envelope shape {code:validation}" || bad "400 envelope shape wrong: $(cat /tmp/bad.json)"
+          T=$(echo "$R" | cut -d' ' -f2)
+          for i in 1 2; do
+            Ti=$(curl -sS -o /dev/null -w '%{time_total}' -X POST "$BASE/api/runs" -H 'content-type: application/json' -d '{"text":"","place":"Mysuru","depth":"short"}' || echo 9)
+            T=$(awk -v a="$T" -v b="$Ti" 'BEGIN{print (b<a)?b:a}')
+          done
+          awk -v t="$T" 'BEGIN{exit !(t<=1.5)}' && ok "validation latency ${T}s best-of-3 (handler budget 0.1s locally; live bound 1.5s allows Fluid wake + HTTPS)" || bad "validation latency ${T}s too high (best-of-3)"
+          M="validation-latency ${T}s best-of-3"
+
+          # 3. Real research run streams and completes (the live key test)
+          RUN=$(curl -sS -o /tmp/run.json -w '%{http_code}' -X POST "$BASE/api/runs" -H 'content-type: application/json' \
+            -d '{"text":"organic tiffin delivery for working professionals in the city","place":"Mysuru","depth":"short"}')
+          echo "start run: HTTP $RUN body=$(cat /tmp/run.json)"
+          RID=$(grep -o '"runId":"[^"]*"' /tmp/run.json | cut -d'"' -f4)
+          if [ -z "$RID" ]; then
+            bad "POST /api/runs did not return a runId"
+          else
+            ok "POST accepted, runId minted"
+            SW=$(curl -sS -N --max-time 240 -D /tmp/h-s -o /tmp/stream.txt -w "code %{http_code} first-byte %{time_starttransfer}s total %{time_total}s" "$BASE/api/runs/$RID/stream" || true)
+            echo "stream: $SW"; M="$M; stream $SW"
+            echo "stream-headers:"; head -4 /tmp/h-s
+            echo "::notice title=live-smoke stream::status=$(head -1 /tmp/h-s | tr -d '\r') bytes=$(wc -c < /tmp/stream.txt)"
+            echo "::group::stream body"; cat /tmp/stream.txt | head -c 3000; echo "::endgroup::"
+            grep -q "event: progress" /tmp/stream.txt && ok "progress events streamed" || bad "no progress events"
+            NPROG=$(grep -c "event: progress" /tmp/stream.txt || true)
+            NSEC=$(grep -c "event: section" /tmp/stream.txt || true)
+            NPART=$(grep -c "event: partial" /tmp/stream.txt || true)
+            echo "events: progress=$NPROG section=$NSEC partial=$NPART complete=$(grep -c 'event: complete' /tmp/stream.txt || true) error=$(grep -c 'event: error' /tmp/stream.txt || true)"
+            echo "::notice title=live-smoke events::progress=$NPROG section=$NSEC partial=$NPART complete=$(grep -c 'event: complete' /tmp/stream.txt || true) error=$(grep -c 'event: error' /tmp/stream.txt || true)"
+            if grep -q "event: complete" /tmp/stream.txt; then
+              ok "run COMPLETED with a report (sections=$NSEC partial=$NPART)"
+              LAST=$(grep -A2 "event: complete" /tmp/stream.txt | grep "^data:" | head -1 | cut -c6-)
+              echo "$LAST" | grep -q '"problemStatement"' && ok "report payload has problemStatement" || bad "report payload missing problemStatement"
+              echo "$LAST" | grep -q '"place":"Mysuru"' && ok "report payload scoped to place" || bad "report payload missing place"
+              echo "$LAST" | grep -Eq 'sk-[A-Za-z0-9]' && bad "KEY-LIKE STRING IN EVENT" || ok "no key-like strings in events (scrub)"
+              # 4. PDF Short downloads (bytes, no share link)
+              PW=$(curl -sS --max-time 110 -D /tmp/h-pdf -o /tmp/report.pdf -w "code %{http_code} type %{content_type} bytes %{size_download} total %{time_total}s" \
+                -X POST "$BASE/api/runs/$RID/pdf" -H 'content-type: application/json' -d '{"depth":"short"}' || true)
+              echo "pdf: $PW"; M="$M; pdf ${PW:-curl-failed}"
+              grep -i "^x-pdf-error:" /tmp/h-pdf | head -1 | cut -c1-200 | sed 's/^/::notice title=live-smoke pdf-error::/'
+              head -c 5 /tmp/report.pdf 2>/dev/null | grep -q "%PDF" && ok "PDF Short starts with %PDF" || bad "PDF bytes invalid"
+              echo "pdf-size: $(wc -c < /tmp/report.pdf 2>/dev/null || echo 0) bytes"
+            elif grep -q "event: error" /tmp/stream.txt; then
+              ERR=$(grep -A2 "event: error" /tmp/stream.txt | grep "^data:" | head -1 | cut -c6-)
+              echo "run errored: $ERR"
+              DETAIL=$(grep "model detail" /tmp/stream.txt | head -1 | sed 's/.*model detail: //' | tr -d '\r' | head -c 800)
+              echo "::error title=live-smoke run error::${ERR:0:200}${DETAIL:+ | $DETAIL}"
+              echo "$ERR" | grep -Eq '"code":"(unavailable|retryable|interrupted)"' && ok "error envelope shape valid" || bad "error envelope shape wrong"
+              echo "$ERR" | grep -q '"code":"unavailable"' && echo "::notice::Model unavailable — key/base-URL mismatch? Check MODEL_BASE_URL/MODEL_NAME in Vercel env."
+              echo "$ERR" | grep -Eq 'sk-[A-Za-z0-9]' && bad "KEY-LIKE STRING IN ERROR EVENT" || ok "no key-like strings in error event (scrub)"
+              bad "run did not complete (see error envelope above)"
+            else
+              bad "stream ended without complete or error"
+            fi
+          fi
+
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Result: $PASS passed, $FAIL failed**" >> "$GITHUB_STEP_SUMMARY"
+          [ "$FAIL" -eq 0 ]
+
+# smoke of 66c56b9: chat-style delta streaming + SSE keepalive/reconnect
+
+# smoke of 6533c3c: named-SSE-listener fix (the stream is finally read)
+
+# smoke of 8e43849: SBDC-depth re-baseline (charts/economics/checklist/citations)
+
+# smoke of b321036: research-paper PDF (E2E: create -> stream -> complete -> pdf)

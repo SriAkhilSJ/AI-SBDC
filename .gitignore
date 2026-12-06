@@ -32,3 +32,7 @@ aidlc/diagnostics/
 # Application build/test output (u3-contracts package)
 node_modules/
 coverage/
+# u2-research-api build output (Next.js + prebuild-synced u1 shell)
+u2-research-api/.next/
+u2-research-api/public/shell/
+u1-shell/dist/

@@ -1,0 +1,18 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-research-api",
+  "version": 1,
+  "writes": [
+    { "path": "u2-research-api/app/" },
+    { "path": "u2-research-api/src/" },
+    { "path": "u2-research-api/tests/" },
+    { "path": "u2-research-api/scripts/sync-shell.mjs" },
+    { "path": "u2-research-api/package.json" },
+    { "path": "u2-research-api/package-lock.json" },
+    { "path": "u2-research-api/tsconfig.json" },
+    { "path": "u2-research-api/vitest.config.ts" },
+    { "path": "u2-research-api/next.config.mjs" },
+    { "path": "u2-research-api/vercel.json" },
+    { "path": "u2-research-api/.env.example" }
+  ]
+}

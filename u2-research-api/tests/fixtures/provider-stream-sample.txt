@@ -1,0 +1,5 @@
+data: {"choices":[{"delta":{"content":"Home-style food service in Mysuru shows steady demand"}}]}
+
+data: {"choices":[{"delta":{"content":" from daily tiffin subscriptions."}}],"usage":{"prompt_tokens":120,"completion_tokens":80}}
+
+data: [DONE]

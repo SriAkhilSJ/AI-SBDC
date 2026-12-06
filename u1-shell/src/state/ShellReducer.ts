@@ -21,6 +21,15 @@ export interface SectionView {
   partial: boolean;
   /** true while the previous event for this key declared continuation "more" */
   more: boolean;
+  /** Source URLs used for this section (FR8). */
+  citations?: string[];
+}
+
+/** A section still being typed by the model (live `delta` buffer). */
+export interface DraftView {
+  key: string;
+  title: string;
+  text: string;
 }
 
 export interface ShellState {
@@ -33,6 +42,7 @@ export interface ShellState {
   recap: string;
   progress: string[];
   sections: SectionView[];
+  drafts: DraftView[];
   report: ReportPayload | null;
   blockCode: ProblemCode | null;
   live: string;
@@ -70,6 +80,7 @@ export const initialState: ShellState = {
   recap: "",
   progress: [],
   sections: [],
+  drafts: [],
   report: null,
   blockCode: null,
   live: "",
@@ -93,6 +104,7 @@ function upsertSection(sections: SectionView[], section: Section): SectionView[]
     content: section.content,
     partial: section.partial === true,
     more: section.continuation === "more",
+    citations: section.citations && section.citations.length > 0 ? section.citations : undefined,
   };
   const idx = sections.findIndex((s) => s.key === section.key);
   if (idx === -1) return [...sections, incoming];
@@ -104,6 +116,7 @@ function upsertSection(sections: SectionView[], section: Section): SectionView[]
     content: existing.more ? existing.content + incoming.content : incoming.content,
     partial: existing.partial || incoming.partial,
     more: incoming.more,
+    citations: incoming.citations ?? existing.citations,
   };
   const next = sections.slice();
   next[idx] = merged;
@@ -166,12 +179,23 @@ export function shellReducer(state: ShellState, action: ShellAction): ShellState
       switch (event.type) {
         case "progress":
           return { ...state, progress: [...state.progress, event.text] };
+        case "delta": {
+          // Live typing buffer: append the model's streamed increment.
+          const idx = state.drafts.findIndex((d) => d.key === event.key);
+          const drafts =
+            idx === -1
+              ? [...state.drafts, { key: event.key, title: event.title, text: event.text }]
+              : state.drafts.map((d, i) => (i === idx ? { ...d, text: d.text + event.text } : d));
+          return { ...state, drafts };
+        }
         case "section":
         case "partial": {
           const sections = upsertSection(state.sections, event.section);
           return {
             ...state,
             sections,
+            // The validated section replaces the typed draft for this key.
+            drafts: state.drafts.filter((d) => d.key !== event.section.key),
             live: `Section complete: ${event.section.title}`,
           };
         }
@@ -218,7 +242,13 @@ export function shellReducer(state: ShellState, action: ShellAction): ShellState
         ...state,
         phase: "history",
         report: action.report,
-        live: "Opened a saved report.",
+        // A restored case file is the report only — clear any previous run's
+        // streamed notes so they can never bleed into the restored view/PDF.
+        sections: [],
+        drafts: [],
+        progress: [],
+        recap: "",
+        live: "Opened a saved case file.",
       };
 
     case "NEW_RESEARCH":

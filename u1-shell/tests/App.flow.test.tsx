@@ -13,21 +13,64 @@ const report: ReportPayload = {
   contacts: [],
   place: "Indiranagar",
   savedAt: "2026-12-03T10:00:00.000Z",
+  economics: {
+    capex: "INR 2-5 lakh",
+    monthlyCost: "INR 1-2 lakh",
+    margin: "20-30%",
+    breakEven: "12 months",
+    note: "Curated benchmark ranges (India MSME) - verify locally before planning.",
+    costStructure: [
+      { label: "Inputs", pct: 60 },
+      { label: "Labour", pct: 40 },
+    ],
+  },
+  regulation: [
+    { name: "Udyam MSME registration", authority: "Ministry of MSME" },
+    { name: "GST registration", authority: "CBIC" },
+    { name: "Trade licence", authority: "Local municipal body" },
+  ],
+  charts: [
+    {
+      id: "chart-signals",
+      title: "Research signals collected per sector (source items)",
+      kind: "bar",
+      series: [
+        { label: "Alpha", value: 2 },
+        { label: "Beta", value: 1 },
+      ],
+    },
+    {
+      id: "chart-cost",
+      title: "Typical cost structure",
+      kind: "bar",
+      series: [
+        { label: "Inputs", value: 60 },
+        { label: "Labour", value: 40 },
+      ],
+    },
+  ],
 };
 
 class MockEventSource {
   static instances: MockEventSource[] = [];
-  onmessage: ((ev: { data: string }) => void) | null = null;
+  listeners = new Map<string, Array<(ev: { data: string }) => void>>();
   onerror: (() => void) | null = null;
   closed = false;
   constructor(public url: string) {
     MockEventSource.instances.push(this);
   }
+  addEventListener(type: string, handler: (ev: { data: string }) => void): void {
+    const arr = this.listeners.get(type) ?? [];
+    arr.push(handler);
+    this.listeners.set(type, arr);
+  }
   close(): void {
     this.closed = true;
   }
+  /** Spec-faithful: named frames reach only same-name listeners. */
   emit(payload: unknown): void {
-    this.onmessage?.({ data: JSON.stringify(payload) });
+    const type = (payload as { type?: string }).type ?? "message";
+    for (const h of this.listeners.get(type) ?? []) h({ data: JSON.stringify(payload) });
   }
 }
 
@@ -117,6 +160,42 @@ describe("App flows", () => {
     expect(await screen.findByTestId("history-item")).toBeInTheDocument();
   });
 
+  it("ReMVP: streamed notes persist and the case file ADDS below them (never replaces)", async () => {
+    ackPrivacy();
+    okRunStart();
+    render(<App />);
+    typeIdea();
+    fireEvent.click(screen.getByTestId("research-submit"));
+
+    await waitFor(() => expect(MockEventSource.instances).toHaveLength(1));
+    const source = MockEventSource.instances[0];
+    source.emit({
+      type: "section",
+      seq: 1,
+      section: { key: "s1", title: "Opportunity", content: "**Strong** demand." },
+    });
+    expect(await screen.findByTestId("section-s1")).toBeInTheDocument();
+
+    source.emit({
+      type: "complete",
+      seq: 2,
+      report: {
+        ...report,
+        nextSteps: ["Talk to 10 customers in Indiranagar", "Register Udyam MSME"],
+      },
+    });
+
+    // The case file arrives…
+    expect(await screen.findByTestId("result-view")).toBeInTheDocument();
+    expect(screen.getByTestId("case-file-head")).toHaveTextContent("Indiranagar");
+    expect(screen.getByTestId("next-steps-block")).toHaveTextContent("Talk to 10 customers in Indiranagar");
+    expect(screen.getByTestId("next-steps-block")).toHaveTextContent("Register Udyam MSME");
+    // …and the streamed notes are STILL on screen — nothing disappeared.
+    expect(screen.getByTestId("section-s1")).toBeInTheDocument();
+    expect(screen.getByTestId("download-pdf")).toBeInTheDocument();
+    expect(screen.getByTestId("print-case")).toBeInTheDocument();
+  });
+
   it("double submit produces exactly one run (single-flight)", async () => {
     ackPrivacy();
     okRunStart();
@@ -187,6 +266,42 @@ describe("App flows", () => {
         {
           version: 1,
           savedAt: "2026-12-03T09:00:00.000Z",
+  economics: {
+    capex: "INR 2-5 lakh",
+    monthlyCost: "INR 1-2 lakh",
+    margin: "20-30%",
+    breakEven: "12 months",
+    note: "Curated benchmark ranges (India MSME) - verify locally before planning.",
+    costStructure: [
+      { label: "Inputs", pct: 60 },
+      { label: "Labour", pct: 40 },
+    ],
+  },
+  regulation: [
+    { name: "Udyam MSME registration", authority: "Ministry of MSME" },
+    { name: "GST registration", authority: "CBIC" },
+    { name: "Trade licence", authority: "Local municipal body" },
+  ],
+  charts: [
+    {
+      id: "chart-signals",
+      title: "Research signals collected per sector (source items)",
+      kind: "bar",
+      series: [
+        { label: "Alpha", value: 2 },
+        { label: "Beta", value: 1 },
+      ],
+    },
+    {
+      id: "chart-cost",
+      title: "Typical cost structure",
+      kind: "bar",
+      series: [
+        { label: "Inputs", value: 60 },
+        { label: "Labour", value: 40 },
+      ],
+    },
+  ],
           report: { ...report, runId: "seeded" },
         },
       ]),

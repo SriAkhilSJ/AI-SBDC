@@ -35,3 +35,36 @@ User input (place + intent text) → sector research over free/public sources wi
 
 - Sector breadth per run is "not yet defined" (Q3): whether the AI picks the candidate shortlist, a fixed 3–5 list, or the user names them — settle before or during construction. [Q3]
 - Regulatory floor from feasibility: a basic privacy notice for user-typed input, pending the "not yet defined" regulatory answer. [feasibility Q2]
+
+## Amendment — re-baseline R1 (2026-12-04)
+
+**Decision: KEEP "PDF with deep analysis and graphs" in scope.** The scope
+already lists it (In Scope, Value Stream) and feasibility R4 scoped the
+mitigation as free-tier-safe ("generate charts server-side"). The v1 build
+missed it; the fix is build compliance, not a scope cut. No silent middle
+ground: "deep analysis" is now quantified in requirements (re-baseline R2).
+
+## Amendment 2 — re-spec BR3.1 (2026-12-06)
+
+**Decision: sector framings follow the user's idea (FR10).** The v1 fixed
+catalogue ("Sector breadth per run: open" was an Open Item) is demoted to a
+fallback. Evidence: the person ran "Protein-preserved healthy snacks in
+Whitefield" and received tiffin + metal-fabrication sections — off-intent
+output that read as canned. Planning is model-driven with hard sanitization;
+URL templates stay fixed.
+
+## Amendment 3 — ReMVP: SBDC Research Desk (2026-12-06)
+
+User decision (4 questions asked and answered): reshape the experience into an
+SBDC advisor service; the research-paper PDF must download reliably; the UI
+generally "not good" was an accepted complaint.
+
+- **Download never depends on server memory.** POST /api/report/pdf renders
+  from the report + sections the browser already holds (stateless), 150 s
+  client abort, Print/Save-as-PDF fallback + print stylesheet.
+- **The document only grows.** Streamed research notes stay on screen; the
+  case file (brief, evidence, next steps, actions) ADDS below them.
+- **Advisor experience.** Intake hero ("SBDC Research Desk"), case-file
+  deliverable, and a "Your next steps" checklist that ALWAYS renders:
+  model-written idea-specific steps when present, curated advisor baseline
+  (like the economics templates) when not.
