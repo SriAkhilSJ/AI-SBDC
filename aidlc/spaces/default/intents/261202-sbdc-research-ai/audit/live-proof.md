@@ -279,3 +279,61 @@ Sports Nutrition & Gym Retail Channel — research for Whitefield
 ```
 **Protein-Preserved Healthy Snacks in Whitefield — What We Know (and Don't)**\n\nFirst, an honest caveat: the source material provided doesn't actually cover your niche. It consists of two headlines — one about a brewery taproom opening in Whitefield, and one about Adani Wilmar opening a Fortune products store — repeated three times. Neither is evidence about high-protein snack demand. So treat everything below as a research framework, not verified demand.\n\n**Demand signals — unverified.** There is no sourced evidence that Whitefield consumers want protein snacks. To verify it yourse```
 ---
+## Live proof — nonce `proof-1796571278-25514` (generated, not hardcoded)
+
+**Input:** Protein-preserved healthy snacks [ref proof-1796571278-25514] — Whitefield (deep)
+
+**runId decoded:** `{"t": "Protein-preserved healthy snacks [ref proof-1796571278-25514]", "p": "Whitefield", "d": "deep", "n": "9c6c1c9a-47fd-4eb6-aeea-c5c1d1a34dda"}`
+
+**SSE frames:** 90 incl. 68 delta frames
+
+### Report as generated
+```json
+{
+  "sector": "Protein Snack Brand & Healthy Snacking Market",
+  "trending": "Prataap Snacks just posted ₹540 crore Q2 revenue (up from ₹430 crore YoY), signaling strong consumer demand momentum in Indian packaged snacking.",
+  "problemStatement": "Health-conscious professionals and fitness enthusiasts in Whitefield lack access to affordable, locally produced protein-preserved snacks — most high-protein options are either imported, premium-priced, or loaded with preservatives that contradict their health positioning. Existing mainstream snack brands dominate shelf space but rarely offer clean-label protein content. This leaves a gap for a Whitefield-based brand that combines protein preservation technology with transparent, clean ingredients at accessible price points.",
+  "contacts": [
+    {
+      "name": "Prataap Snacks",
+      "location": "India (national)",
+      "detail": "Listed Indian snack brand that reported Q2 revenue of ₹540 crore versus ₹430 crore YoY — a benchmark player in the packaged snacking market worth studying for pricing and distribution strategy."
+    }
+  ],
+  "economics": {
+    "capex": "INR 2-10 lakh (small service/trading start)",
+    "margin": "15-30% gross"
+  },
+  "charts": [
+    "Research signals collected per sector (source items)",
+    "Typical cost structure — Protein Snack Brand & Healthy Snacking Market (share of monthly cost)"
+  ],
+  "regulation": [
+    "Udyam MSME registration",
+    "GST registration",
+    "Trade licence / shop & establishment registration"
+  ],
+  "nextSteps": [
+    "Interview 10 target customers in Whitefield (IT park employees, gym-goers, health food store shoppers) about their current protein snack purchases, price tolerance, and preservative concerns.",
+    "Register the business on Udyam and obtain FSSAI licensing before any production or sample distribution in Whitefield.",
+    "Identify a co-packing or contract manufacturing partner near Whitefield to test production without committing to a full food processing plant.",
+    "Run a price test with 2-3 SKUs across 5 local channels (gyms, health food stores, office cafeterias, quick-commerce, supermarket shelves) to validate ₹ price points against imported alternatives.",
+    "Study Prataap Snacks' category strategy and shelf presence to define a differentiated clean-label, high-protein positioning that mainstream brands are not serving."
+  ]
+}
+```
+
+### Section titles as generated
+```
+Clean-Label Food Tech & Preservation — research for Whitefield
+Fitness Nutrition & Sports Supplements — research for Whitefield
+Health Food Retail & Online Snack Store — research for Whitefield
+High-Protein Snack Food Manufacturing — research for Whitefield
+Protein Snack Brand & Healthy Snacking Market — research for Whitefield
+```
+
+### First section body (model text, truncated)
+```
+# Protein-Preserved Healthy Snacks — Whitefield: Research Brief\n\n## Demand signals — and an honest caveat\nThe evidence I have is thin. The only source provided is a repeated headline that Prataap Snacks (a large Indian packaged snacks maker) reported Q2 revenue of ₹540 crore, up from ₹430 crore a year earlier — roughly 25% growth. That tells us the organised snacks market in India is growing and big players are winning volume, which is a useful backdrop signal. But Prataap's portfolio is mainstream snacks, **not** protein/health-focused products. So the specific demand for \
+```
+---
