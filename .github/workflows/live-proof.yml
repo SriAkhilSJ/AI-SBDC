@@ -102,8 +102,6 @@ jobs:
 
       - name: Publish proof into the repo (auditable evidence)
         if: success()
-        permissions:
-          contents: write
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
