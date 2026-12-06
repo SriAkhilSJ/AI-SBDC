@@ -25,6 +25,8 @@ on:
 jobs:
   proof:
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
     env:
       BASE: ${{ inputs.base_url || 'https://ai-sbdc-git-arena-021bc91b-ai-sbdc-sri-akhil-sj-s-projects.vercel.app' }}
     steps:
@@ -75,7 +77,7 @@ jobs:
             echo ""
             echo "**runId decoded:** \`$DECODED\`"
             echo ""
-            echo "**SSE frames:** $(grep -c '^data:' /tmp/sse.txt) incl. $(grep -c '"type":"delta"' /tmp/sse.txt) delta frames | **Model retries:** $(grep -o '"model_retry":[0-9]*' /tmp/sse.txt | tail -1)"
+            echo "**SSE frames:** $(grep -c '^data:' /tmp/sse.txt) incl. $(grep -c '"type":"delta"' /tmp/sse.txt) delta frames"
             echo ""
             echo "### Report as generated"
             echo '```json'
@@ -91,6 +93,15 @@ jobs:
             echo '```'
             grep -o '"section":{"key":"sector-1","title":"[^"]*","content":"[^"]*"' /tmp/sse.txt | head -1 | sed 's/.*content":"//;s/"$//' | head -c 600
             echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY" > /tmp/proof.md
 
           echo "live-proof OK"
+
+      - name: Publish proof as an auditable issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+            --title "live-proof: generated response (${{ github.run_id }})" \
+            --body-file /tmp/proof.md
