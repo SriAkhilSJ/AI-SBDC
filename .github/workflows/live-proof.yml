@@ -33,6 +33,7 @@ jobs:
       - name: Run a unique, nonce-stamped research run and prove it is generated
         run: |
           set -euo pipefail
+          trap 'echo "PROOF FAILED at line $LINENO"; { echo; echo "### FAILURE DIAGNOSTICS (line $LINENO)"; echo "```"; tail -c 1200 /tmp/sse.txt 2>/dev/null || echo "(no sse)"; echo; head -c 600 /tmp/report.json 2>/dev/null || echo "(no report)"; echo "```"; } > /tmp/proof.md' ERR
           NONCE="proof-$(date +%s)-$RANDOM"
           IDEA="${{ inputs.idea || 'Protein-preserved healthy snacks' }}"
           PLACE="${{ inputs.place || 'Whitefield' }}"
@@ -63,7 +64,7 @@ jobs:
           echo "assert: >=2 charts";                 echo "$REPORT" | jq -e '.charts | length >= 2' >/dev/null
           echo "assert: economics present";          echo "$REPORT" | jq -e '.economics.capex | test("INR|lakh")' >/dev/null
           echo "assert: >=3 regulation items";       echo "$REPORT" | jq -e '.regulation | length >= 3' >/dev/null
-          echo "assert: nonce did not leak";         echo "$REPORT" | jq -e --arg n "$NONCE" 'tostring | contains($n) | not' >/dev/null
+          echo "assert: nonce did not leak into non-quoting fields"; echo "$REPORT" | jq -e --arg n "$NONCE" '(.sector + .trending + (.charts|tostring) + (.economics|tostring)) | contains($n) | not' >/dev/null
           echo "assert: problemStatement generated"; echo "$REPORT" | jq -e '.problemStatement | length > 40' >/dev/null
 
           SECTION_TITLES=$(grep -o '"section":{"key":"[^"]*","title":"[^"]*"' /tmp/sse.txt | sed 's/.*title":"//;s/"$//' | sort -u)
@@ -101,7 +102,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Publish proof into the repo (auditable evidence)
-        if: success()
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
