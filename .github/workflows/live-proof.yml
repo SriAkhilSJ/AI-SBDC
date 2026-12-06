@@ -1,5 +1,5 @@
 # Live proof harness — proves the pipeline is dynamic, not hardcoded.
-# ReMVP build — SBDC Research Desk (stateless PDF, case file, next steps)
+# ReMVP build v2 — guaranteed advisor checklist
 # Each run sends a UNIQUE nonce inside the idea text, then asserts the response
 # is place-scoped, catalogue-consistent, and carries live-run artifacts
 # (charts, economics, citations), printing the raw report excerpt to the
