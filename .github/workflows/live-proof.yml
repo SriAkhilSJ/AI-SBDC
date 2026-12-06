@@ -65,6 +65,7 @@ jobs:
           echo "assert: >=2 charts";                 echo "$REPORT" | jq -e '.charts | length >= 2' >/dev/null
           echo "assert: economics present";          echo "$REPORT" | jq -e '.economics.capex | test("INR|lakh")' >/dev/null
           echo "assert: >=3 regulation items";       echo "$REPORT" | jq -e '.regulation | length >= 3' >/dev/null
+          echo "assert: advisor checklist present";   echo "$REPORT" | jq -e '.nextSteps | length >= 1' >/dev/null
           echo "assert: nonce did not leak into non-quoting fields"; echo "$REPORT" | jq -e --arg n "$NONCE" '(.sector + .trending + (.charts|tostring) + (.economics|tostring)) | contains($n) | not' >/dev/null
           echo "assert: problemStatement generated"; echo "$REPORT" | jq -e '.problemStatement | length > 40' >/dev/null
 
@@ -83,7 +84,7 @@ jobs:
             echo ""
             echo "### Report as generated"
             echo '```json'
-            echo "$REPORT" | jq '{sector, trending, problemStatement, contacts, economics: {capex: .economics.capex, margin: .economics.margin}, charts: [.charts[].title], regulation: [.regulation[].name]}'
+            echo "$REPORT" | jq '{sector, trending, problemStatement, contacts, economics: {capex: .economics.capex, margin: .economics.margin}, charts: [.charts[].title], regulation: [.regulation[].name], nextSteps}'
             echo '```'
             echo ""
             echo "### Section titles as generated"
