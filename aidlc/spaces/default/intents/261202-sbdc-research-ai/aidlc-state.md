@@ -9,7 +9,7 @@
 - **Start Date**: 2026-12-02T13:15:11Z
 - **Question Id**: 5feef69b
 - **State Version**: 8
-- **Active Agent**: aidlc-architect-agent
+- **Active Agent**: aidlc-pipeline-deploy-agent
 - **Worktree Path**:
 - **Bolt Refs**:
 - **Practices Affirmed Timestamp**: 2026-12-03T03:01:35Z
@@ -35,8 +35,8 @@
 
 ## Execution Plan Summary
 - **Total Stages**: 22
-- **Completed**: 15
-- **In Progress**: functional-design
+- **Completed**: 21
+- **In Progress**: ci-pipeline
 
 ## Runtime State
 - **Revision Count**: 0
@@ -83,11 +83,17 @@
 
 
 
-- **Active Unit**: u2-research-api
 
-- **Unit Stage**: nfr-design
 
-- **Unit State**: in-progress
+
+
+
+
+
+
+
+
+
 
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
@@ -127,13 +133,13 @@
 - [x] delivery-planning — EXECUTE
 
 ### CONSTRUCTION PHASE
-- [-] functional-design — EXECUTE
-- [ ] nfr-requirements — EXECUTE
-- [ ] nfr-design — EXECUTE
-- [ ] infrastructure-design — EXECUTE
-- [ ] code-generation — EXECUTE
-- [ ] build-and-test — EXECUTE
-- [ ] ci-pipeline — EXECUTE
+- [x] functional-design — EXECUTE
+- [x] nfr-requirements — EXECUTE
+- [x] nfr-design — EXECUTE
+- [x] infrastructure-design — EXECUTE
+- [x] code-generation — EXECUTE
+- [x] build-and-test — EXECUTE
+- [-] ci-pipeline — EXECUTE
 
 ### OPERATION PHASE
 - [ ] deployment-pipeline — SKIP
@@ -146,14 +152,22 @@
 
 ## Current Status
 - **Lifecycle Phase**: CONSTRUCTION
-- **Current Stage**: functional-design
-- **Next Stage**: nfr-requirements
+- **Current Stage**: ci-pipeline
+- **Next Stage**: none
 - **Status**: Running
-- **Last Updated**: 2026-12-03T16:12:54Z
+- **Last Updated**: 2026-12-03T22:00:47Z
 
 - **Construction Autonomy Mode**: autonomous
 
 ## Session Resume Point
-- **Last Completed Stage**: delivery-planning
-- **Next Action**: Execute Functional Design
+- **Last Completed Stage**: build-and-test
+- **Next Action**: Execute CI Pipeline
 - **Pending Artifacts**: none
+
+## Session Log (arena/021bc91b-ai-sbdc)
+- **2026-12-04 HEAD 03f0b68**: chat-style delta streaming shipped (66c56b9) + SSE keepalive/reconnect (3cd2480). Contracts: RunEventSchema `delta` variant (key/title/text) + SSE_EVENT_TYPES. Gateway callModel `onDelta`. Orchestrator throttles deltas (~150ms), wraps model + feed phases in withKeepalive (15s progress ticks). Shell: delta drafts buffer per key (section event settles it), StreamView typing cursor. Tests 197 (u1 73, u2 80, u3 44). Bundle 96805/153600 gzip. Alias verified serving assets/index-u5QrjhSM.js. **Smoke 47312545264 (03f0b68) = SUCCESS** (dispatch via push-path marker; workflow_dispatch not on default branch). Live-smoke events probe ignores unknown/delta types; progress assertions loose (≥1). Preview :3100 = new build. Known: Arena preview proxy swallows SSE (EventSource) and sandbox has no egress (feed_dead) — local runs cannot complete; real streaming on the alias only. If proxy streaming is needed later: switch StreamConsumer to fetch+ReadableStream SSE parsing.
+- **2026-12-04 HEAD 093e993 — THE ROOT CAUSE (6533c3c)**: EventSource delivers named SSE frames (`event: progress/…`) ONLY to same-name addEventListener handlers; the consumer wired `onmessage` alone → every real browser discarded every event → "Working…" then interrupted. Test doubles called onmessage directly (spec-violating) so all suites passed while production was dead. Fix: register one handler per SSE_EVENT_TYPES name; both mocks now dispatch spec-faithfully; regression test asserts all wire names registered. u1 74/74, u2 80/80, u3 44/44. Alias verified serving assets/index-BalVhWtc.js; smoke 47344927945 = SUCCESS. Earlier "Arena proxy swallows SSE" theory was WRONG — the listener bug explains all failures (local + desktop + mobile).
+- **2026-12-04 stage re-audit** — user asked "how did AIDLC pass?": conformance gates are real where measurable, but FR4/AC4.2.1 ("PDF with deep analysis and graphs") is NOT MET (no chart code; traceability proxy-tested download plumbing and cited a nonexistent pdf.tsx). Findings F1-F4 + re-baseline R1-R7 in audit/stage-rebaseline-2026-12-04.md; AC4.2.1 row corrected to false in cross-unit-traceability.md.
+- **2026-12-04 HEAD 8e43849 — re-baseline R1-R6 executed** ("Go"): scope amendment (graphs kept), requirements R2 quantified (FR6 economics/FR7 regulation/FR8 citations/FR9 2 source classes), stories R3 content ACs, contracts (EconomicsBand/RegulationItem/ChartSeries required in ReportPayload + section.citations), curated templates (report/templates.ts — model can never set economics, AC6.1.2 asserted), OSM Overpass adapter (feeds/osm.ts, keyless 2nd source class), PDF 2 SVG charts + economics + checklist + citations (feasibility R4 mitigation done), UI blocks (economics-block/regulation-block/chart-*/citations-<key>). Tests 209 (u3 49/u1 77/u2 83) incl. PDF content assertions; traceability rows now point at assertions that fail when FRs break. R7 (NFR re-budget) pending smoke measurement.
+- **2026-12-04 5268484 smoke 47415327022 = SUCCESS** (16/0) with the re-baseline deployed (bundle index-_A8yc5e-.js verified on alias). R7 closed: caps hold. Re-baseline R1-R6 complete; remaining honest gap vs real SBDC engagement = market sizing/competitor tables/financial projections (needs paid or richer data), on record in audit/stage-rebaseline-2026-12-04.md.
+- **2026-12-05 HEAD 5f90b25 — research-paper PDF + E2E proof** (user: "test end to end... I have lost trust... PDF should look like damn research papers"). pdf.ts rebuilt as a paper: title block/Abstract/1 Intro/2 Data & Methodology/3 Sector Analysis (3.n subsections + [n] source markers)/4 Findings/Table 1 economics/Table 2 checklist/Figure 1-2 SVG charts with captions/8 References/footer, Times-Roman. Content tests pin the paper structure (report.depth.spec.ts). Sample artifact sample-research-report.pdf (12.7KB, untracked) presented to the user. Live smoke 47517015220 (5f90b25) = VERDICT success — full E2E create→stream→complete→research-paper-pdf against real model + real sources.
