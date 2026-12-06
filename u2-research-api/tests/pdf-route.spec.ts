@@ -3,7 +3,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { pdfRun as POST } from "@/http/handlers";
+import { pdfRun as POST, reportPdf } from "@/http/handlers";
 import { createRun, resetStore } from "@/pipeline/run-store";
 import { SECTOR_CATALOGUE } from "@/feeds/catalogue";
 
@@ -81,6 +81,71 @@ describe("pdf route glue", () => {
         headers: { "content-type": "application/json" },
       }),
       { params: Promise.resolve({ runId: "run-z" }) },
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("stateless POST /api/report/pdf renders from the posted body (ReMVP)", async () => {
+    const report = {
+      runId: "run-stateless",
+      sector: "Protein Snack Brand",
+      trending: "t",
+      problemStatement: "p",
+      contacts: [],
+      place: "Whitefield",
+      savedAt: new Date().toISOString(),
+      economics: {
+        capex: "INR 2-10 lakh",
+        monthlyCost: "INR 1-2 lakh",
+        margin: "20-30%",
+        breakEven: "12 months",
+        note: "Curated benchmark ranges (India MSME) - verify locally before planning.",
+        costStructure: [
+          { label: "Inputs", pct: 60 },
+          { label: "Labour", pct: 40 },
+        ],
+      },
+      regulation: [
+        { name: "Udyam MSME registration", authority: "Ministry of MSME" },
+        { name: "GST registration", authority: "CBIC" },
+        { name: "Trade licence", authority: "Local body" },
+      ],
+      charts: [
+        { id: "c1", title: "Signals", kind: "bar", series: [{ label: "a", value: 1 }, { label: "b", value: 2 }] },
+        { id: "c2", title: "Costs", kind: "bar", series: [{ label: "a", value: 1 }, { label: "b", value: 2 }] },
+      ],
+      nextSteps: ["Talk to 10 customers", "Register Udyam"],
+    };
+    const sections = [
+      { key: "sector-1", title: "Protein Snack Brand — research for Whitefield", content: "Body", citations: ["https://example.com/a"] },
+    ];
+    const res = await reportPdf(
+      new NextRequest("http://localhost/api/report/pdf", {
+        method: "POST",
+        body: JSON.stringify({ report, sections, depth: "short" }),
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-disposition")).toContain("sbdc-research-run-stat.pdf");
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    expect(Array.from(bytes.slice(0, 4))).toEqual([0x25, 0x50, 0x44, 0x46]);
+    // The posted report AND sections reach the renderer — nothing was looked up.
+    const { renderPdf } = await import("@/report/pdf");
+    expect(vi.mocked(renderPdf)).toHaveBeenCalledWith(
+      expect.objectContaining({ runId: "run-stateless", nextSteps: ["Talk to 10 customers", "Register Udyam"] }),
+      [expect.objectContaining({ key: "sector-1", content: "Body" })],
+      "short",
+    );
+  });
+
+  it("stateless /api/report/pdf 400s on a bad body (no report)", async () => {
+    const res = await reportPdf(
+      new NextRequest("http://localhost/api/report/pdf", {
+        method: "POST",
+        body: JSON.stringify({ sections: [], depth: "short" }),
+        headers: { "content-type": "application/json" },
+      }),
     );
     expect(res.status).toBe(400);
   });

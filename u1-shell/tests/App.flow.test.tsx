@@ -160,6 +160,42 @@ describe("App flows", () => {
     expect(await screen.findByTestId("history-item")).toBeInTheDocument();
   });
 
+  it("ReMVP: streamed notes persist and the case file ADDS below them (never replaces)", async () => {
+    ackPrivacy();
+    okRunStart();
+    render(<App />);
+    typeIdea();
+    fireEvent.click(screen.getByTestId("research-submit"));
+
+    await waitFor(() => expect(MockEventSource.instances).toHaveLength(1));
+    const source = MockEventSource.instances[0];
+    source.emit({
+      type: "section",
+      seq: 1,
+      section: { key: "s1", title: "Opportunity", content: "**Strong** demand." },
+    });
+    expect(await screen.findByTestId("section-s1")).toBeInTheDocument();
+
+    source.emit({
+      type: "complete",
+      seq: 2,
+      report: {
+        ...report,
+        nextSteps: ["Talk to 10 customers in Indiranagar", "Register Udyam MSME"],
+      },
+    });
+
+    // The case file arrives…
+    expect(await screen.findByTestId("result-view")).toBeInTheDocument();
+    expect(screen.getByTestId("case-file-head")).toHaveTextContent("Indiranagar");
+    expect(screen.getByTestId("next-steps-block")).toHaveTextContent("Talk to 10 customers in Indiranagar");
+    expect(screen.getByTestId("next-steps-block")).toHaveTextContent("Register Udyam MSME");
+    // …and the streamed notes are STILL on screen — nothing disappeared.
+    expect(screen.getByTestId("section-s1")).toBeInTheDocument();
+    expect(screen.getByTestId("download-pdf")).toBeInTheDocument();
+    expect(screen.getByTestId("print-case")).toBeInTheDocument();
+  });
+
   it("double submit produces exactly one run (single-flight)", async () => {
     ackPrivacy();
     okRunStart();

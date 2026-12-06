@@ -54,6 +54,23 @@ describe("ReportBuilder", () => {
     expect(payload.sector).toBe(SPEC.sector);
   });
 
+  it("carries a sanitized advisor checklist (ReMVP nextSteps)", () => {
+    const raw = JSON.stringify({
+      sector: SPEC.sector,
+      trending: "t",
+      problemStatement: "p",
+      contacts: [],
+      nextSteps: ["Talk to 10 target customers in Mysuru", "<script>bad</script> skip", "", Array.from({ length: 8 }, () => "x".repeat(220))].flat().slice(0, 9),
+    });
+    const payload = parseRecommendation(raw, "run-1", "Mysuru", [SPEC.sector]);
+    expect(payload.nextSteps?.[0]).toBe("Talk to 10 target customers in Mysuru");
+    expect(payload.nextSteps!.every((s) => s.length <= 200 && !s.includes("<"))).toBe(true);
+    expect(payload.nextSteps!.length).toBeLessThanOrEqual(6);
+    // Absent checklist → field omitted (old reports stay valid).
+    const without = parseRecommendation(JSON.stringify({ sector: SPEC.sector, trending: "t", problemStatement: "p", contacts: [] }), "run-1", "Mysuru", [SPEC.sector]);
+    expect(without.nextSteps).toBeUndefined();
+  });
+
   it("raises ReportValidationError on unparseable output (never a malformed complete)", () => {
     expect(() => parseRecommendation("not json at all", "run-1", "Mysuru", [SPEC.sector])).toThrow(ReportValidationError);
   });

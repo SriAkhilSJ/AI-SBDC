@@ -242,7 +242,13 @@ export function shellReducer(state: ShellState, action: ShellAction): ShellState
         ...state,
         phase: "history",
         report: action.report,
-        live: "Opened a saved report.",
+        // A restored case file is the report only — clear any previous run's
+        // streamed notes so they can never bleed into the restored view/PDF.
+        sections: [],
+        drafts: [],
+        progress: [],
+        recap: "",
+        live: "Opened a saved case file.",
       };
 
     case "NEW_RESEARCH":

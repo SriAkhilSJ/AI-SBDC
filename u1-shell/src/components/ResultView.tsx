@@ -1,12 +1,16 @@
-// ResultView: recommendation card, contacts (explicit no-contacts text),
-// depth selector for PDF, Download + New research actions.
+// ResultView (ReMVP): the case-file tail — summary brief, evidence blocks,
+// advisor checklist ("Your next steps"), and download actions. Download is
+// STATELESS (PdfClient posts this report + the streamed sections); Print is
+// the guaranteed fallback. Rendered BELOW the streamed research notes, which
+// never unmount — the document only grows.
 import { useState } from "react";
 import { MarkdownSection } from "./MarkdownSection";
-import { downloadPdf } from "../lib/PdfClient";
-import type { ProblemCode, ReportPayload } from "../lib/contracts";
+import { downloadReportPdf, printCaseFile } from "../lib/PdfClient";
+import type { ProblemCode, ReportPayload, Section } from "../lib/contracts";
 
 export function ResultView({
   report,
+  sections,
   depth,
   onDepth,
   onNewResearch,
@@ -14,6 +18,7 @@ export function ResultView({
   onAnnounce,
 }: {
   report: ReportPayload;
+  sections: Array<Pick<Section, "key" | "title" | "content"> & Partial<Pick<Section, "partial" | "citations">>>;
   depth: "short" | "deep";
   onDepth(value: "short" | "deep"): void;
   onNewResearch(): void;
@@ -23,12 +28,26 @@ export function ResultView({
   const [downloading, setDownloading] = useState(false);
 
   return (
-    <section className="result" data-testid="result-view">
+    <section className="result case-file" data-testid="result-view">
+      <p className="case-file-head" data-testid="case-file-head">
+        Business case file · {report.place} · {new Date(report.savedAt).toLocaleDateString()}
+      </p>
       <article className="recommendation" data-testid="recommendation-card">
         <h2>{report.sector}</h2>
         <p className="trending">{report.trending}</p>
         <MarkdownSection content={report.problemStatement} />
       </article>
+
+      {(report.nextSteps?.length ?? 0) > 0 && (
+        <section className="next-steps" data-testid="next-steps-block">
+          <h3>Your next steps</h3>
+          <ol>
+            {report.nextSteps!.map((step, i) => (
+              <li key={`step-${i}`}>{step}</li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <section className="charts" data-testid="charts-block" aria-label="Research charts">
         {report.charts.map((chart) => (
@@ -125,8 +144,8 @@ export function ResultView({
           onClick={async () => {
             setDownloading(true); // synchronous pending (NFR1.4)
             try {
-              const outcome = await downloadPdf(report.runId, depth);
-              if (outcome.ok) onAnnounce("Report saved to your device");
+              const outcome = await downloadReportPdf(report, sections, depth);
+              if (outcome.ok) onAnnounce("Case file saved to your device");
               else onPdfError(outcome.code);
             } finally {
               setDownloading(false);
@@ -134,6 +153,13 @@ export function ResultView({
           }}
         >
           {downloading ? "Preparing…" : "Download PDF"}
+        </button>
+        <button
+          type="button"
+          data-testid="print-case"
+          onClick={() => printCaseFile()}
+        >
+          Print / Save as PDF
         </button>
         <button type="button" data-testid="new-research" onClick={onNewResearch}>
           New research

@@ -58,6 +58,7 @@ function renderResult() {
   return render(
     <ResultView
       report={report}
+      sections={[]}
       depth="deep"
       onDepth={() => {}}
       onNewResearch={() => {}}

@@ -66,6 +66,12 @@ export const ReportPayloadSchema = z.object({
   economics: EconomicsBandSchema,
   regulation: z.array(RegulationItemSchema).min(3, "checklist needs at least three items (AC6.2.1)"),
   charts: z.array(ChartSeriesSchema).min(2, "the report carries at least two charts (FR4)"),
+  /**
+   * Advisor checklist (ReMVP 2026-12-06): 3-6 concrete next steps for THIS
+   * idea and place, model-written. Optional so pre-ReMVP stored reports still
+   * validate; the shell renders the card only when present.
+   */
+  nextSteps: z.array(z.string().min(1).max(200)).max(6).optional(),
 });
 
 export type ReportPayload = z.infer<typeof ReportPayloadSchema>;

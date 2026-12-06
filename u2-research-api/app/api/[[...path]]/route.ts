@@ -3,7 +3,8 @@
  * Dispatch table:
  *   POST /api/runs                → startRun   (W1)
  *   GET  /api/runs/{runId}/stream → streamRun  (W2)
- *   POST /api/runs/{runId}/pdf    → pdfRun     (W4)
+ *   POST /api/runs/{runId}/pdf    → pdfRun     (W4, server-memory path)
+ *   POST /api/report/pdf          → reportPdf  (ReMVP stateless download)
  * Anything else under /api → 404 validation Problem (contract envelope).
  *
  * maxDuration: 300 — the SSE budget; the other endpoints normally finish in
@@ -11,7 +12,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { problemBody, ProblemError } from "@/lib/envelope";
-import { startRun, streamRun, pdfRun } from "@/http/handlers";
+import { startRun, streamRun, pdfRun, reportPdf } from "@/http/handlers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,6 +44,9 @@ export async function POST(
   const pdfId = pdf?.[1];
   if (pdfId) {
     return pdfRun(req, { params: Promise.resolve({ runId: decodeURIComponent(pdfId) }) });
+  }
+  if (/^\/api\/report\/pdf\/?$/.test(pathname)) {
+    return reportPdf(req);
   }
   void context;
   return NextResponse.json(problemBody("validation"), { status: 404 });

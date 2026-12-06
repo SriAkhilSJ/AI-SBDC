@@ -1,22 +1,38 @@
-// PdfClient: POST PdfRequest → bytes → browser save + announcement (FD W4).
-// Pending state is applied synchronously by the caller before this runs (NFR1.4).
-import { PDF_CONTENT_TYPE, type ProblemCode, type PdfRequest } from "./contracts";
+// PdfClient (ReMVP 2026-12-06): STATELESS download. The browser posts the
+// report + streamed sections it already holds from the `complete` event to
+// POST /api/report/pdf — the server renders a paper from the body and never
+// looks anything up, so the download works across serverless instances and
+// after restarts (the old run-map lookup was why mobile downloads hung).
+// A slow network gets a hard 150 s abort; failures fall back to printing.
+import { PDF_CONTENT_TYPE, type ProblemCode, type ReportPayload, type Section } from "./contracts";
 import { codeFromStatus } from "./DegradationRouter";
 
 export type PdfOutcome =
   | { ok: true; filename: string }
   | { ok: false; code: ProblemCode };
 
-export async function downloadPdf(runId: string, depth: PdfRequest["depth"]): Promise<PdfOutcome> {
+type SectionLike = Pick<Section, "key" | "title" | "content"> &
+  Partial<Pick<Section, "partial" | "citations">>;
+
+export async function downloadReportPdf(
+  report: ReportPayload,
+  sections: SectionLike[],
+  depth: "short" | "deep",
+): Promise<PdfOutcome> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 150_000);
   let response: Response;
   try {
-    response = await fetch(`/api/runs/${runId}/pdf`, {
+    response = await fetch("/api/report/pdf", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ depth } satisfies PdfRequest),
+      body: JSON.stringify({ report, sections, depth }),
+      signal: controller.signal,
     });
   } catch {
     return { ok: false, code: "retryable" };
+  } finally {
+    clearTimeout(timer);
   }
 
   if (!response.ok) {
@@ -37,7 +53,7 @@ export async function downloadPdf(runId: string, depth: PdfRequest["depth"]): Pr
 
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
-  const filename = `sbdc-report-${runId}.pdf`;
+  const filename = `sbdc-case-file-${report.runId.slice(0, 8)}.pdf`;
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = filename;
@@ -46,4 +62,9 @@ export async function downloadPdf(runId: string, depth: PdfRequest["depth"]): Pr
   anchor.remove();
   URL.revokeObjectURL(url);
   return { ok: true, filename };
+}
+
+/** Guaranteed fallback: the browser's own Save-as-PDF (print stylesheet). */
+export function printCaseFile(): void {
+  window.print();
 }

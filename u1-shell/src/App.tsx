@@ -165,11 +165,15 @@ export default function App(): React.ReactElement {
       <LiveRegion message={state.live} />
 
       <div className="feed" data-testid="feed">
-        {/* Idle hero — greeting + one-tap suggestions (fill the dock). */}
+        {/* Idle hero — the research desk intake. */}
         {state.phase === "idle" && !state.request && (
           <section className="hero">
-            <h1>What should we research?</h1>
-            <p>Small-business market research for India — streamed live, saved to a PDF.</p>
+            <h1>SBDC Research Desk</h1>
+            <p>
+              Describe your business idea and the place you want to serve — we research
+              it live and hand you a business case file: demand signals, local help,
+              regulations, economics and your next steps.
+            </p>
             <div className="suggestions">
               {SUGGESTIONS.map((s) => (
                 <button
@@ -208,7 +212,11 @@ export default function App(): React.ReactElement {
           </div>
         )}
 
-        {state.phase === "streaming" && (
+        {/* The streamed research notes stay on screen for the life of the run —
+            the case file below ADDS to them, never replaces them (ReMVP). */}
+        {(state.phase === "streaming" ||
+          ((state.phase === "result" || state.phase === "error" || state.phase === "degradation") &&
+            (state.sections.length > 0 || state.drafts.length > 0))) && (
           <div className="msg msg-assistant">
             <StreamView
               recap={state.recap}
@@ -223,6 +231,7 @@ export default function App(): React.ReactElement {
           <div className="msg msg-assistant">
             <ResultView
               report={state.report}
+              sections={state.sections}
               depth={state.depth}
               onDepth={(depth) => dispatch({ type: "SET_DEPTH", depth })}
               onNewResearch={() => dispatch({ type: "NEW_RESEARCH" })}

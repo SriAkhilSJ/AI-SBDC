@@ -9,7 +9,7 @@
  * points in this one module — do not split them back into separate route files.
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { PdfRequestSchema, PDF_CONTENT_TYPE, StartRunRequestSchema } from "@/lib/schemas";
+import { PdfRequestSchema, PDF_CONTENT_TYPE, SectionSchema, ReportPayloadSchema, StartRunRequestSchema } from "@/lib/schemas";
 import { problemBody, unknownRunProblem, ProblemError } from "@/lib/envelope";
 import { rateLimiter } from "@/ratelimit/bucket";
 import { createRun, getRun, isTerminal, type RunRecord } from "@/pipeline/run-store";
@@ -234,6 +234,63 @@ export async function pdfRun(
     logLine("error", {
       request_id: requestId,
       run_id: runId,
+      code: "retryable",
+      duration_ms: Date.now() - startedAt,
+      outcome: "pdf_render_failed",
+    });
+    return NextResponse.json(problemBody("retryable"), { status: 503 });
+  }
+}
+
+/**
+ * POST /api/report/pdf — STATELESS paper PDF (ReMVP 2026-12-06).
+ * The client posts the report + streamed sections it already holds from the
+ * `complete` event; nothing is looked up in server memory, so the download
+ * works across serverless instances and after restarts — the run map never
+ * matters. Invalid body → validation Problem; renderer crash → retryable.
+ */
+export async function reportPdf(req: NextRequest): Promise<Response> {
+  const requestId = newRequestId();
+  const startedAt = Date.now();
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json(problemBody("validation"), { status: 400 });
+  }
+  const obj = body as { report?: unknown; sections?: unknown; depth?: unknown };
+  const report = ReportPayloadSchema.safeParse(obj.report);
+  const depth = obj.depth === "short" ? "short" : obj.depth === "deep" ? "deep" : null;
+  const sections = (Array.isArray(obj.sections) ? obj.sections.slice(0, 8) : []).flatMap((s) => {
+    const parsed = SectionSchema.safeParse(s);
+    return parsed.success ? [parsed.data] : [];
+  });
+  if (!report.success || depth === null) {
+    return NextResponse.json(problemBody("validation"), { status: 400 });
+  }
+
+  try {
+    const bytes = await renderPdf(report.data, sections, depth);
+    logLine("request", {
+      request_id: requestId,
+      run_id: report.data.runId,
+      route: "/api/report/pdf",
+      status: 200,
+      duration_ms: Date.now() - startedAt,
+      outcome: "pdf_rendered_stateless",
+    });
+    return new Response(bytes as BodyInit, {
+      headers: {
+        "content-type": PDF_CONTENT_TYPE,
+        "content-disposition": `attachment; filename="sbdc-research-${report.data.runId.slice(0, 8)}.pdf"`,
+      },
+    });
+  } catch (error) {
+    void error;
+    logLine("error", {
+      request_id: requestId,
+      run_id: report.data.runId,
       code: "retryable",
       duration_ms: Date.now() - startedAt,
       outcome: "pdf_render_failed",

@@ -112,10 +112,12 @@ export function recommendationPrompt(
       content:
         "You are an SBDC-style small business research advisor. Answer ONLY with a single JSON object, no markdown fences, " +
         'with exactly these keys: {"sector": string, "trending": string, "problemStatement": string, "contacts": ' +
-        '[{"name": string, "location": string, "detail": string}]}. "sector" must be one of the researched sector names exactly. ' +
+        '[{"name": string, "location": string, "detail": string}], "nextSteps": [string]}. "sector" must be one of the researched sector names exactly. ' +
         '"trending" is a one-line what-is-hot-right-now signal. "problemStatement" is a written problem statement for the chosen sector ' +
         "(2-4 sentences). 'contacts' lists recent startups/organizations actually mentioned in the research notes; return [] when the " +
-        "notes mention none — never invent names. Write in English.",
+        "notes mention none — never invent names. 'nextSteps' is your advisory checklist: 5 concrete next steps for THIS idea in THIS " +
+        "place, one imperative sentence each (e.g. talk to 10 target customers in <place>, register on Udyam, run a price test) — " +
+        "specific to the idea, never generic filler. Write in English.",
     },
     {
       role: "user",
@@ -174,6 +176,7 @@ export function parseRecommendation(
     trending?: unknown;
     problemStatement?: unknown;
     contacts?: unknown;
+    nextSteps?: unknown;
   };
   const contacts: Contact[] = Array.isArray(obj.contacts)
     ? obj.contacts.flatMap((c) => {
@@ -191,6 +194,14 @@ export function parseRecommendation(
 
   const sector = typeof obj.sector === "string" ? obj.sector : "";
   const chosen = allowedSectors.includes(sector) ? sector : (allowedSectors[0] ?? sector);
+  // Advisor checklist (ReMVP): sanitized strings only; absent → omitted.
+  const nextSteps = Array.isArray(obj.nextSteps)
+    ? obj.nextSteps
+        .filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+        .map((s) => s.replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 200))
+        .filter((s) => s.length > 0)
+        .slice(0, 6)
+    : [];
   const extras = buildReportExtras(chosen, outcomes);
   const payload: ReportPayload = {
     runId,
@@ -203,6 +214,7 @@ export function parseRecommendation(
     contacts,
     place,
     savedAt: new Date().toISOString(),
+    ...(nextSteps.length > 0 ? { nextSteps } : {}),
     // Curated templates + run-data charts — the model's JSON cannot reach these.
     ...extras,
   };
