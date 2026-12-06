@@ -106,3 +106,59 @@ Sports Nutrition Retail & Gym Partnerships — research for Whitefield
 **A quick honesty note first:** your brief came through with no source snippets attached (the \
 ```
 ---
+## Live proof — nonce `proof-1796543378-25993` (generated, not hardcoded)
+
+**Input:** Protein-preserved healthy snacks [ref proof-1796543378-25993] — Whitefield (deep)
+
+**runId decoded:** `{"t": "Protein-preserved healthy snacks [ref proof-1796543378-25993]", "p": "Whitefield", "d": "deep", "n": "d5615c18-1eef-4209-ba41-f8396808c56d"}`
+
+**SSE frames:** 88 incl. 66 delta frames
+
+### Report as generated
+```json
+{
+  "sector": "Protein Snack Preservation Technology",
+  "trending": "Traceability-led protein launches (Eggoz free-range eggs) and one-stop health retail formats (Adani Wilmar's Fortune shop) are the hot signal on Indian shelves right now.",
+  "problemStatement": "Demand for high-protein snacks among urban professionals is rising fast, yet bars, bites and mixes routinely lose protein quality, texture and freshness within weeks as heat, moisture and oxidation degrade them on the shelf. Manufacturers currently compensate with synthetic preservatives or costly cold chains, which clashes with the clean-label promise that health-conscious buyers in hubs like Whitefield demand. There is no validated, affordable preservation process that keeps protein bioavailable and the snack palatable for six-plus months without additives. Solving this would let a small Bengaluru-based brand compete on both nutrition integrity and shelf life.",
+  "contacts": [
+    {
+      "name": "Adani Wilmar",
+      "location": "Pan-India",
+      "detail": "Unveiled a one-stop shop carrying all Fortune products, signalling consolidated retail shelf space for healthy staples."
+    },
+    {
+      "name": "Eggoz",
+      "location": "Pan-India",
+      "detail": "Launched traceable free-range eggs in India, validating consumer appetite for provenance-verified protein products."
+    }
+  ],
+  "economics": {
+    "capex": "INR 2-10 lakh (small service/trading start)",
+    "margin": "15-30% gross"
+  },
+  "charts": [
+    "Research signals collected per sector (source items)",
+    "Typical cost structure — Protein Snack Preservation Technology (share of monthly cost)"
+  ],
+  "regulation": [
+    "Udyam MSME registration",
+    "GST registration",
+    "Trade licence / shop & establishment registration"
+  ]
+}
+```
+
+### Section titles as generated
+```
+Clean-Label Protein Snack Brand — research for Whitefield
+Healthy Protein Snack Retail — research for Whitefield
+High-Protein Snack Manufacturing — research for Whitefield
+Plant-Based Protein Snacks — research for Whitefield
+Protein Snack Preservation Technology — research for Whitefield
+```
+
+### First section body (model text, truncated)
+```
+**First, an honesty note:** no source data was provided for this request, so everything below is a general framework for evaluating the idea — not verified Whitefield market intelligence. Treat it as a checklist for your own research, not evidence.\n\n**The idea.** \
+```
+---
