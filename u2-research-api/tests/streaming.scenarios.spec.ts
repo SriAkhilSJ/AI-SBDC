@@ -172,15 +172,19 @@ describe("Scenario: streaming the research like an AI chat", () => {
   it("honors depth in generation (US4.1: deep prompts ask for fuller analysis)", async () => {
     const run = createRun("run-d", { text: "idea", place: "Mysuru", depth: "deep" }, [...SECTOR_CATALOGUE]);
     await runPipeline(run);
-    const firstCall = vi.mocked(callModel).mock.calls[0]![0] as { messages: Array<{ content: string }> };
-    expect(firstCall.messages[1]!.content).toContain("fuller");
+    const sectionCall = vi
+      .mocked(callModel)
+      .mock.calls.map(([c]) => c as { messages: Array<{ content: string }> })
+      .find((c) => !c.messages.some((m) => m.content.includes("FRAMING_PLAN")))!;
+    expect(sectionCall.messages[1]!.content).toContain("fuller");
   });
 
   it("narrates progress in safe copy only (BR4.3)", async () => {
     const run = record();
     await runPipeline(run);
     const texts = run.events.filter((e) => e.type === "progress").map((e) => (e as { text: string }).text);
-    expect(texts[0]).toBe("shortlisting sectors");
+    expect(texts[0]).toBe("framing candidate sectors around your idea");
+    expect(texts.some((t) => t.startsWith("shortlisted "))).toBe(true);
     expect(texts.some((t) => t.startsWith("checking sources for "))).toBe(true);
     expect(texts.some((t) => t.startsWith("drafting section "))).toBe(true);
   });
@@ -198,5 +202,34 @@ describe("Scenario: streaming the research like an AI chat", () => {
     expect(last.type).toBe("error");
     expect(last.error?.code).toBe("retryable");
     expect(run.events.some((e) => e.type === "complete")).toBe(false);
+  });
+
+  it("frames candidate sectors around the user's idea (FR10) — never the fixed menu", async () => {
+    const planJson = JSON.stringify({
+      sectors: [
+        { name: "Protein-rich packaged snacks", queries: ["protein snacks"], category: "food", contactSeeds: ["snack brand"] },
+        { name: "Healthy corporate snack supply", queries: ["office snacks"], category: "retail", contactSeeds: ["vending"] },
+        { name: "Functional foods & supplements", queries: ["protein supplements"], category: "health", contactSeeds: ["supplements"] },
+        { name: "Cloud-kitchen healthy snacking", queries: ["healthy snacks kitchen"], category: "food", contactSeeds: ["kitchen"] },
+      ],
+    });
+    vi.mocked(callModel).mockImplementation(
+      async (call: { messages: Array<{ content: string }> }) => ({
+        text: call.messages.some((m) => m.content.includes("FRAMING_PLAN"))
+          ? planJson
+          : call.messages.some((m) => m.content.includes("JSON object"))
+            ? recommendationJson
+            : "Demand looks steady with room for a differentiated entrant.",
+        usage: { prompt_tokens: 1, completion_tokens: 1 },
+        retries: 0,
+      }),
+    );
+    const run = record();
+    await runPipeline(run);
+    const titles = run.events
+      .filter((e) => e.type === "section")
+      .map((e) => (e as { section: { title: string } }).section.title);
+    expect(titles.some((t) => t.includes("Protein-rich packaged snacks"))).toBe(true);
+    expect(titles.some((t) => /Metal fabrication|brewery|EV two-wheeler/i.test(t))).toBe(false);
   });
 });

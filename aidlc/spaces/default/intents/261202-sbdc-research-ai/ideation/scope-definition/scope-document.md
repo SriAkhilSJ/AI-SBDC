@@ -43,3 +43,12 @@ already lists it (In Scope, Value Stream) and feasibility R4 scoped the
 mitigation as free-tier-safe ("generate charts server-side"). The v1 build
 missed it; the fix is build compliance, not a scope cut. No silent middle
 ground: "deep analysis" is now quantified in requirements (re-baseline R2).
+
+## Amendment 2 — re-spec BR3.1 (2026-12-06)
+
+**Decision: sector framings follow the user's idea (FR10).** The v1 fixed
+catalogue ("Sector breadth per run: open" was an Open Item) is demoted to a
+fallback. Evidence: the person ran "Protein-preserved healthy snacks in
+Whitefield" and received tiffin + metal-fabrication sections — off-intent
+output that read as canned. Planning is model-driven with hard sanitization;
+URL templates stay fixed.

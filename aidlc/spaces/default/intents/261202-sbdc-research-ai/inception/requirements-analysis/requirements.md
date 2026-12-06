@@ -102,3 +102,13 @@ but keeps citations. The report contains ≥2 rendered charts.
 
 Verification rule (re-baseline R6): every FR/AC traceability row must point at
 an assertion that FAILS when the FR breaks. Proxy verification is a defect.
+
+## Re-spec BR3.1 → FR10 (2026-12-06) — research follows the user's idea
+- **FR10** — Candidate sector framings are DERIVED FROM THE USER'S IDEA TEXT by
+  the model before research (4-5 framings, sanitized; fixed URL templates kept —
+  SSRF rule intact). The fixed catalogue remains only as a FALLBACK when planning
+  fails. Rationale: a fixed 5-sector menu made a protein-snacks idea read tiffin
+  and metal-fabrication sections — correct-looking but off-intent output the user
+  reasonably called "hardcoded". Verified by tests/planner.spec.ts + the FR10
+  scenario in streaming.scenarios.spec.ts (a protein-snacks idea must produce
+  protein-snacks framings and never unrelated sectors).

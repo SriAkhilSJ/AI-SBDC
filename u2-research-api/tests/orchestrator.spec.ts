@@ -76,7 +76,9 @@ describe("ResearchOrchestrator", () => {
     await runPipeline(record);
     const texts = record.events.filter((e) => e.type === "progress").map((e) => (e as { text: string }).text);
     for (const text of texts) {
-      expect(text).toMatch(/^(shortlisting sectors|checking sources for |drafting section |sources slow|putting your recommendation together)/);
+      expect(text).toMatch(
+        /^(framing candidate sectors around your idea|still framing|shortlisted |checking sources for |drafting section |sources slow|putting your recommendation together)/,
+      );
     }
   });
 

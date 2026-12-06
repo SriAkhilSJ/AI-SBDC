@@ -63,3 +63,46 @@ export function selectShortlist(_place: string): SectorSpec[] {
 export function localize(template: string, place: string): string {
   return template.replaceAll("{place}", place);
 }
+
+// —— Idea-driven sector planning (FR10, re-spec of BR3.1) ————————————
+// The model proposes sector FRAMINGS for the user's idea; the URL templates
+// stay fixed here (SSRF rule intact — only {query} slots are interpolated).
+
+export type OsmCategory =
+  | "food" | "drink" | "retail" | "services" | "manufacturing"
+  | "construction" | "agriculture" | "mobility" | "health" | "other";
+
+export const OSM_CATEGORIES: OsmCategory[] = [
+  "food", "drink", "retail", "services", "manufacturing",
+  "construction", "agriculture", "mobility", "health", "other",
+];
+
+export const OSM_CATEGORY_TAGS: Record<OsmCategory, Array<[string, string]>> = {
+  food: [["amenity", "restaurant"], ["shop", "bakery"]],
+  drink: [["amenity", "cafe"], ["amenity", "bar"]],
+  retail: [["shop", "supermarket"], ["shop", "convenience"]],
+  services: [["office", "company"], ["craft", "electrician"]],
+  manufacturing: [["craft", "metal_construction"], ["craft", "welder"]],
+  construction: [["shop", "hardware"], ["craft", "carpenter"]],
+  agriculture: [["shop", "farm"], ["craft", "gardener"]],
+  mobility: [["shop", "motorcycle"], ["amenity", "charging_station"]],
+  health: [["amenity", "pharmacy"], ["amenity", "clinic"]],
+  other: [["shop", "supermarket"]],
+};
+
+/** Build a SectorSpec from a planner framing (fixed URL templates, {query} slots). */
+export function buildSectorSpec(
+  name: string,
+  queries: string[],
+  contactSeeds: string[],
+  category: OsmCategory,
+): SectorSpec {
+  const q = queries.length > 0 ? queries : [name];
+  return {
+    sector: name,
+    queries: q.map((s) => `${s} {place}`),
+    sourceHints: q.map(() => NEWS_RSS("{query}")),
+    contactsSeeds: (contactSeeds.length > 0 ? contactSeeds : [`${name} startup`]).map((s) => `${s} {place}`),
+    osmTags: OSM_CATEGORY_TAGS[category] ?? OSM_CATEGORY_TAGS.other,
+  };
+}

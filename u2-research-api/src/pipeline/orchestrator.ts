@@ -9,6 +9,7 @@
  */
 import { appendEvent, setState, type RunRecord } from "@/pipeline/run-store";
 import { collectSectorFeeds, type SectorFeedOutcome } from "@/feeds/client";
+import { planSectors } from "@/pipeline/planner";
 import { callModel, ModelError, MAX_MODEL_RETRIES } from "@/model/gateway";
 import {
   chunkSection,
@@ -78,7 +79,13 @@ export async function runPipeline(record: RunRecord): Promise<void> {
     setState(record, "streaming");
     logLine("run_start", { run_id: record.runId, count: record.shortlist.length });
 
-    emit({ type: "progress", text: progress("shortlisting sectors") });
+    emit({ type: "progress", text: progress("framing candidate sectors around your idea") });
+    const plan = await withKeepalive(
+      () => emit({ type: "progress", text: progress("still framing — the model is taking a moment") }),
+      () => planSectors(record.request.text, record.request.place),
+    );
+    if (plan.planned) record.shortlist = plan.sectors;
+    emit({ type: "progress", text: progress(`shortlisted ${record.shortlist.length} candidate sectors`) });
 
     // Sources phase: parallel across sectors, 5 s hard timeout per feed (NFR1.2, Q1 A).
     const feedsStart = Date.now();
