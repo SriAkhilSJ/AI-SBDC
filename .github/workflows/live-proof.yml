@@ -26,7 +26,7 @@ jobs:
   proof:
     runs-on: ubuntu-latest
     permissions:
-      issues: write
+      contents: write
     env:
       BASE: ${{ inputs.base_url || 'https://ai-sbdc-git-arena-021bc91b-ai-sbdc-sri-akhil-sj-s-projects.vercel.app' }}
     steps:
@@ -97,11 +97,21 @@ jobs:
 
           echo "live-proof OK"
 
-      - name: Publish proof as an auditable issue
+      - name: Check out the repo for evidence publication
+        uses: actions/checkout@v4
+
+      - name: Publish proof into the repo (auditable evidence)
         if: success()
+        permissions:
+          contents: write
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh issue create \
-            --title "live-proof: generated response (${{ github.run_id }})" \
-            --body-file /tmp/proof.md
+          git config user.name "live-proof-bot"
+          git config user.email "live-proof@users.noreply.github.com"
+          git checkout "${GITHUB_REF_NAME}"
+          echo "---" >> /tmp/proof.md
+          cat /tmp/proof.md >> aidlc/spaces/default/intents/261202-sbdc-research-ai/audit/live-proof.md
+          git add aidlc/spaces/default/intents/261202-sbdc-research-ai/audit/live-proof.md
+          git commit -m "audit: live-proof evidence (run ${{ github.run_id }})" || true
+          git push
