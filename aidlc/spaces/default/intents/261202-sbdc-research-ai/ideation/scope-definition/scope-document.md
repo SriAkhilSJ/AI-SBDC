@@ -52,3 +52,19 @@ fallback. Evidence: the person ran "Protein-preserved healthy snacks in
 Whitefield" and received tiffin + metal-fabrication sections — off-intent
 output that read as canned. Planning is model-driven with hard sanitization;
 URL templates stay fixed.
+
+## Amendment 3 — ReMVP: SBDC Research Desk (2026-12-06)
+
+User decision (4 questions asked and answered): reshape the experience into an
+SBDC advisor service; the research-paper PDF must download reliably; the UI
+generally "not good" was an accepted complaint.
+
+- **Download never depends on server memory.** POST /api/report/pdf renders
+  from the report + sections the browser already holds (stateless), 150 s
+  client abort, Print/Save-as-PDF fallback + print stylesheet.
+- **The document only grows.** Streamed research notes stay on screen; the
+  case file (brief, evidence, next steps, actions) ADDS below them.
+- **Advisor experience.** Intake hero ("SBDC Research Desk"), case-file
+  deliverable, and a "Your next steps" checklist that ALWAYS renders:
+  model-written idea-specific steps when present, curated advisor baseline
+  (like the economics templates) when not.

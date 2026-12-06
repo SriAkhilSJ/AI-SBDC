@@ -158,6 +158,22 @@ export function resolveTemplates(sector: string): {
  * Chart 2 — the chosen sector's cost structure, straight from the template
  * (curated data, not model output).
  */
+/**
+ * Advisor baseline checklist (ReMVP) — curated, like the economics templates:
+ * universal truths for an Indian MSME in `place`, used ONLY when the model
+ * does not write its own idea-specific steps. The model's checklist wins
+ * whenever present; this guarantees the "Your next steps" card always exists.
+ */
+export function advisorSteps(place: string): string[] {
+  return [
+    `Talk to 10 target customers in ${place} about their needs, current alternatives and price points.`,
+    `Register on Udyam (MSME) — free, online, and it unlocks scheme benefits and priority lending.`,
+    "Get the licences in the regulatory checklist above before your first sale.",
+    "Run a small price test of your core offer with 20 real buyers before committing to inventory.",
+    "List where your customers already look — one online channel plus one local partner — and track repeat orders weekly.",
+  ];
+}
+
 export function costStructureChart(sector: string): ChartSeries {
   const { economics } = resolveTemplates(sector);
   return {

@@ -66,9 +66,10 @@ describe("ReportBuilder", () => {
     expect(payload.nextSteps?.[0]).toBe("Talk to 10 target customers in Mysuru");
     expect(payload.nextSteps!.every((s) => s.length <= 200 && !s.includes("<"))).toBe(true);
     expect(payload.nextSteps!.length).toBeLessThanOrEqual(6);
-    // Absent checklist → field omitted (old reports stay valid).
+    // Absent checklist → curated advisor baseline (card always exists).
     const without = parseRecommendation(JSON.stringify({ sector: SPEC.sector, trending: "t", problemStatement: "p", contacts: [] }), "run-1", "Mysuru", [SPEC.sector]);
-    expect(without.nextSteps).toBeUndefined();
+    expect(without.nextSteps).toHaveLength(5);
+    expect(without.nextSteps!.join(" ")).toContain("Mysuru");
   });
 
   it("raises ReportValidationError on unparseable output (never a malformed complete)", () => {

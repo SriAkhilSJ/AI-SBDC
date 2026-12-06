@@ -16,7 +16,7 @@ import {
 import type { SectorSpec } from "@/pipeline/run-store";
 import type { SectorFeedOutcome } from "@/feeds/client";
 import { localize } from "@/feeds/catalogue";
-import { costStructureChart, resolveTemplates } from "@/report/templates";
+import { advisorSteps, costStructureChart, resolveTemplates } from "@/report/templates";
 import type { ChartSeries, EconomicsBand, RegulationItem } from "@/lib/schemas";
 
 export class ReportValidationError extends Error {
@@ -214,7 +214,9 @@ export function parseRecommendation(
     contacts,
     place,
     savedAt: new Date().toISOString(),
-    ...(nextSteps.length > 0 ? { nextSteps } : {}),
+    // The advisor checklist ALWAYS exists: the model's idea-specific steps win,
+    // the curated baseline fills in when the model skips them.
+    nextSteps: nextSteps.length > 0 ? nextSteps : advisorSteps(place),
     // Curated templates + run-data charts — the model's JSON cannot reach these.
     ...extras,
   };
