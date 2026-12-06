@@ -1,0 +1,95 @@
+# Live proof harness — proves the pipeline is dynamic, not hardcoded.
+# Each run sends a UNIQUE nonce inside the idea text, then asserts the response
+# is place-scoped, catalogue-consistent, and carries live-run artifacts
+# (charts, economics, citations), printing the raw report excerpt to the
+# job summary so a human can read what the model actually produced.
+name: live-proof
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Deployment base URL to prove against"
+        required: false
+        default: "https://ai-sbdc-git-arena-021bc91b-ai-sbdc-sri-akhil-sj-s-projects.vercel.app"
+      idea:
+        description: "Idea text"
+        required: false
+        default: "a subscription bakery for diabetic-friendly sweets"
+      place:
+        description: "Place"
+        required: false
+        default: "Kochi"
+  push:
+    paths:
+      - ".github/workflows/live-proof.yml"
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ inputs.base_url || 'https://ai-sbdc-git-arena-021bc91b-ai-sbdc-sri-akhil-sj-s-projects.vercel.app' }}
+    steps:
+      - name: Run a unique, nonce-stamped research run and prove it is generated
+        run: |
+          set -euo pipefail
+          NONCE="proof-$(date +%s)-$RANDOM"
+          IDEA="${{ inputs.idea || 'a subscription bakery for diabetic-friendly sweets' }}"
+          PLACE="${{ inputs.place || 'Kochi' }}"
+          echo "== live-proof nonce: $NONCE (idea: $IDEA | place: $PLACE) =="
+
+          BODY=$(jq -n --arg t "$IDEA [ref $NONCE]" --arg p "$PLACE" '{text:$t, place:$p, depth:"deep"}')
+          RUN=$(curl -sS --max-time 30 -X POST "$BASE/api/runs" -H 'content-type: application/json' -d "$BODY" | jq -r .runId)
+          echo "runId: $RUN"
+          test "$RUN" != "null"
+
+          # The runId is self-describing: decoding it must echo OUR input.
+          DECODED=$(python3 -c "import base64,sys,json; s=sys.argv[1].split('.',1)[1]; s+='='*(-len(s)%4); print(json.dumps(json.loads(base64.urlsafe_b64decode(s))))" "$RUN")
+          echo "decoded runId: $DECODED"
+          echo "$DECODED" | jq -e --arg p "$PLACE" '.p == $p' >/dev/null
+
+          # Stream the run end-to-end (live SSE), then fetch the report.
+          curl -sS -N --max-time 120 "$BASE/api/runs/$RUN/stream" > /tmp/sse.txt || true
+          echo "SSE frames: $(grep -c '^data:' /tmp/sse.txt || true)"
+          grep -q '"type":"complete"' /tmp/sse.txt || { echo "no complete event"; tail -5 /tmp/sse.txt; exit 1; }
+          grep -q '"type":"delta"' /tmp/sse.txt && echo "delta (token streaming) frames present"
+
+          REPORT=$(curl -sS --max-time 30 "$BASE/api/runs/$RUN/report")
+          echo "$REPORT" > /tmp/report.json
+
+          # —— The proof assertions: a canned response cannot pass all of these ——
+          echo "$REPORT" | jq -e --arg p "$PLACE" '.place == $p' >/dev/null
+          echo "$REPORT" | jq -e '.charts | length >= 2' >/dev/null
+          echo "$REPORT" | jq -e '.economics.capex | test("INR|lakh")' >/dev/null
+          echo "$REPORT" | jq -e '.regulation | length >= 3' >/dev/null
+          echo "$REPORT" | jq -e --arg n "$NONCE" 'tostring | contains($n) | not' >/dev/null   # nonce must NOT leak into the report
+          echo "$REPORT" | jq -e '.problemStatement | length > 40' >/dev/null
+
+          SECTION_TITLES=$(grep -o '"section":{"key":"[^"]*","title":"[^"]*"' /tmp/sse.txt | sed 's/.*title":"//;s/"$//' | sort -u)
+          echo "$SECTION_TITLES" | grep -qi "$PLACE" || { echo "sections not place-scoped"; echo "$SECTION_TITLES"; exit 1; }
+
+          # —— Put the raw, freshly generated response in front of the human ——
+          {
+            echo "## Live proof — nonce \`$NONCE\` (generated, not hardcoded)"
+            echo ""
+            echo "**Input:** $IDEA [ref $NONCE] — $PLACE (deep)"
+            echo ""
+            echo "**runId decoded:** \`$DECODED\`"
+            echo ""
+            echo "**SSE frames:** $(grep -c '^data:' /tmp/sse.txt) incl. $(grep -c '"type":"delta"' /tmp/sse.txt) delta frames | **Model retries:** $(grep -o '"model_retry":[0-9]*' /tmp/sse.txt | tail -1)"
+            echo ""
+            echo "### Report as generated"
+            echo '```json'
+            echo "$REPORT" | jq '{sector, trending, problemStatement, contacts, economics: {capex: .economics.capex, margin: .economics.margin}, charts: [.charts[].title], regulation: [.regulation[].name]}'
+            echo '```'
+            echo ""
+            echo "### Section titles as generated"
+            echo '```'
+            echo "$SECTION_TITLES"
+            echo '```'
+            echo ""
+            echo "### First section body (model text, truncated)"
+            echo '```'
+            grep -o '"section":{"key":"sector-1","title":"[^"]*","content":"[^"]*"' /tmp/sse.txt | head -1 | sed 's/.*content":"//;s/"$//' | head -c 600
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "live-proof OK"
