@@ -46,22 +46,23 @@ jobs:
           echo "decoded runId: $DECODED"
           echo "$DECODED" | jq -e --arg p "$PLACE" '.p == $p' >/dev/null
 
-          # Stream the run end-to-end (live SSE), then fetch the report.
+          # Stream the run end-to-end (live SSE). The report arrives in the
+          # `complete` event (there is no separate GET report route).
           curl -sS -N --max-time 120 "$BASE/api/runs/$RUN/stream" > /tmp/sse.txt || true
           echo "SSE frames: $(grep -c '^data:' /tmp/sse.txt || true)"
           grep -q '"type":"complete"' /tmp/sse.txt || { echo "no complete event"; tail -5 /tmp/sse.txt; exit 1; }
           grep -q '"type":"delta"' /tmp/sse.txt && echo "delta (token streaming) frames present"
 
-          REPORT=$(curl -sS --max-time 30 "$BASE/api/runs/$RUN/report")
+          REPORT=$(grep '"type":"complete"' /tmp/sse.txt | head -1 | sed 's/^data: //' | jq -c '.report')
           echo "$REPORT" > /tmp/report.json
 
           # —— The proof assertions: a canned response cannot pass all of these ——
-          echo "$REPORT" | jq -e --arg p "$PLACE" '.place == $p' >/dev/null
-          echo "$REPORT" | jq -e '.charts | length >= 2' >/dev/null
-          echo "$REPORT" | jq -e '.economics.capex | test("INR|lakh")' >/dev/null
-          echo "$REPORT" | jq -e '.regulation | length >= 3' >/dev/null
-          echo "$REPORT" | jq -e --arg n "$NONCE" 'tostring | contains($n) | not' >/dev/null   # nonce must NOT leak into the report
-          echo "$REPORT" | jq -e '.problemStatement | length > 40' >/dev/null
+          echo "assert: place matches input";        echo "$REPORT" | jq -e --arg p "$PLACE" '.place == $p' >/dev/null
+          echo "assert: >=2 charts";                 echo "$REPORT" | jq -e '.charts | length >= 2' >/dev/null
+          echo "assert: economics present";          echo "$REPORT" | jq -e '.economics.capex | test("INR|lakh")' >/dev/null
+          echo "assert: >=3 regulation items";       echo "$REPORT" | jq -e '.regulation | length >= 3' >/dev/null
+          echo "assert: nonce did not leak";         echo "$REPORT" | jq -e --arg n "$NONCE" 'tostring | contains($n) | not' >/dev/null
+          echo "assert: problemStatement generated"; echo "$REPORT" | jq -e '.problemStatement | length > 40' >/dev/null
 
           SECTION_TITLES=$(grep -o '"section":{"key":"[^"]*","title":"[^"]*"' /tmp/sse.txt | sed 's/.*title":"//;s/"$//' | sort -u)
           echo "$SECTION_TITLES" | grep -qi "$PLACE" || { echo "sections not place-scoped"; echo "$SECTION_TITLES"; exit 1; }
