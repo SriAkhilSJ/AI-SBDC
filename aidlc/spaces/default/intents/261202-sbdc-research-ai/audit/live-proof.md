@@ -217,3 +217,65 @@ Sports Nutrition & Fitness Snacking — research for Whitefield
 ```
 # High-Protein Snack Brand in Whitefield — Honest Read\n\n**A note on the evidence first:** the research snippets supplied don't actually cover protein snacks. One reports a 210-cover brewery taproom opening in Whitefield; the other reports Adani Wilmar launching a one-stop shop for its Fortune food products. Both are food-business stories, but adjacent ones — a beer venue and a staple-foods retail push. They cannot verify demand for high-protein snacks, so treat that core demand as **unverified** until you test it.\n\n**Demand signals (weak/adjacent only).** The taproom story suggests Whi```
 ---
+## Live proof — nonce `proof-1796543979-25070` (generated, not hardcoded)
+
+**Input:** Protein-preserved healthy snacks [ref proof-1796543979-25070] — Whitefield (deep)
+
+**runId decoded:** `{"t": "Protein-preserved healthy snacks [ref proof-1796543979-25070]", "p": "Whitefield", "d": "deep", "n": "d6d89d50-fbb8-41d1-928c-e1a12ceea243"}`
+
+**SSE frames:** 114 incl. 90 delta frames
+
+### Report as generated
+```json
+{
+  "sector": "High-Protein Healthy Snack Brand",
+  "trending": "Whitefield's branded F&B demand is heating up — a new 210-cover 2 Pints Brewing taproom just opened there and Adani Wilmar is rolling out one-stop Fortune branded retail, signalling rising spend on packaged better-for-you foods.",
+  "problemStatement": "Whitefield's large, fitness-conscious IT workforce has few locally available clean-label high-protein snack options: shelves are dominated by sugar-heavy mass-market bars or expensive imports with long supply chains. Daily-consumption channels near tech parks and gyms remain underserved, and preserving protein without artificial additives raises shelf-life costs for small brands. With large FMCG players like Adani Wilmar only now consolidating branded food retail, there is a narrow window for a focused local protein-snack brand to lock in Whitefield demand before national rollouts crowd the shelf.",
+  "contacts": [
+    {
+      "name": "2 Pints Brewing",
+      "location": "Whitefield, Bengaluru",
+      "detail": "Recently opened a 210-cover taproom in Whitefield (reported by Indian Retailer); a high-footfall venue where target customers gather — candidate for sampling and demand validation."
+    },
+    {
+      "name": "Adani Wilmar",
+      "location": "Pan-India (Fortune brand)",
+      "detail": "Unveiled a one-stop shop carrying all Fortune products (reported by Indian Retailer); a benchmark and potential distribution route as large FMCG consolidates branded food retail."
+    }
+  ],
+  "economics": {
+    "capex": "INR 2-10 lakh (small service/trading start)",
+    "margin": "15-30% gross"
+  },
+  "charts": [
+    "Research signals collected per sector (source items)",
+    "Typical cost structure — High-Protein Healthy Snack Brand (share of monthly cost)"
+  ],
+  "regulation": [
+    "Udyam MSME registration",
+    "GST registration",
+    "Trade licence / shop & establishment registration"
+  ],
+  "nextSteps": [
+    "Interview 10 gym-goers and IT professionals around Whitefield's tech parks (e.g., ITPL) about the protein snacks they buy today, at what price, and what disappoints them.",
+    "Register the business on Udyam and obtain an FSSAI license in Bengaluru before producing any pilot batch.",
+    "Run a two-week price test of 100–200 clean-label protein snack units in Whitefield at ₹99 vs ₹149 through gym counters, WhatsApp groups, and ONDC/hyperlocal delivery.",
+    "Pitch a sampling table or consignment placement at the new 2 Pints Brewing 210-cover taproom and 2–3 nearby Whitefield gyms to capture trial and feedback.",
+    "Shortlist 3 FSSAI-approved co-packers or food-processing consultants in Bengaluru to solve protein preservation and shelf life without artificial additives."
+  ]
+}
+```
+
+### Section titles as generated
+```
+Clean-Label Protein Preservation Tech — research for Whitefield
+Healthy Snack Subscription & Delivery — research for Whitefield
+High-Protein Healthy Snack Brand — research for Whitefield
+Protein Snack Manufacturing & Co-Packing — research for Whitefield
+Sports Nutrition & Gym Retail Channel — research for Whitefield
+```
+
+### First section body (model text, truncated)
+```
+**Protein-Preserved Healthy Snacks in Whitefield — What We Know (and Don't)**\n\nFirst, an honest caveat: the source material provided doesn't actually cover your niche. It consists of two headlines — one about a brewery taproom opening in Whitefield, and one about Adani Wilmar opening a Fortune products store — repeated three times. Neither is evidence about high-protein snack demand. So treat everything below as a research framework, not verified demand.\n\n**Demand signals — unverified.** There is no sourced evidence that Whitefield consumers want protein snacks. To verify it yourse```
+---
