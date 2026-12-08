@@ -16,8 +16,8 @@ import {
 import type { SectorSpec } from "@/pipeline/run-store";
 import type { SectorFeedOutcome } from "@/feeds/client";
 import { localize } from "@/feeds/catalogue";
-import { advisorSteps, costStructureChart, resolveTemplates } from "@/report/templates";
-import type { ChartSeries, EconomicsBand, RegulationItem } from "@/lib/schemas";
+import { advisorSteps, costStructureChart, resolveTemplates, resolveExtendedTemplates } from "@/report/templates";
+import type { ChartSeries, EconomicsBand, RegulationItem, TamSamSom, Swot, CustomerSegment, YearProjection, RoadmapItem } from "@/lib/schemas";
 
 export class ReportValidationError extends Error {
   constructor() {
@@ -112,12 +112,17 @@ export function recommendationPrompt(
       content:
         "You are an SBDC-style small business research advisor. Answer ONLY with a single JSON object, no markdown fences, " +
         'with exactly these keys: {"sector": string, "trending": string, "problemStatement": string, "contacts": ' +
-        '[{"name": string, "location": string, "detail": string}], "nextSteps": [string]}. "sector" must be one of the researched sector names exactly. ' +
+        '[{"name": string, "location": string, "detail": string}], "nextSteps": [string], ' +
+        '"executiveSummary": string, "industryAnalysis": string, "customerSegments": [{"segment": string, "profile": string, "need": string, "channel": string, "wtp": string}], ' +
+        '"swot": {"strengths": [string], "weaknesses": [string], "opportunities": [string], "threats": [string]}, ' +
+        '"businessModel": string, "roadmap": [{"weeks": string, "milestone": string, "deliverable": string}]}. "sector" must be one of the researched sector names exactly. ' +
         '"trending" is a one-line what-is-hot-right-now signal. "problemStatement" is a written problem statement for the chosen sector ' +
         "(2-4 sentences). 'contacts' lists recent startups/organizations actually mentioned in the research notes; return [] when the " +
         "notes mention none — never invent names. 'nextSteps' is your advisory checklist: 5 concrete next steps for THIS idea in THIS " +
-        "place, one imperative sentence each (e.g. talk to 10 target customers in <place>, register on Udyam, run a price test) — " +
-        "specific to the idea, never generic filler. Write in English.",
+        "place, one imperative sentence each. 'executiveSummary' is a 3-5 sentence executive summary of the opportunity. " +
+        "'industryAnalysis' is a 4-6 sentence industry and market analysis. 'customerSegments' lists 3-5 customer segments with profile, need, channel, and willingness-to-pay. " +
+        "'swot' gives 3-5 items per quadrant. 'businessModel' is a 3-5 sentence business and revenue model. " +
+        "'roadmap' gives 5-7 phased milestones with weeks, milestone name, and deliverable. Write in English.",
     },
     {
       role: "user",
@@ -138,8 +143,9 @@ export function recommendationPrompt(
 export function buildReportExtras(
   sector: string,
   outcomes: SectorFeedOutcome[],
-): { economics: EconomicsBand; regulation: RegulationItem[]; charts: ChartSeries[] } {
+): { economics: EconomicsBand; regulation: RegulationItem[]; charts: ChartSeries[]; tamSamSom: TamSamSom; financialProjection: YearProjection[]; roadmap: RoadmapItem[] } {
   const { economics, regulation } = resolveTemplates(sector);
+  const extended = resolveExtendedTemplates(sector);
   const series = outcomes.map((o) => ({
     label: o.sector,
     value: o.results.reduce((sum, r) => sum + (r.count ?? 0), 0),
@@ -153,7 +159,7 @@ export function buildReportExtras(
     unit: "items",
     series,
   };
-  return { economics, regulation, charts: [signals, costStructureChart(sector)] };
+  return { economics, regulation, charts: [signals, costStructureChart(sector)], tamSamSom: extended.tamSamSom, financialProjection: extended.financialProjection, roadmap: extended.roadmap };
 }
 
 /** Parse the model's JSON answer defensively; a bad shape raises ReportValidationError. */
@@ -177,6 +183,12 @@ export function parseRecommendation(
     problemStatement?: unknown;
     contacts?: unknown;
     nextSteps?: unknown;
+    executiveSummary?: unknown;
+    industryAnalysis?: unknown;
+    customerSegments?: unknown;
+    swot?: unknown;
+    businessModel?: unknown;
+    roadmap?: unknown;
   };
   const contacts: Contact[] = Array.isArray(obj.contacts)
     ? obj.contacts.flatMap((c) => {
@@ -202,6 +214,61 @@ export function parseRecommendation(
         .filter((s) => s.length > 0)
         .slice(0, 6)
     : [];
+  // Professional SBDC upgrade: model-written sections (sanitized).
+  const executiveSummary =
+    typeof obj.executiveSummary === "string" && obj.executiveSummary.trim()
+      ? obj.executiveSummary.replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 2000)
+      : undefined;
+  const industryAnalysis =
+    typeof obj.industryAnalysis === "string" && obj.industryAnalysis.trim()
+      ? obj.industryAnalysis.replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 4000)
+      : undefined;
+  const businessModel =
+    typeof obj.businessModel === "string" && obj.businessModel.trim()
+      ? obj.businessModel.replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 2000)
+      : undefined;
+  const customerSegments = Array.isArray(obj.customerSegments)
+    ? obj.customerSegments
+        .flatMap((c) => {
+          const seg = c as { segment?: unknown; profile?: unknown; need?: unknown; channel?: unknown; wtp?: unknown };
+          if (typeof seg.segment !== "string" || !seg.segment.trim()) return [];
+          return [
+            {
+              segment: seg.segment.trim().slice(0, 80),
+              profile: typeof seg.profile === "string" ? seg.profile.trim().slice(0, 200) : "",
+              need: typeof seg.need === "string" ? seg.need.trim().slice(0, 200) : "",
+              channel: typeof seg.channel === "string" ? seg.channel.trim().slice(0, 120) : "",
+              wtp: typeof seg.wtp === "string" ? seg.wtp.trim().slice(0, 80) : "",
+            },
+          ];
+        })
+        .slice(0, 6)
+    : undefined;
+  const swotObj = obj.swot as { strengths?: unknown; weaknesses?: unknown; opportunities?: unknown; threats?: unknown } | undefined;
+  const swot =
+    swotObj && Array.isArray(swotObj.strengths)
+      ? {
+          strengths: swotObj.strengths.filter((s): s is string => typeof s === "string").map((s) => s.slice(0, 200)).slice(0, 6),
+          weaknesses: Array.isArray(swotObj.weaknesses) ? swotObj.weaknesses.filter((s): s is string => typeof s === "string").map((s) => s.slice(0, 200)).slice(0, 6) : [],
+          opportunities: Array.isArray(swotObj.opportunities) ? swotObj.opportunities.filter((s): s is string => typeof s === "string").map((s) => s.slice(0, 200)).slice(0, 6) : [],
+          threats: Array.isArray(swotObj.threats) ? swotObj.threats.filter((s): s is string => typeof s === "string").map((s) => s.slice(0, 200)).slice(0, 6) : [],
+        }
+      : undefined;
+  const roadmap = Array.isArray(obj.roadmap)
+    ? obj.roadmap
+        .flatMap((r) => {
+          const item = r as { weeks?: unknown; milestone?: unknown; deliverable?: unknown };
+          if (typeof item.milestone !== "string" || !item.milestone.trim()) return [];
+          return [
+            {
+              weeks: typeof item.weeks === "string" ? item.weeks.trim().slice(0, 20) : "",
+              milestone: item.milestone.trim().slice(0, 120),
+              deliverable: typeof item.deliverable === "string" ? item.deliverable.trim().slice(0, 240) : "",
+            },
+          ];
+        })
+        .slice(0, 10)
+    : undefined;
   const extras = buildReportExtras(chosen, outcomes);
   const payload: ReportPayload = {
     runId,
@@ -214,11 +281,14 @@ export function parseRecommendation(
     contacts,
     place,
     savedAt: new Date().toISOString(),
-    // The advisor checklist ALWAYS exists: the model's idea-specific steps win,
-    // the curated baseline fills in when the model skips them.
     nextSteps: nextSteps.length > 0 ? nextSteps : advisorSteps(place),
-    // Curated templates + run-data charts — the model's JSON cannot reach these.
     ...extras,
+    executiveSummary,
+    industryAnalysis,
+    businessModel,
+    customerSegments,
+    swot,
+    roadmap,
   };
   // Belt: the contract schema is the final word before any `complete` emission.
   return ReportPayloadSchema.parse(payload);

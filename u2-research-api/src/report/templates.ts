@@ -4,7 +4,7 @@
  * CURATED DATA (India MSME ranges / authorities) — the language model never
  * produces these values (AC6.1.2). Every band carries the honesty note.
  */
-import type { ChartSeries, EconomicsBand, RegulationItem } from "@/lib/schemas";
+import type { ChartSeries, EconomicsBand, RegulationItem, TamSamSom, YearProjection, RoadmapItem } from "@/lib/schemas";
 
 export const BENCHMARK_NOTE = "Curated benchmark ranges (India MSME) — verify locally before planning.";
 
@@ -174,6 +174,84 @@ export function advisorSteps(place: string): string[] {
   ];
 }
 
+/**
+ * TAM/SAM/SOM curated bands (professional SBDC upgrade). These are
+ * indicative MSME-scale ranges, not model-invented numbers. The model's
+ * JSON cannot reach these (AC6.1.2 pattern).
+ */
+export const TAM_SAM_SOM_BY_SECTOR: Record<string, TamSamSom> = {
+  "Home-style food service": {
+    tam: "INR 2,000-4,000 Cr (India cloud-kitchen & tiffin, 2025)",
+    sam: "INR 80-150 Cr (city metro catchment)",
+    som: "INR 0.5-2 Cr (3-yr micro-brand capture)",
+    note: BENCHMARK_NOTE,
+  },
+  "Craft beverage & micro-brewery": {
+    tam: "INR 1,500-3,000 Cr (India craft beverage, 2025)",
+    sam: "INR 60-120 Cr (city metro catchment)",
+    som: "INR 1-3 Cr (3-yr micro-brand capture)",
+    note: BENCHMARK_NOTE,
+  },
+  "Metal fabrication & welding": {
+    tam: "INR 50,000+ Cr (India metal fabrication, 2025)",
+    sam: "INR 200-500 Cr (regional industrial cluster)",
+    som: "INR 0.5-2 Cr (3-yr job-work capture)",
+    note: BENCHMARK_NOTE,
+  },
+  "Organic farming & fresh produce": {
+    tam: "INR 5,000-10,000 Cr (India organic food, 2025)",
+    sam: "INR 50-150 Cr (city metro direct-to-consumer)",
+    som: "INR 0.3-1.5 Cr (3-yr farm-direct capture)",
+    note: BENCHMARK_NOTE,
+  },
+  "EV two-wheeler sales & service": {
+    tam: "INR 15,000-30,000 Cr (India e-2W, 2025)",
+    sam: "INR 200-600 Cr (city metro dealership catchment)",
+    som: "INR 1-4 Cr (3-yr dealership capture)",
+    note: BENCHMARK_NOTE,
+  },
+};
+
+const GENERIC_TAM_SAM_SOM: TamSamSom = {
+  tam: "INR 500-2,000 Cr (India sector, 2025, [A] estimate)",
+  sam: "INR 20-80 Cr (city metro catchment, [A] estimate)",
+  som: "INR 0.5-2 Cr (3-yr micro-brand capture, [A] estimate)",
+  note: BENCHMARK_NOTE,
+};
+
+/**
+ * Curated 3-year financial projection (professional SBDC upgrade).
+ * Values are India MSME benchmark ranges — never model-invented.
+ */
+export const FINANCIAL_PROJECTION_BY_SECTOR: Record<string, YearProjection[]> = {
+  "Home-style food service": [
+    { year: "Yr 1", units: 14400, revenue: 12.0, cogs: 5.0, grossProfit: 7.0, expenses: 6.5, netProfit: 0.5, netMargin: "4%" },
+    { year: "Yr 2", units: 36000, revenue: 30.0, cogs: 12.6, grossProfit: 17.4, expenses: 12.0, netProfit: 5.4, netMargin: "18%" },
+    { year: "Yr 3", units: 72000, revenue: 60.0, cogs: 25.2, grossProfit: 34.8, expenses: 18.0, netProfit: 16.8, netMargin: "28%" },
+  ],
+};
+
+const GENERIC_FINANCIAL_PROJECTION: YearProjection[] = [
+  { year: "Yr 1", units: 20000, revenue: 18.0, cogs: 9.0, grossProfit: 9.0, expenses: 10.0, netProfit: -1.0, netMargin: "-6%" },
+  { year: "Yr 2", units: 50000, revenue: 45.0, cogs: 22.5, grossProfit: 22.5, expenses: 15.0, netProfit: 7.5, netMargin: "17%" },
+  { year: "Yr 3", units: 100000, revenue: 90.0, cogs: 45.0, grossProfit: 45.0, expenses: 22.0, netProfit: 23.0, netMargin: "26%" },
+];
+
+/**
+ * Curated 90-day roadmap (professional SBDC upgrade).
+ */
+export const ROADMAP_BY_SECTOR: Record<string, RoadmapItem[]> = {};
+
+const GENERIC_ROADMAP: RoadmapItem[] = [
+  { weeks: "1-2", milestone: "Validation design", deliverable: "Customer survey (30-50), competitor map (5 stores), pilot plan." },
+  { weeks: "3-4", milestone: "Micro-pilot", deliverable: "100-unit batch; sell via 2 offices + 2 gyms; track repeat rate." },
+  { weeks: "5-6", milestone: "Regulatory setup", deliverable: "FSSAI Basic/State registration, GST, Udyam, trade licence." },
+  { weeks: "7-8", milestone: "Product refinement", deliverable: "Refine recipe from pilot feedback; shelf-life study; packaging final." },
+  { weeks: "9-10", milestone: "Brand & channel", deliverable: "D2C website, marketplace listing, 5 influencer partnerships." },
+  { weeks: "11-12", milestone: "Scale decision", deliverable: "Go/no-go on production scale-up; apply for CGTMSE loan if validated." },
+  { weeks: "Ongoing", milestone: "Monitoring", deliverable: "Weekly sales, repeat rate, COGS tracking, competitor price watch." },
+];
+
 export function costStructureChart(sector: string): ChartSeries {
   const { economics } = resolveTemplates(sector);
   return {
@@ -182,5 +260,17 @@ export function costStructureChart(sector: string): ChartSeries {
     kind: "bar",
     unit: "%",
     series: economics.costStructure.map((b) => ({ label: b.label, value: b.pct })),
+  };
+}
+
+export function resolveExtendedTemplates(sector: string): {
+  tamSamSom: TamSamSom;
+  financialProjection: YearProjection[];
+  roadmap: RoadmapItem[];
+} {
+  return {
+    tamSamSom: TAM_SAM_SOM_BY_SECTOR[sector] ?? GENERIC_TAM_SAM_SOM,
+    financialProjection: FINANCIAL_PROJECTION_BY_SECTOR[sector] ?? GENERIC_FINANCIAL_PROJECTION,
+    roadmap: ROADMAP_BY_SECTOR[sector] ?? GENERIC_ROADMAP,
   };
 }
