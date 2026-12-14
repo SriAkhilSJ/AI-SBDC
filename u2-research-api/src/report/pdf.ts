@@ -238,7 +238,7 @@ export function buildPdfDocument(payload: ReportPayload, sections: Section[], de
   };
 
   const abstract =
-    `This report evaluates ${sections.length} candidate business sectors for an aspiring ` +
+    `This report evaluates ${new Set(sections.map((s) => s.key)).size} candidate business sectors for an aspiring ` +
     `entrepreneur in ${pdfSafe(payload.place)}, and recommends ${pdfSafe(payload.sector)}. ` +
     `Trending signal: ${pdfSafe(payload.trending)} ${pdfSafe(payload.problemStatement)}`;
 

@@ -11,12 +11,17 @@ const OVERPASS_ENDPOINT = "https://overpass-api.de/api/interpreter";
 
 /** Build one Overpass QL script: true count + a small named sample, one request. */
 export function buildOverpassQuery(place: string, tags: Array<[string, string]>): string {
+  // Sanitize the place for a regex literal: allow only letters, digits, spaces,
+  // and a few safe punctuation marks. Everything else (parentheses, pipes,
+  // backslashes, brackets, quotes) is stripped so it cannot break or broaden
+  // the Overpass query (injection-safe).
+  const safePlace = place.replace(/[^A-Za-z0-9 ,.'-]/g, " ").replace(/\s+/g, " ").trim();
   const clauses = tags
     .map(([k, v]) => `(node["${k}"="${v}"](area.a);way["${k}"="${v}"](area.a);)`)
     .join("");
   return (
     `[out:json][timeout:4];` +
-    `area["name"~"${place.replaceAll('"', "")}",i]->.a;` +
+    `area["name"~"${safePlace}",i]->.a;` +
     `${clauses};out count;` +
     `${clauses};out tags 6;`
   );
@@ -57,6 +62,12 @@ export async function collectOsmSignals(
         .find((n) => Number.isFinite(n)) ?? 0;
     const names = safeNames(elements.filter((e) => e.type !== "count"));
     const category = tags.map(([k, v]) => `${k}=${v}`).join(" / ");
+    // No matched area / no listings is "no signal", not a positive
+    // "0 businesses" result: report it as a failed (parse) source so the
+    // section degrades and never claims a verified zero.
+    if (total === 0 && names.length === 0) {
+      return { url, ok: false, payload: null, error: "parse", count: 0 };
+    }
     const payload =
       `OpenStreetMap open geodata: ${total} listed businesses near ${place} ` +
       `matching ${category}${names.length > 0 ? ` — sample names: ${names.join(", ")}` : ""}.`;

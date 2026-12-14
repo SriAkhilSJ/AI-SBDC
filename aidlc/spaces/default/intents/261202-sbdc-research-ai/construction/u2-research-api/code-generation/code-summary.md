@@ -24,7 +24,7 @@ The one small backend (`u2-research-api/`, standalone npm package `@sbdc/researc
 
 - `cd u2-research-api && npx vitest run` → **93/93 passed** (18 files).
 - `cd u2-research-api && npx tsc --noEmit -p tsconfig.json` → clean (strict, noUncheckedIndexedAccess).
-- `cd u2-research-api && npx vitest run --coverage` → **≥95% lines** on `src/**` (floor 80 — met).
+- `cd u2-research-api && npx vitest run --coverage` → **91.62% lines / 94.25% functions** on `src/**` (floor 80 — met).
 - `cd u2-research-api && npm run build` (`next build`) → clean; dynamic routes compiled.
 
 ## Decisions made inside the plan's steps (named, not invented data)

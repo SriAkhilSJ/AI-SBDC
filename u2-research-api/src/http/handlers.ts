@@ -194,20 +194,13 @@ export async function pdfRun(
     return NextResponse.json(problemBody("validation"), { status: 400 });
   }
 
-  let record = hydrateRun(runId);
-  // Cross-instance rebuild: if this instance never saw the run (or it never
-  // started), execute the pipeline here to completion — same request, same
-  // feeds, same report shape. The stream instance holds the fast path.
-  // The rebuild is a re-execution, so transient sources/model failures
-  // (AC2.4.2 `retryable`, e.g. every feed timing out at once) can leave no
-  // draft; give it a bounded retry before answering.
-  if (record && record.draft === null && record.state === "created") {
-    await runPipeline(record);
-    for (let attempt = 1; attempt < 3 && record.draft === null; attempt += 1) {
-      record = createRun(runId, record.request, record.shortlist);
-      await runPipeline(record);
-    }
-  }
+  // The shell renders PDFs statelessly via POST /api/report/pdf, which posts the
+  // report it already holds. This server-memory path therefore serves only a run
+  // this instance actually holds a FINISHED draft for. It must NOT re-run the
+  // pipeline for a hydrated/forged id (R-07): that would let any decodable id
+  // trigger up to three full research runs, un-rate-limited, and could return a
+  // PDF that differs from what the person streamed.
+  const record = hydrateRun(runId);
   if (!record || record.draft === null) {
     const { body: problem, status } = unknownRunProblem();
     return NextResponse.json(problem, { status });

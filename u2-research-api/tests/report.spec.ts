@@ -17,6 +17,15 @@ const SPEC = {
 };
 
 describe("ReportBuilder", () => {
+  it("deep prompt differs materially from short (US4.1: both length and structure)", () => {
+    const short = sectionPrompt(SPEC, "Mysuru", "my idea", "short", "src");
+    const deep = sectionPrompt(SPEC, "Mysuru", "my idea", "deep", "src");
+    expect(deep[1]!.content).not.toBe(short[1]!.content);
+    expect(deep[1]!.content.length).toBeGreaterThan(short[1]!.content.length * 2);
+    expect(deep[1]!.content).toContain("VALIDATION");
+    expect(deep[1]!.content).toContain("COMPETITION");
+    expect(short[1]!.content).not.toContain("VALIDATION");
+  });
   it("passes small content through as one chunk", () => {
     const chunks = chunkSection("k", "Title", "short body", false);
     expect(chunks).toHaveLength(1);
