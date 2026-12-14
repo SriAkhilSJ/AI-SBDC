@@ -221,4 +221,18 @@ describe("StreamConsumer", () => {
     expect(onDisconnect).not.toHaveBeenCalled();
     vi.useRealTimers();
   });
+
+  it("accepts a restarted run when the server resets seq to 1 after a drop", () => {
+    const { onEvent, source } = setup();
+    source.emit({ type: "progress", seq: 1, text: "a" });
+    source.emit({ type: "progress", seq: 2, text: "b" });
+    source.emit({ type: "progress", seq: 3, text: "c" });
+    expect(onEvent).toHaveBeenCalledTimes(3);
+    // New instance restarts the record: seq goes back to 1.
+    source.onerror?.();
+    source.emit({ type: "progress", seq: 1, text: "a2" });
+    source.emit({ type: "progress", seq: 2, text: "b2" });
+    expect(onEvent).toHaveBeenCalledTimes(5);
+    expect(onEvent.mock.calls[4][0]).toMatchObject({ seq: 2 });
+  });
 });

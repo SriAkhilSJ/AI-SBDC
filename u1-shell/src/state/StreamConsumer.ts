@@ -19,7 +19,10 @@ import {
 } from "../lib/contracts";
 
 /** No bytes for this long after a drop → start resuming (poll) / give up. */
-export const RECONNECT_SILENCE_MS = 20_000;
+export const RECONNECT_SILENCE_MS = 45_000;
+
+/** While polling a stalled stream, keep trying for at most this long. */
+export const RESUME_MAX_MS = 180_000;
 
 /** Resume poll cadence while the server keeps working. */
 export const RESUME_POLL_MS = 2_500;
@@ -109,6 +112,13 @@ export function consumeStream(
       return;
     }
     const event = parsed.data;
+    // A server restart for the same run id (a fresh instance rehydrates a new
+    // record) resets `seq` to 1. Detect the restart and accept the new stream
+    // instead of dropping it as a stale replay. Same-record replays also start
+    // at seq 1; re-applying them is idempotent (sections upsert by key).
+    if (typeof event.seq === "number" && event.seq === 1 && lastSeq > 1) {
+      lastSeq = 0;
+    }
     // Reconnect replay: the server re-sends every event the run produced.
     // Keep the stream idempotent by seq (BR2.1 monotonic).
     if (typeof event.seq === "number") {
@@ -134,8 +144,16 @@ export function consumeStream(
     apply(raw);
   };
 
+  let resumeStart: number | null = null;
+
   const tryResume = async (): Promise<void> => {
     if (closed || !resume) return;
+    if (resumeStart === null) resumeStart = Date.now();
+    if (Date.now() - resumeStart > RESUME_MAX_MS) {
+      close();
+      callbacks.onDisconnect();
+      return;
+    }
     try {
       const result = await resume(lastSeq);
       if (closed) return;
