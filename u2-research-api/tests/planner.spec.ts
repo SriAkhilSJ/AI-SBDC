@@ -27,9 +27,9 @@ describe("sector planner (FR10 — research follows the user's idea)", () => {
     expect(names.toLowerCase()).toMatch(/protein|snack/);
     expect(names).not.toMatch(/Metal fabrication|brewery|EV two-wheeler/);
     // Wire safety: {place} slots + fixed URL templates + a mapped OSM class.
-    expect(sectors[0].queries[0]).toContain("{place}");
-    expect(sectors[0].sourceHints[0]).toContain("{query}");
-    expect(sectors[0].osmTags?.length).toBeGreaterThan(0);
+    expect(sectors[0]!.queries[0]).toContain("{place}");
+    expect(sectors[0]!.sourceHints[0]).toContain("{query}");
+    expect(sectors[0]!.osmTags?.length).toBeGreaterThan(0);
     // The idea text itself reached the model.
     expect(JSON.stringify(call.mock.calls[0])).toContain("protein-preserved healthy snacks");
   });
@@ -58,9 +58,9 @@ describe("sector planner (FR10 — research follows the user's idea)", () => {
       }),
     );
     expect(specs).toHaveLength(3);
-    expect(specs[0].sector).not.toContain("<");
-    expect(specs[0].queries.some((q) => q.includes("http"))).toBe(false);
-    expect(specs[1].sector.length).toBeLessThanOrEqual(80);
+    expect(specs[0]!.sector).not.toContain("<");
+    expect(specs[0]!.queries.some((q) => q.includes("http"))).toBe(false);
+    expect(specs[1]!.sector.length).toBeLessThanOrEqual(80);
   });
 
   it("drops duplicate framings and caps the list at five", () => {

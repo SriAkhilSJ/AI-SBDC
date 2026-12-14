@@ -150,7 +150,7 @@ describe("PDF content (AC4.2.1 — content assertions, re-baseline R3/R6)", () =
       },
     ]);
     expect(extras.charts).toHaveLength(2);
-    const signals = extras.charts[0];
+    const signals = extras.charts[0]!;
     expect(signals.series).toEqual([
       { label: "Home-style food service", value: 5 },
       { label: "Craft beverage & micro-brewery", value: 2 },

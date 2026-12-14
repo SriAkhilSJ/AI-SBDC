@@ -364,21 +364,21 @@ export function buildPdfDocument(payload: ReportPayload, sections: Section[], de
         : [h(Text, { key: "ref0", style: styles.refItem }, "No source URLs were recorded for this run.")]),
 
       // —— 9. Executive Summary (professional SBDC upgrade) ——
-      ...(payload.executiveSummary
+      ...(depth === "deep" && payload.executiveSummary
         ? [
             h(Text, { style: styles.h1 }, "9. Executive Summary"),
             h(Text, { style: styles.body }, pdfSafe(payload.executiveSummary)),
           ]
         : []),
       // —— 10. Industry & Market Analysis ——
-      ...(payload.industryAnalysis
+      ...(depth === "deep" && payload.industryAnalysis
         ? [
             h(Text, { style: styles.h1 }, "10. Industry & Market Analysis"),
             h(Text, { style: styles.body }, pdfSafe(payload.industryAnalysis)),
           ]
         : []),
       // —— 11. TAM / SAM / SOM ——
-      ...(payload.tamSamSom
+      ...(depth === "deep" && payload.tamSamSom
         ? [
             h(Text, { style: styles.h1 }, "11. TAM / SAM / SOM"),
             twoColRow("TAM (total addressable market)", payload.tamSamSom.tam, true),
@@ -388,7 +388,7 @@ export function buildPdfDocument(payload: ReportPayload, sections: Section[], de
           ]
         : []),
       // —— 12. Customer Segmentation ——
-      ...(payload.customerSegments && payload.customerSegments.length > 0
+      ...(depth === "deep" && payload.customerSegments && payload.customerSegments.length > 0
         ? [
             h(Text, { style: styles.h1 }, "12. Customer Segmentation"),
             h(
@@ -408,7 +408,7 @@ export function buildPdfDocument(payload: ReportPayload, sections: Section[], de
           ]
         : []),
       // —— 13. SWOT Analysis ——
-      ...(payload.swot
+      ...(depth === "deep" && payload.swot
         ? [
             h(Text, { style: styles.h1 }, "13. SWOT Analysis"),
             twoColRow("Strengths", payload.swot.strengths.join("; "), true),
@@ -418,14 +418,14 @@ export function buildPdfDocument(payload: ReportPayload, sections: Section[], de
           ]
         : []),
       // —— 14. Business Model ——
-      ...(payload.businessModel
+      ...(depth === "deep" && payload.businessModel
         ? [
             h(Text, { style: styles.h1 }, "14. Business Model"),
             h(Text, { style: styles.body }, pdfSafe(payload.businessModel)),
           ]
         : []),
       // —— 15. Financial Projections (3-year) ——
-      ...(payload.financialProjection && payload.financialProjection.length > 0
+      ...(depth === "deep" && payload.financialProjection && payload.financialProjection.length > 0
         ? [
             h(Text, { style: styles.h1 }, "15. Financial Projections (3-year, INR lakh)"),
             h(
@@ -480,7 +480,7 @@ export function buildPdfDocument(payload: ReportPayload, sections: Section[], de
           ]
         : []),
       // —— 16. Implementation Roadmap ——
-      ...(payload.roadmap && payload.roadmap.length > 0
+      ...(depth === "deep" && payload.roadmap && payload.roadmap.length > 0
         ? [
             h(Text, { style: styles.h1 }, "16. Implementation Roadmap (90-day)"),
             h(

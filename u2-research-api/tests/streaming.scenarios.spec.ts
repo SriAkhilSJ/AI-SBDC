@@ -125,8 +125,8 @@ describe("Scenario: streaming the research like an AI chat", () => {
       text: string;
     }>;
     expect(deltas.length).toBeGreaterThanOrEqual(SECTOR_CATALOGUE.length * 2);
-    expect(deltas[0].key).toBe("sector-1");
-    expect(deltas[0].title.length).toBeGreaterThan(0);
+    expect(deltas[0]!.key).toBe("sector-1");
+    expect(deltas[0]!.title.length).toBeGreaterThan(0);
     // Deltas arrive before their section settles.
     const firstSectionIdx = run.events.findIndex((e) => e.type === "section");
     const firstDeltaIdx = run.events.findIndex((e) => e.type === "delta");
@@ -176,7 +176,8 @@ describe("Scenario: streaming the research like an AI chat", () => {
       .mocked(callModel)
       .mock.calls.map(([c]) => c as { messages: Array<{ content: string }> })
       .find((c) => !c.messages.some((m) => m.content.includes("FRAMING_PLAN")))!;
-    expect(sectionCall.messages[1]!.content).toContain("fuller");
+    expect(sectionCall.messages[1]!.content).toContain("SBDC-grade");
+    expect(sectionCall.messages[1]!.content).toContain("DEMAND");
   });
 
   it("narrates progress in safe copy only (BR4.3)", async () => {

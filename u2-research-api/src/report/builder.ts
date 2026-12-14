@@ -74,7 +74,13 @@ export function sectionPrompt(
 ): Array<{ role: "system" | "user"; content: string }> {
   const fullness =
     depth === "deep"
-      ? "Write a fuller analysis (roughly 250-350 words): demand signals, competition, margins, risks, first steps."
+      ? "Write a DETAILED, SBDC-grade sector analysis in these labelled parts (target 500-700 words total):\n" +
+        "DEMAND — what the evidence shows about demand for THIS idea in " + place + ", quoting the specific headline or listing that supports each claim.\n" +
+        "COMPETITION — name the competitors or business types actually visible in the sources, with any price/size/protein detail present; if none are named, say so.\n" +
+        "ECONOMICS — cost drivers, realistic pricing, and margin implications; separate measured figures from benchmarks.\n" +
+        "RISKS & REGULATION — the concrete risks and the local licences/registrations that apply.\n" +
+        "VALIDATION — the three most informative checks the founder should run next, specific to this place.\n" +
+        "Mark every unsupported claim with 'unverified:' instead of asserting it. Never invent competitors, prices, or statistics."
       : "Write a concise analysis (roughly 120-180 words): demand signal, competition, one practical first step.";
   return [
     {

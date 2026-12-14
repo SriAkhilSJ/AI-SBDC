@@ -81,7 +81,9 @@ describe("ReportBuilder", () => {
     const deep = sectionPrompt(SPEC, "Mysuru", "my idea", "deep", "snips");
     expect(short[1]!.content).toContain("Mysuru");
     expect(short[1]!.content).toContain("concise");
-    expect(deep[1]!.content).toContain("fuller");
+    expect(deep[1]!.content).toContain("SBDC-grade");
+    expect(deep[1]!.content).toContain("DEMAND");
+    expect(deep[1]!.content).toContain("COMPETITION");
     const rec = recommendationPrompt("Mysuru", "my idea", "notes", "seeds");
     expect(rec[0]!.content).toContain("JSON object");
     expect(sectionTitle(SPEC, "Mysuru")).toContain("Mysuru");

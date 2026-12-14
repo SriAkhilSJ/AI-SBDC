@@ -87,6 +87,13 @@ export async function collectSectorFeeds(
       const settled = results.map((r) =>
         r.status === "fulfilled" ? r.value : { url: "unknown", ok: false, payload: null, error: "http" as const },
       );
+      // Second source class (FR9): OpenStreetMap open geodata for local SUPPLY
+      // signals. The adapter was previously imported but never called, while the
+      // report claimed Overpass was used — wire it in so the claim is true. Its
+      // own 5 s timeout and failure degrade exactly like an RSS feed.
+      if (spec.osmTags && spec.osmTags.length > 0) {
+        settled.push(await collectOsmSignals(place, spec.osmTags, timeoutMs));
+      }
       return {
         sector: spec.sector,
         results: settled,
