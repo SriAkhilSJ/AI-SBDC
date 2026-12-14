@@ -243,13 +243,13 @@ const GENERIC_FINANCIAL_PROJECTION: YearProjection[] = [
 export const ROADMAP_BY_SECTOR: Record<string, RoadmapItem[]> = {};
 
 const GENERIC_ROADMAP: RoadmapItem[] = [
-  { weeks: "1-2", milestone: "Validation design", deliverable: "Customer survey (30-50), competitor map (5 stores), pilot plan." },
-  { weeks: "3-4", milestone: "Micro-pilot", deliverable: "100-unit batch; sell via 2 offices + 2 gyms; track repeat rate." },
-  { weeks: "5-6", milestone: "Regulatory setup", deliverable: "FSSAI Basic/State registration, GST, Udyam, trade licence." },
-  { weeks: "7-8", milestone: "Product refinement", deliverable: "Refine recipe from pilot feedback; shelf-life study; packaging final." },
-  { weeks: "9-10", milestone: "Brand & channel", deliverable: "D2C website, marketplace listing, 5 influencer partnerships." },
-  { weeks: "11-12", milestone: "Scale decision", deliverable: "Go/no-go on production scale-up; apply for CGTMSE loan if validated." },
-  { weeks: "Ongoing", milestone: "Monitoring", deliverable: "Weekly sales, repeat rate, COGS tracking, competitor price watch." },
+  { weeks: "1-2", milestone: "Validation design", deliverable: "Customer survey (30-50), competitor map (5 local businesses), pilot plan for this idea." },
+  { weeks: "3-4", milestone: "Micro-pilot", deliverable: "Run a small paid pilot with your core offer to a handful of real buyers; record price and repeat intent." },
+  { weeks: "5-6", milestone: "Compliance setup", deliverable: "Complete the registrations in the regulatory checklist and any sector-specific licence." },
+  { weeks: "7-8", milestone: "Refine the offer", deliverable: "Adjust product/service and pricing from pilot feedback; confirm supplier or input costs." },
+  { weeks: "9-10", milestone: "Channel test", deliverable: "Open one online channel and one local partner; track conversion and repeat orders." },
+  { weeks: "11-12", milestone: "Scale decision", deliverable: "Go/no-go on scaling; apply for MSME credit only if the pilot validated demand." },
+  { weeks: "Ongoing", milestone: "Monitoring", deliverable: "Weekly sales, repeat rate, cost tracking, and competitor price watch." },
 ];
 
 export function costStructureChart(sector: string): ChartSeries {

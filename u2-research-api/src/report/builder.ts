@@ -294,7 +294,9 @@ export function parseRecommendation(
     businessModel,
     customerSegments,
     swot,
-    roadmap,
+    // R-10: keep the curated roadmap when the model omitted it (never let an
+    // undefined literal erase the extras value).
+    roadmap: roadmap ?? extras.roadmap,
   };
   // Belt: the contract schema is the final word before any `complete` emission.
   return ReportPayloadSchema.parse(payload);
