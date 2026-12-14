@@ -196,4 +196,29 @@ describe("StreamConsumer", () => {
     expect(onDisconnect).toHaveBeenCalledTimes(1);
     expect(source.closed).toBe(true);
   });
+
+  it("resumes by polling when the stream drops and the run is still alive (mobile)", async () => {
+    vi.useFakeTimers();
+    const onEvent = vi.fn<(e: RunEvent) => void>();
+    const onDisconnect = vi.fn();
+    const resume = vi.fn(async (_after: number) => ({
+      state: "streaming",
+      events: [{ type: "progress", seq: 2, text: "more" }],
+    }));
+    consumeStream(
+      "run-9",
+      { onEvent, onDisconnect },
+      MockEventSource as unknown as new (url: string) => never,
+      resume,
+    );
+    const source = MockEventSource.instances[0];
+    source.emit({ type: "progress", seq: 1, text: "hi" });
+    source.onerror?.();
+    await vi.advanceTimersByTimeAsync(RECONNECT_SILENCE_MS);
+    expect(resume).toHaveBeenCalled();
+    expect(onEvent).toHaveBeenCalledTimes(2);
+    expect(onEvent.mock.calls[1][0]).toMatchObject({ seq: 2 });
+    expect(onDisconnect).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
 });

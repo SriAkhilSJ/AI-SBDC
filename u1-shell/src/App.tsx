@@ -87,10 +87,21 @@ export default function App(): React.ReactElement {
       if (cancelled) return;
       dispatch({ type: "ACCEPTED" });
 
-      const handle = consumeStream(runId, {
-        onEvent: (event: RunEvent) => dispatch({ type: "EVENT", event }),
-        onDisconnect: () => dispatch({ type: "ERROR", code: "interrupted" }),
-      });
+      const handle = consumeStream(
+        runId,
+        {
+          onEvent: (event: RunEvent) => dispatch({ type: "EVENT", event }),
+          onDisconnect: () => dispatch({ type: "ERROR", code: "interrupted" }),
+        },
+        undefined,
+        // Resume-by-poll: a dropped SSE (common on mobile) keeps the run alive
+        // by polling the event replay endpoint until it finishes.
+        async (afterSeq: number) => {
+          const res = await fetch(`/api/runs/${encodeURIComponent(runId)}/events?after=${afterSeq}`);
+          if (!res.ok) throw new Error("resume failed");
+          return (await res.json()) as { state: string; events: unknown[] };
+        },
+      );
       streamRef.current = handle;
     };
 

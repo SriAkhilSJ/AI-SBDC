@@ -12,7 +12,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { problemBody, ProblemError } from "@/lib/envelope";
-import { startRun, streamRun, pdfRun, reportPdf } from "@/http/handlers";
+import { startRun, streamRun, pdfRun, reportPdf, eventsRun } from "@/http/handlers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,6 +27,11 @@ export async function GET(
   const streamId = stream?.[1];
   if (streamId) {
     return streamRun(req, { params: Promise.resolve({ runId: decodeURIComponent(streamId) }) });
+  }
+  const events = pathname.match(/^\/api\/runs\/([^/]+)\/events\/?$/);
+  const eventsId = events?.[1];
+  if (eventsId) {
+    return eventsRun(req, { params: Promise.resolve({ runId: decodeURIComponent(eventsId) }) });
   }
   void context;
   return NextResponse.json(problemBody("validation"), { status: 404 });

@@ -175,6 +175,29 @@ export async function streamRun(
  * `depth` is its own (BR7.2). Unknown runId → Problem; renderer crash →
  * `retryable` Problem (never HTML).
  */
+/**
+ * Resume/replay endpoint for flaky connections: returns the run's events after
+ * `?after=<seq>` as plain JSON. A dropped SSE stream (mobile networks drop
+ * long-lived connections) recovers by polling here instead of failing. For an
+ * instance that never saw the run, this hydrates from the stateless id and, if
+ * the run has not started, kicks the pipeline (same as the stream path).
+ */
+export async function eventsRun(
+  req: NextRequest,
+  context: { params: Promise<{ runId: string }> },
+): Promise<Response> {
+  const { runId } = await context.params;
+  const after = Number(new URL(req.url).searchParams.get("after") ?? 0) || 0;
+  const record = hydrateRun(runId);
+  if (!record) {
+    const { body, status } = unknownRunProblem();
+    return NextResponse.json(body, { status });
+  }
+  if (record.state === "created") void runPipeline(record);
+  const events = record.events.filter((e) => (typeof e.seq === "number" ? e.seq : 0) > after);
+  return NextResponse.json({ state: record.state, events });
+}
+
 export async function pdfRun(
   req: NextRequest,
   context: { params: Promise<{ runId: string }> },
