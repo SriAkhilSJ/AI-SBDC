@@ -49,11 +49,67 @@ export const ChartSeriesSchema = z.object({
 
 export type ChartSeries = z.infer<typeof ChartSeriesSchema>;
 
+/** TAM/SAM/SOM band (professional SBDC upgrade). Curated benchmark ranges, never model-invented. */
+export const TamSamSomSchema = z.object({
+  tam: z.string().min(1).max(120),
+  sam: z.string().min(1).max(120),
+  som: z.string().min(1).max(120),
+  note: z.string().min(1).max(400),
+});
+
+export type TamSamSom = z.infer<typeof TamSamSomSchema>;
+
+/** Customer segment (professional SBDC upgrade). */
+export const CustomerSegmentSchema = z.object({
+  segment: z.string().min(1).max(80),
+  profile: z.string().min(1).max(200),
+  need: z.string().min(1).max(200),
+  channel: z.string().min(1).max(120),
+  wtp: z.string().min(1).max(80),
+});
+
+export type CustomerSegment = z.infer<typeof CustomerSegmentSchema>;
+
+/** SWOT quadrant (professional SBDC upgrade). */
+export const SwotSchema = z.object({
+  strengths: z.array(z.string().min(1).max(200)).min(1).max(6),
+  weaknesses: z.array(z.string().min(1).max(200)).min(1).max(6),
+  opportunities: z.array(z.string().min(1).max(200)).min(1).max(6),
+  threats: z.array(z.string().min(1).max(200)).min(1).max(6),
+});
+
+export type Swot = z.infer<typeof SwotSchema>;
+
+/** Yearly financial projection (professional SBDC upgrade). Curated benchmarks. */
+export const YearProjectionSchema = z.object({
+  year: z.string().min(1).max(12),
+  units: z.number().min(0),
+  revenue: z.number().min(0),
+  cogs: z.number().min(0),
+  grossProfit: z.number(),
+  expenses: z.number().min(0),
+  netProfit: z.number(),
+  netMargin: z.string().min(1).max(20),
+});
+
+export type YearProjection = z.infer<typeof YearProjectionSchema>;
+
+/** Roadmap item (professional SBDC upgrade). */
+export const RoadmapItemSchema = z.object({
+  weeks: z.string().min(1).max(20),
+  milestone: z.string().min(1).max(120),
+  deliverable: z.string().min(1).max(240),
+});
+
+export type RoadmapItem = z.infer<typeof RoadmapItemSchema>;
+
 /**
  * Report payload emitted on `complete` and persisted by the shell's
  * HistoryStore (entities.md `ReportPayload`). `savedAt` is client-assigned
  * on persist. Empty `contacts` renders the explicit no-contacts text (AC3.2.2).
  * `economics`/`regulation`/`charts` are required (re-baseline R2, FR6/FR7/FR4).
+ * Professional SBDC upgrade fields are optional so pre-upgrade stored reports
+ * still validate; the shell renders each card only when present.
  */
 export const ReportPayloadSchema = z.object({
   runId: z.string().min(1, "runId is required"),
@@ -72,6 +128,16 @@ export const ReportPayloadSchema = z.object({
    * validate; the shell renders the card only when present.
    */
   nextSteps: z.array(z.string().min(1).max(200)).max(6).optional(),
+  // --- Professional SBDC upgrade (optional, backward-compatible) ---
+  executiveSummary: z.string().min(1).max(2000).optional(),
+  industryAnalysis: z.string().min(1).max(4000).optional(),
+  customerSegments: z.array(CustomerSegmentSchema).max(6).optional(),
+  swot: SwotSchema.optional(),
+  businessModel: z.string().min(1).max(2000).optional(),
+  tamSamSom: TamSamSomSchema.optional(),
+  financialProjection: z.array(YearProjectionSchema).max(5).optional(),
+  roadmap: z.array(RoadmapItemSchema).max(10).optional(),
+  executiveSummaryNote: z.string().max(400).optional(),
 });
 
 export type ReportPayload = z.infer<typeof ReportPayloadSchema>;

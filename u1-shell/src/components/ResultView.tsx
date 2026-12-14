@@ -38,6 +38,64 @@ export function ResultView({
         <MarkdownSection content={report.problemStatement} />
       </article>
 
+      {report.executiveSummary && (
+        <section className="executive-summary" data-testid="exec-summary-block">
+          <h3>Executive summary</h3>
+          <p>{report.executiveSummary}</p>
+        </section>
+      )}
+
+      {report.industryAnalysis && (
+        <section className="industry-analysis" data-testid="industry-block">
+          <h3>Industry &amp; market analysis</h3>
+          <p>{report.industryAnalysis}</p>
+        </section>
+      )}
+
+      {report.tamSamSom && (
+        <section className="tam-sam-som" data-testid="tam-block" aria-label="TAM SAM SOM">
+          <h3>TAM / SAM / SOM</h3>
+          <ul>
+            <li><strong>TAM:</strong> {report.tamSamSom.tam}</li>
+            <li><strong>SAM:</strong> {report.tamSamSom.sam}</li>
+            <li><strong>SOM:</strong> {report.tamSamSom.som}</li>
+          </ul>
+          <p className="benchmark-note">{report.tamSamSom.note}</p>
+        </section>
+      )}
+
+      {(report.customerSegments?.length ?? 0) > 0 && (
+        <section className="customer-segments" data-testid="segments-block" aria-label="Customer segments">
+          <h3>Customer segmentation</h3>
+          <ul>
+            {report.customerSegments!.map((s, i) => (
+              <li key={`seg-${i}`}>
+                <strong>{s.segment}</strong> — {s.profile} · Need: {s.need} · Channel: {s.channel} · WTP: {s.wtp}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {report.swot && (
+        <section className="swot" data-testid="swot-block" aria-label="SWOT">
+          <h3>SWOT analysis</h3>
+          <ul>
+            <li><strong>Strengths:</strong> {report.swot.strengths.join("; ")}</li>
+            <li><strong>Weaknesses:</strong> {report.swot.weaknesses.join("; ")}</li>
+            <li><strong>Opportunities:</strong> {report.swot.opportunities.join("; ")}</li>
+            <li><strong>Threats:</strong> {report.swot.threats.join("; ")}</li>
+          </ul>
+        </section>
+      )}
+
+      {report.businessModel && (
+        <section className="business-model" data-testid="business-model-block">
+          <h3>Business model</h3>
+          <p>{report.businessModel}</p>
+        </section>
+      )}
+
       {(report.nextSteps?.length ?? 0) > 0 && (
         <section className="next-steps" data-testid="next-steps-block">
           <h3>Your next steps</h3>
@@ -49,6 +107,79 @@ export function ResultView({
         </section>
       )}
 
+      {(report.financialProjection?.length ?? 0) > 0 && (
+        <section className="financial-projection" data-testid="finance-block" aria-label="Financial projections">
+          <h3>Financial projections (3-year, INR lakh)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Line</th>
+                {report.financialProjection!.map((y) => (
+                  <th key={y.year}>{y.year}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Units</td>
+                {report.financialProjection!.map((y) => (
+                  <td key={`u-${y.year}`}>{y.units}</td>
+                ))}
+              </tr>
+              <tr>
+                <td>Revenue</td>
+                {report.financialProjection!.map((y) => (
+                  <td key={`r-${y.year}`}>{y.revenue.toFixed(1)}</td>
+                ))}
+              </tr>
+              <tr>
+                <td>COGS</td>
+                {report.financialProjection!.map((y) => (
+                  <td key={`c-${y.year}`}>{y.cogs.toFixed(1)}</td>
+                ))}
+              </tr>
+              <tr>
+                <td>Gross profit</td>
+                {report.financialProjection!.map((y) => (
+                  <td key={`g-${y.year}`}>{y.grossProfit.toFixed(1)}</td>
+                ))}
+              </tr>
+              <tr>
+                <td>Expenses</td>
+                {report.financialProjection!.map((y) => (
+                  <td key={`e-${y.year}`}>{y.expenses.toFixed(1)}</td>
+                ))}
+              </tr>
+              <tr>
+                <td>Net profit</td>
+                {report.financialProjection!.map((y) => (
+                  <td key={`n-${y.year}`}>{y.netProfit.toFixed(1)}</td>
+                ))}
+              </tr>
+              <tr>
+                <td>Net margin</td>
+                {report.financialProjection!.map((y) => (
+                  <td key={`m-${y.year}`}>{y.netMargin}</td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+          <p className="benchmark-note">Curated benchmark ranges (India MSME) — verify locally before planning.</p>
+        </section>
+      )}
+
+      {(report.roadmap?.length ?? 0) > 0 && (
+        <section className="roadmap" data-testid="roadmap-block" aria-label="Implementation roadmap">
+          <h3>Implementation roadmap (90-day)</h3>
+          <ul>
+            {report.roadmap!.map((r, i) => (
+              <li key={`rm-${i}`}>
+                <strong>Weeks {r.weeks}:</strong> {r.milestone} — {r.deliverable}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="charts" data-testid="charts-block" aria-label="Research charts">
         {report.charts.map((chart) => (
           <figure key={chart.id} data-testid={`chart-${chart.id}`}>

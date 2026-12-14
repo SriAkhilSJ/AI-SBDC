@@ -31,6 +31,7 @@ import {
   renderToBuffer,
 } from "@react-pdf/renderer";
 import type { ChartSeries, ReportPayload, Section } from "@/lib/schemas";
+import { BENCHMARK_NOTE } from "@/report/templates";
 import courier from "pdfkit/standard-fonts/Courier";
 import courierBold from "pdfkit/standard-fonts/CourierBold";
 import courierBoldOblique from "pdfkit/standard-fonts/CourierBoldOblique";
@@ -361,6 +362,145 @@ export function buildPdfDocument(payload: ReportPayload, sections: Section[], de
             h(Text, { key: `ref${n}`, style: styles.refItem }, pdfSafe(`[${n}] ${url}`)),
           )
         : [h(Text, { key: "ref0", style: styles.refItem }, "No source URLs were recorded for this run.")]),
+
+      // —— 9. Executive Summary (professional SBDC upgrade) ——
+      ...(payload.executiveSummary
+        ? [
+            h(Text, { style: styles.h1 }, "9. Executive Summary"),
+            h(Text, { style: styles.body }, pdfSafe(payload.executiveSummary)),
+          ]
+        : []),
+      // —— 10. Industry & Market Analysis ——
+      ...(payload.industryAnalysis
+        ? [
+            h(Text, { style: styles.h1 }, "10. Industry & Market Analysis"),
+            h(Text, { style: styles.body }, pdfSafe(payload.industryAnalysis)),
+          ]
+        : []),
+      // —— 11. TAM / SAM / SOM ——
+      ...(payload.tamSamSom
+        ? [
+            h(Text, { style: styles.h1 }, "11. TAM / SAM / SOM"),
+            twoColRow("TAM (total addressable market)", payload.tamSamSom.tam, true),
+            twoColRow("SAM (serviceable addressable market)", payload.tamSamSom.sam),
+            twoColRow("SOM (serviceable obtainable market)", payload.tamSamSom.som),
+            h(Text, { style: styles.warn }, pdfSafe(payload.tamSamSom.note)),
+          ]
+        : []),
+      // —— 12. Customer Segmentation ——
+      ...(payload.customerSegments && payload.customerSegments.length > 0
+        ? [
+            h(Text, { style: styles.h1 }, "12. Customer Segmentation"),
+            h(
+              View,
+              { style: styles.rowHead },
+              h(Text, { style: styles.cellA }, "Segment"),
+              h(Text, { style: styles.cellB }, "Profile / need / channel / WTP"),
+            ),
+            ...payload.customerSegments.map((seg: any, i: number) =>
+              h(
+                View,
+                { key: `seg${i}`, style: styles.row },
+                h(Text, { style: styles.cellA }, pdfSafe(seg.segment)),
+                h(Text, { style: styles.cellB }, pdfSafe(`${seg.profile} | Need: ${seg.need} | Channel: ${seg.channel} | WTP: ${seg.wtp}`)),
+              ),
+            ),
+          ]
+        : []),
+      // —— 13. SWOT Analysis ——
+      ...(payload.swot
+        ? [
+            h(Text, { style: styles.h1 }, "13. SWOT Analysis"),
+            twoColRow("Strengths", payload.swot.strengths.join("; "), true),
+            twoColRow("Weaknesses", payload.swot.weaknesses.join("; ")),
+            twoColRow("Opportunities", payload.swot.opportunities.join("; ")),
+            twoColRow("Threats", payload.swot.threats.join("; ")),
+          ]
+        : []),
+      // —— 14. Business Model ——
+      ...(payload.businessModel
+        ? [
+            h(Text, { style: styles.h1 }, "14. Business Model"),
+            h(Text, { style: styles.body }, pdfSafe(payload.businessModel)),
+          ]
+        : []),
+      // —— 15. Financial Projections (3-year) ——
+      ...(payload.financialProjection && payload.financialProjection.length > 0
+        ? [
+            h(Text, { style: styles.h1 }, "15. Financial Projections (3-year, INR lakh)"),
+            h(
+              View,
+              { style: styles.rowHead },
+              h(Text, { style: styles.cellA }, "Line item"),
+              ...payload.financialProjection.map((y: { year: string; units: number; revenue: number; cogs: number; grossProfit: number; expenses: number; netProfit: number; netMargin: string }, i: number) => h(Text, { key: `yh${i}`, style: { flex: 1, fontSize: 9, fontWeight: 700 } }, pdfSafe(y.year))),
+            ),
+            h(
+              View,
+              { style: styles.row },
+              h(Text, { style: styles.cellA }, "Units sold"),
+              ...payload.financialProjection.map((y: any, i: number) => h(Text, { key: `yu${i}`, style: { flex: 1, fontSize: 9 } }, String(y.units))),
+            ),
+            h(
+              View,
+              { style: styles.row },
+              h(Text, { style: styles.cellA }, "Revenue"),
+              ...payload.financialProjection.map((y: any, i: number) => h(Text, { key: `yr${i}`, style: { flex: 1, fontSize: 9 } }, y.revenue.toFixed(1))),
+            ),
+            h(
+              View,
+              { style: styles.row },
+              h(Text, { style: styles.cellA }, "COGS"),
+              ...payload.financialProjection.map((y: any, i: number) => h(Text, { key: `yc${i}`, style: { flex: 1, fontSize: 9 } }, y.cogs.toFixed(1))),
+            ),
+            h(
+              View,
+              { style: styles.row },
+              h(Text, { style: styles.cellA }, "Gross profit"),
+              ...payload.financialProjection.map((y: any, i: number) => h(Text, { key: `yg${i}`, style: { flex: 1, fontSize: 9 } }, y.grossProfit.toFixed(1))),
+            ),
+            h(
+              View,
+              { style: styles.row },
+              h(Text, { style: styles.cellA }, "Expenses"),
+              ...payload.financialProjection.map((y: any, i: number) => h(Text, { key: `ye${i}`, style: { flex: 1, fontSize: 9 } }, y.expenses.toFixed(1))),
+            ),
+            h(
+              View,
+              { style: styles.row },
+              h(Text, { style: styles.cellA }, "Net profit"),
+              ...payload.financialProjection.map((y: any, i: number) => h(Text, { key: `yn${i}`, style: { flex: 1, fontSize: 9 } }, y.netProfit.toFixed(1))),
+            ),
+            h(
+              View,
+              { style: styles.row },
+              h(Text, { style: styles.cellA }, "Net margin"),
+              ...payload.financialProjection.map((y: any, i: number) => h(Text, { key: `ym${i}`, style: { flex: 1, fontSize: 9 } }, pdfSafe(y.netMargin))),
+            ),
+            h(Text, { style: styles.warn }, pdfSafe(BENCHMARK_NOTE)),
+          ]
+        : []),
+      // —— 16. Implementation Roadmap ——
+      ...(payload.roadmap && payload.roadmap.length > 0
+        ? [
+            h(Text, { style: styles.h1 }, "16. Implementation Roadmap (90-day)"),
+            h(
+              View,
+              { style: styles.rowHead },
+              h(Text, { style: { width: 50, fontSize: 9, fontWeight: 700 } }, "Weeks"),
+              h(Text, { style: { flex: 2, fontSize: 9, fontWeight: 700 } }, "Milestone"),
+              h(Text, { style: { flex: 3, fontSize: 9, fontWeight: 700 } }, "Deliverable"),
+            ),
+            ...payload.roadmap.map((item: any, i: number) =>
+              h(
+                View,
+                { key: `rm${i}`, style: styles.row },
+                h(Text, { style: { width: 50, fontSize: 9 } }, pdfSafe(item.weeks)),
+                h(Text, { style: { flex: 2, fontSize: 9 } }, pdfSafe(item.milestone)),
+                h(Text, { style: { flex: 3, fontSize: 9 } }, pdfSafe(item.deliverable)),
+              ),
+            ),
+          ]
+        : []),
 
       // —— Footer ——
       h(Text, {
