@@ -88,4 +88,22 @@ describe("ModelGateway (sole key custody, BR5.1–5.4)", () => {
     await callModel({ messages: MESSAGES });
     expect(authHeader).toBe("Bearer sk-test-fake-key-for-unit-tests");
   });
+
+  it("falls back to the keyless open provider when the primary model fails", async () => {
+    vi.stubEnv("VITEST", ""); // enable the fallback provider for this test
+    const urls: string[] = [];
+    vi.stubEnv("MODEL_FALLBACK_URL", "https://fallback.example/openai");
+    const fetchSpy = vi.fn(async (url: string) => {
+      urls.push(String(url));
+      if (String(url).includes("fallback.example")) {
+        return sseResponse(['data: {"choices":[{"delta":{"content":"from-fallback"}}]}\n', "data: [DONE]\n", ""]);
+      }
+      return new Response("nope", { status: 400 });
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    const result = await callModel({ messages: MESSAGES });
+    expect(result.text).toBe("from-fallback");
+    expect(urls.some((u) => u.includes("fallback.example"))).toBe(true);
+    vi.stubEnv("VITEST", "true");
+  });
 });
