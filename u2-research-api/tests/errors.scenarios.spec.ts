@@ -43,40 +43,45 @@ afterEach(() => {
 });
 
 describe("Scenario: every failure surfaces a fixed envelope", () => {
-  it("key missing/exhausted → 503 unavailable before any provider call (BR5.3)", async () => {
-    // The gateway test proves the no-call behavior; here the run maps it to the envelope.
+  it("model unavailable → resilient template report completes (never a blank failure)", async () => {
     vi.mocked(callModel).mockRejectedValue(new ModelError("unavailable"));
     const run = record();
     await runPipeline(run);
-    const last = run.events.at(-1)! as { type: string; error: { code: string; message: string; retryable: boolean } };
-    expect(last.type).toBe("error");
-    expect(last.error).toMatchObject({ code: "unavailable", retryable: false });
-    expect(last.error.message).toBe("Research is temporarily unavailable.");
+    const last = run.events.at(-1)! as { type: string; report?: { sector?: string; place?: string } };
+    expect(last.type).toBe("complete");
+    expect(run.state).toBe("complete");
+    expect(last.report?.sector).toBeTruthy();
   });
 
-  it("provider retries exhausted → error retryable after ≤3 jittered attempts (BR5.4)", async () => {
+  it("provider retries exhausted → resilient template report (no dead end)", async () => {
     vi.mocked(callModel).mockRejectedValue(new ModelError("retryable"));
     const run = record();
     await runPipeline(run);
-    expect(run.state).toBe("failed");
-    expect((run.events.at(-1)! as { error: { code: string } }).error.code).toBe("retryable");
+    expect(run.state).toBe("complete");
+    expect(run.events.some((e) => e.type === "complete")).toBe(true);
   });
 
-  it("mid-run unexpected exceptions map to generic retryable — never internals (NFR4.2)", async () => {
+  it("unexpected exceptions never leak internals and still yield a report (NFR4.2)", async () => {
     vi.mocked(callModel).mockRejectedValue(new Error("stack frames at secretFn (/srv/key.ts)"));
     const run = record();
     await runPipeline(run);
-    const last = run.events.at(-1)! as { error: { code: string; message: string } };
-    expect(last.error.code).toBe("retryable");
-    expect(last.error.message).not.toContain("secretFn");
-    expect(last.error.message).not.toContain("stack");
+    const everything = JSON.stringify(run.events);
+    expect(everything).not.toContain("secretFn");
+    expect(everything).not.toContain("stack");
+    expect(run.events.some((e) => e.type === "complete")).toBe(true);
   });
 
-  it("the no-complete guarantee holds for every failure path (BR2.3)", async () => {
+  it("the resilient fallback always produces a valid complete (BR2.3)", async () => {
     vi.mocked(callModel).mockRejectedValue(new ModelError("unavailable"));
     const run = record();
     await runPipeline(run);
-    expect(run.events.some((e) => e.type === "complete")).toBe(false);
+    const complete = run.events.find((e) => e.type === "complete") as
+      | { report: { sector: string; place: string; economics: unknown; regulation: unknown[]; charts: unknown[] } }
+      | undefined;
+    expect(complete).toBeTruthy();
+    expect(complete!.report.place).toBe("Mysuru");
+    expect(complete!.report.regulation.length).toBeGreaterThanOrEqual(3);
+    expect(complete!.report.charts.length).toBeGreaterThanOrEqual(2);
   });
 
   it("no event or log line ever carries the key (US6.3/BR5.2 scrub)", async () => {

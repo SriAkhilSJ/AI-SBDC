@@ -18,8 +18,8 @@ const TABLE: Record<ProblemCode, BlockCopy> = {
   },
   retryable: {
     variant: "degradation",
-    title: "Taking longer than usual to wake up…",
-    body: "Free hosting cold starts happen. Retry in a moment and the run will pick up.",
+    title: "The live AI paused for a moment.",
+    body: "The research run couldn't finish with the live model this time. If a partial report appeared above, it's still yours; otherwise retry to try the live run again.",
     action: "Retry",
   },
   interrupted: {

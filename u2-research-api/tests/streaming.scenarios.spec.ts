@@ -189,7 +189,7 @@ describe("Scenario: streaming the research like an AI chat", () => {
     expect(texts.some((t) => t.startsWith("drafting section "))).toBe(true);
   });
 
-  it("emits no complete when the recommendation is unparseable (W3: server bug → retryable)", async () => {
+  it("falls back to a template report when the recommendation is unparseable (resilient)", async () => {
     vi.mocked(callModel).mockImplementation(async (call: { messages: Array<{ content: string }> }) => ({
       text: call.messages.some((m) => m.content.includes("JSON object")) ? "NOT JSON" : "section text",
       usage: { prompt_tokens: 1, completion_tokens: 1 },
@@ -197,11 +197,8 @@ describe("Scenario: streaming the research like an AI chat", () => {
     }));
     const run = record();
     await runPipeline(run);
-    expect(run.state).toBe("failed");
-    const last = run.events.at(-1)! as { type: string; error?: { code: string } };
-    expect(last.type).toBe("error");
-    expect(last.error?.code).toBe("retryable");
-    expect(run.events.some((e) => e.type === "complete")).toBe(false);
+    expect(run.state).toBe("complete");
+    expect(run.events.some((e) => e.type === "complete")).toBe(true);
   });
 
   it("frames candidate sectors around the user's idea (FR10) — never the fixed menu", async () => {

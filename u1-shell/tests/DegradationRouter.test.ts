@@ -24,7 +24,7 @@ describe("DegradationRouter (contract error table → fixed copy)", () => {
 
   it("copies match the confirmed product wording", () => {
     expect(routeProblem("unavailable").title).toBe("Research is temporarily unavailable.");
-    expect(routeProblem("retryable").title).toBe("Taking longer than usual to wake up…");
+    expect(routeProblem("retryable").title).toBe("The live AI paused for a moment.");
   });
 
   it("maps HTTP statuses to codes when no envelope exists", () => {

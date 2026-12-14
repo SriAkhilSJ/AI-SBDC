@@ -298,3 +298,51 @@ export function parseRecommendation(
 export function sectionTitle(spec: SectorSpec, place: string): string {
   return `${spec.sector} — ${localize("research for {place}", place)}`;
 }
+
+/**
+ * Deterministic report fallback: when the live model is unavailable this run,
+ * still emit a VALID ReportPayload from curated templates + collected sources,
+ * so the person always receives a complete, downloadable case file. Clearly
+ * labelled as a template report — never passed off as model synthesis.
+ */
+export function fallbackRecommendation(
+  runId: string,
+  place: string,
+  allowedSectors: string[],
+  outcomes: SectorFeedOutcome[],
+): ReportPayload {
+  const sector = allowedSectors[0] ?? "Local business opportunity";
+  const extras = buildReportExtras(sector, outcomes);
+  const signalLine = outcomes
+    .map((o) => `${o.sector}: ${o.results.filter((r) => r.ok).length} source(s)`)
+    .join("; ");
+  return ReportPayloadSchema.parse({
+    runId,
+    sector,
+    place,
+    trending: "Curated template report — the live AI model was unavailable for this run.",
+    problemStatement:
+      `Place-scoped research signals for ${place}: ${signalLine || "no live sources returned"}. ` +
+      `This case file uses curated India MSME benchmarks and the sector framings matched to the idea; ` +
+      `verify every figure locally before acting.`,
+    contacts: [],
+    savedAt: new Date().toISOString(),
+    nextSteps: advisorSteps(place),
+    ...extras,
+    executiveSummary:
+      `${sector} is the lead sector framing for this idea in ${place}. This run produced a template ` +
+      `case file because the live AI model was unavailable; the structure, benchmarks and next steps are ` +
+      `complete and ready to review, and the research can be re-run for model-written analysis.`,
+  });
+}
+
+/** Deterministic section text when a single sector's model call fails. */
+export function fallbackSectionText(spec: SectorSpec, place: string, sourceCount: number): string {
+  return (
+    `${spec.sector} — research for ${place}\n\n` +
+    `Live AI synthesis for this section was unavailable in this run. ` +
+    `${sourceCount > 0 ? `${sourceCount} source item(s) were collected for this sector.` : "No live sources were returned for this sector."} ` +
+    `Treat the demand, competition and margin questions for this sector as unverified until you run the ` +
+    `90-day validation (customer interviews + supplier quotes). Re-run this research for model-written analysis.`
+  );
+}

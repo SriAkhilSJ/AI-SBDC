@@ -105,13 +105,13 @@ describe("ResearchOrchestrator", () => {
     expect(record.draft?.place).toBe("Mysuru");
   });
 
-  it("maps a ModelError to a terminal error event and never a complete", async () => {
+  it("degrades a ModelError to a resilient template report (never a dead end)", async () => {
     vi.mocked(callModel).mockRejectedValue(new ModelError("unavailable"));
     const record = newRecord();
     await runPipeline(record);
-    expect(record.state).toBe("failed");
-    expect(record.events.at(-1)!.type).toBe("error");
-    expect(record.events.some((e) => e.type === "complete")).toBe(false);
+    expect(record.state).toBe("complete");
+    expect(record.events.some((e) => e.type === "complete")).toBe(true);
+    expect(record.draft?.runId).toBe("run-1");
   });
 
   it("emitError sets interrupted vs failed states correctly", () => {

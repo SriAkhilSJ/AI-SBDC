@@ -47,6 +47,45 @@ function providerConfig(): { baseUrl: string; model: string } {
   };
 }
 
+/**
+ * Resolved-model cache: once we discover a working model name for this
+ * provider (e.g. because MODEL_NAME went stale), reuse it for the whole
+ * process instead of re-probing on every call.
+ */
+let resolvedModel: string | null = null;
+let probedModels = false;
+
+const CHAT_MODEL_HINTS = ["glm", "gpt", "claude", "llama", "qwen", "deepseek", "mistral", "sonnet", "haiku", "flash"];
+
+/**
+ * Ask the provider for its model catalogue and pick a sensible chat model.
+ * Returns null when the catalogue is unavailable/unreadable — the caller then
+ * falls back to the configured name.
+ */
+async function pickAvailableModel(
+  baseUrl: string,
+  apiKey: string,
+  exclude: string,
+): Promise<string | null> {
+  try {
+    const res = await fetch(`${baseUrl}/models`, {
+      headers: { authorization: `Bearer ${apiKey}` },
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { data?: Array<{ id?: unknown }> };
+    const ids = (body.data ?? [])
+      .map((m) => m.id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0);
+    if (ids.length === 0) return null;
+    const preferred = ids.find(
+      (id) => id !== exclude && CHAT_MODEL_HINTS.some((h) => id.toLowerCase().includes(h)),
+    );
+    return preferred ?? ids.find((id) => id !== exclude) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -61,8 +100,11 @@ export async function callModel(call: ModelCall): Promise<ModelResult> {
   const apiKey = key();
   if (!apiKey) throw new ModelError("unavailable");
 
-  const { baseUrl, model } = providerConfig();
+  const config = providerConfig();
+  const baseUrl = config.baseUrl;
+  let model = resolvedModel ?? config.model;
   let retries = 0;
+  let triedFallback = false;
 
   for (let attempt = 0; ; attempt++) {
     const startedAt = Date.now();
@@ -81,6 +123,21 @@ export async function callModel(call: ModelCall): Promise<ModelResult> {
       });
 
       if (response.status === 401 || response.status === 403) throw new ModelError("unavailable");
+      // 400/404/422 usually means the configured model name is stale/unknown at
+      // this provider. Probe the catalogue once and retry with a valid model.
+      if (response.status === 400 || response.status === 404 || response.status === 422) {
+        if (!triedFallback && !probedModels) {
+          triedFallback = true;
+          probedModels = true;
+          const alt = await pickAvailableModel(baseUrl, apiKey, model);
+          if (alt && alt !== model) {
+            model = alt;
+            resolvedModel = alt;
+            continue;
+          }
+        }
+        throw new ModelError("retryable");
+      }
       if (response.status === 429 || response.status >= 500) {
         if (attempt < MAX_MODEL_RETRIES) {
           retries += 1;
@@ -90,6 +147,9 @@ export async function callModel(call: ModelCall): Promise<ModelResult> {
         throw new ModelError("retryable");
       }
       if (!response.ok || response.body === null) throw new ModelError("retryable");
+
+      // First success caches the model for the rest of the process.
+      resolvedModel = model;
 
       // Consume the SSE chunk stream per the external standard; accumulate content.
       const reader = response.body.getReader();

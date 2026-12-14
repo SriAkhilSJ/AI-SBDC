@@ -13,6 +13,8 @@ import { planSectors } from "@/pipeline/planner";
 import { callModel, ModelError, MAX_MODEL_RETRIES } from "@/model/gateway";
 import {
   chunkSection,
+  fallbackRecommendation,
+  fallbackSectionText,
   parseRecommendation,
   recommendationPrompt,
   ReportValidationError,
@@ -136,23 +138,31 @@ export async function runPipeline(record: RunRecord): Promise<void> {
       };
 
       const modelStart = Date.now();
-      const answer = await withKeepalive(
-        () => {
-          flushDelta();
-          emit({ type: "progress", text: progress("still generating — the model is taking a moment") });
-        },
-        () =>
-          callModel({
-            messages: sectionPrompt(spec, record.request.place, record.request.text, record.request.depth, snippets),
-            onDelta: (chunk) => {
-              deltaBuf += chunk;
-              if (Date.now() - deltaFlushed >= 150) flushDelta();
-            },
-          }),
-      );
+      let answer: { text: string; retries: number } | null = null;
+      try {
+        answer = await withKeepalive(
+          () => {
+            flushDelta();
+            emit({ type: "progress", text: progress("still generating — the model is taking a moment") });
+          },
+          () =>
+            callModel({
+              messages: sectionPrompt(spec, record.request.place, record.request.text, record.request.depth, snippets),
+              onDelta: (chunk) => {
+                deltaBuf += chunk;
+                if (Date.now() - deltaFlushed >= 150) flushDelta();
+              },
+            }),
+        );
+      } catch (error) {
+        // Model failure on ONE section must not kill the run: emit a
+        // deterministic, honestly-labelled section and carry on.
+        answer = null;
+        emit({ type: "progress", text: progress(`model slow for ${spec.sector} — continuing`) });
+      }
       flushDelta();
       modelMs += Date.now() - modelStart;
-      record.modelRetries += answer.retries;
+      if (answer) record.modelRetries += answer.retries;
 
       const partial = outcome.allFailed;
       // FR8: the source URLs actually used for this section.
@@ -166,10 +176,18 @@ export async function runPipeline(record: RunRecord): Promise<void> {
         emit({ type: "progress", text: progress("sources slow — continuing with what we have") });
       }
 
+      let sectionBody: string;
+      if (answer && answer.text.trim()) {
+        sectionBody = answer.text;
+      } else {
+        const sourceCount = outcome.results.filter((r) => r.ok).length;
+        sectionBody = fallbackSectionText(spec, record.request.place, sourceCount);
+      }
+
       const chunks = chunkSection(
         key,
         title,
-        answer.text || "The sources did not support a write-up for this sector.",
+        sectionBody,
         partial,
         citations,
       );
@@ -201,25 +219,41 @@ export async function runPipeline(record: RunRecord): Promise<void> {
         callModel({
           messages: recommendationPrompt(record.request.place, record.request.text, summaries, seeds),
         }),
-    );
-    record.modelRetries += recommendation.retries;
+    ).catch(() => null);
+    if (recommendation) record.modelRetries += recommendation.retries;
 
     let payload;
-    try {
-      payload = parseRecommendation(
-        recommendation.text,
+    if (recommendation && recommendation.text.trim()) {
+      try {
+        payload = parseRecommendation(
+          recommendation.text,
+          record.runId,
+          record.request.place,
+          record.shortlist.map((s) => s.sector),
+          outcomes,
+        );
+      } catch (error) {
+        if (error instanceof ReportValidationError) {
+          // Model answer was unparseable → fall back to the curated template
+          // report rather than failing the run (a report always arrives).
+          payload = fallbackRecommendation(
+            record.runId,
+            record.request.place,
+            record.shortlist.map((s) => s.sector),
+            outcomes,
+          );
+        } else {
+          throw error;
+        }
+      }
+    } else {
+      // Model unavailable for the recommendation → curated template report.
+      payload = fallbackRecommendation(
         record.runId,
         record.request.place,
         record.shortlist.map((s) => s.sector),
         outcomes,
       );
-    } catch (error) {
-      if (error instanceof ReportValidationError) {
-        // Server bug → generic retryable; never a malformed `complete` (W3).
-        emitError(record, "retryable");
-        return;
-      }
-      throw error;
     }
     assemblyMs = Date.now() - assemblyStart;
     record.draft = payload;
