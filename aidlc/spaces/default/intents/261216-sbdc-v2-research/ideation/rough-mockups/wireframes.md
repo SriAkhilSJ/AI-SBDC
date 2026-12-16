@@ -4,179 +4,221 @@ Grounded in the intent statement (`ideation/intent-capture/intent-statement.md`)
 
 Low-fidelity layout and interaction wireframes only. All source names, URLs, claims, and figures below are placeholders for illustration, not real evidence.
 
-## Visual and Interaction Direction
+## Visual and Interaction Direction — Chat-First
 
-The earlier "no UI redesign" instruction is clarified:
+AI-SBDC should visually feel like a **premium AI conversation platform**, not a traditional research dashboard:
 
-- **Preserve the existing product structure and familiar navigation**: left report-history sidebar, single chat-style research thread, bottom composer, streaming research response.
-- **Allow a substantial visual and interaction-quality upgrade inside that structure**: premium AI research workspace feel inspired by polished AI research/developer tools.
-- **Visual language**: refined dark theme by default with a light theme option; deep charcoal surfaces, restrained accent color, elegant typography, subtle borders, calm spacing, minimal visual clutter.
-- **Interaction quality**: smooth streaming text; expandable research activity; meaningful backend research events shown as live activity rather than fake animated progress; polished evidence cards with clickable sources; clear approval interactions.
-- **Accessibility**: keyboard-first accessibility, WCAG 2.1 AA contrast/focus/labels, responsive desktop/mobile, and `prefers-reduced-motion` support.
-- **Boundaries**: no new dashboard, no new backend features, no separate design system or UI framework.
+- **Chat-first:** one continuous conversation, not a dashboard card grid.
+- **New research hero:** “Let's build your next business.” — “Tell me your idea. I'll investigate the opportunity, gather evidence and challenge the assumptions.”
+- **Real streaming:** text appears progressively as the AI works; streaming must not imply completion.
+- **Inline research activity:** show what the Director/researchers/Auditor are doing naturally inside the conversation, backed by real backend events (not fake animated progress).
+- **Minimal sidebar:** only navigation and research history.
+- **Compact citations:** sources appear alongside relevant findings as small citation markers; source details show URL, retrieval date, and excerpt.
+- **Expandable details:** detailed logs, raw excerpts, technical metadata, and Auditor reasoning stay hidden until needed.
+- **Bottom composer:** always accessible; captures idea, objectives, constraints, and place when relevant.
+- **Visual style:** elegant dark theme with a refined light theme option, restrained accent, elegant typography, subtle borders, minimal clutter, responsive desktop/mobile, keyboard-first accessibility, reduced-motion support.
+- **Intelligence remains unchanged:** underneath, the workflow is still Director → Approval → Researchers → Auditor. Do not reopen approved scope or add a dashboard/design system.
 
-## 1. Research Desk — Desktop (idea submitted, plan awaiting approval)
+## 1. New Research / Empty State (Desktop)
 
 ```text
-+------------------------+------------------------------------------------------+
-| SBDC                   | Research thread - single continuous response         |
-| Research Desk          | Protein snacks - Whitefield   [Plan awaiting][Light] |
-| [+ New research]       |------------------------------------------------------|
-|                        | Context: Objectives: D2C + local retail             |
-| RESEARCH HISTORY       |          Constraints: budget-conscious launch        |
-| > Protein snacks India |          Place: Whitefield, Bengaluru                |
-|   In progress - Plan   |                                                      |
-|   EV charging business |                 +----------------------------------+ |
-|   Cloud kitchen        |                 | You                              | |
-|   Pet grooming         |                 | Protein-preserved healthy snacks | |
-|                        |                 | in Whitefield... Objectives...   | |
-|                        |                 +----------------------------------+ |
-|                        |                                                      |
-|                        | +--------------------------------------------------+ |
-|                        | | AI  Research Desk - one continuous response      | |
-|                        | |--------------------------------------------------| |
-|                        | | Dynamic research plan - awaiting your approval   | |
-|                        | | [Awaiting approval] Nothing researched yet.      | |
-|                        | |                                                   | |
-|                        | | Example tasks (Director dynamically selects):    | |
-|                        | | 1 Market demand - local demand signals & growth  | |
-|                        | | 2 Competitor landscape - products, pricing       | |
-|                        | | 3 Evidence gaps - material claims to verify      | |
-|                        | |                                                   | |
-|                        | | Note: tasks are generated for this idea; P0       | |
-|                        | | capabilities are Market & Competitor Intelligence | |
-|                        | | (+ evidence/Auditor). Optional P1 areas are not   | |
-|                        | | automatic tasks.                                  | |
-|                        | |                                                   | |
-|                        | | [ Approve plan ]  [ Reject plan / Revise idea ]   | |
-|                        | | Approval card shows exactly what will be studied. | |
-|                        | | Research cannot start without explicit approval.  | |
-|                        | +--------------------------------------------------+ |
-|                        |                                                      |
-|                        | +--------------------------------------------------+ |
-|                        | | Business idea (visible label)                    | |
-|                        | | [ Describe your idea...                       ]  | |
-|                        | | Objectives [ ]  Constraints [ ]  Place [ ]       | |
-|                        | |                                  [ Start research ]|
-|                        | +--------------------------------------------------+ |
-+------------------------+------------------------------------------------------+
++------------------------+-------------------------------------------------------+
+| AI-SBDC                |  Conversation                  [Switch to light theme]  |
+| Research Desk          |                                                       |
+| [+ New research]       |                                                       |
+|                        |                                                       |
+| HISTORY                |           Let's build your next business.             |
+| > Protein snacks India |      Tell me your idea. I'll investigate the          |
+|   EV charging Mysuru   |      opportunity, gather evidence and challenge       |
+|   Cloud kitchen        |      the assumptions.                                |
+|   Specialty coffee     |                                                       |
+|   Pet grooming         |                                                       |
+|                        |  +-------------------------------------------------+  |
+|                        |  | Idea, objectives, constraints, place (hint)     |  |
+|                        |  | [ Describe your idea...                       ]  |  |
+|                        |  |                                             [ ↑ ] |  |
+|                        |  +-------------------------------------------------+  |
++------------------------+-------------------------------------------------------+
 ```
 
-Layout constraints:
-- Left report-history sidebar remains visible on desktop; it becomes a horizontal strip/collapsible panel on mobile.
-- The idea header displays captured objectives, constraints, and place.
-- The composer clearly captures the business idea, objectives, constraints, and place.
-- The plan card shows a dynamic task list for this idea; example labels above are illustrative only. The task list must not read as a fixed five-task template, and P1 areas (customer research, regulatory research, financial calculator, extra connectors, UI extras) must not be mandatory tasks.
-- Approval is an explicit human action before research begins.
-- Header includes a keyboard-accessible theme toggle labelled "Switch to light theme" or "Switch to dark theme" with visible focus. Default theme is dark; the user's preference persists across sessions; when no saved preference exists, respect the system theme.
-- **Reject plan / Revise idea:** the original plan becomes Rejected, focus returns to the composer, and the user can revise the idea/constraints and submit a new research run. No research begins for the rejected plan, and no automatic same-run Director re-planning is promised.
+- Sidebar is minimal: brand, **New research**, research history only.
+- Hero appears for a new research; no blank screen and no hardcoded template sector.
+- Composer label/helper names all expected inputs: business idea, objectives, constraints, and place when relevant.
 
-## 2. Same chat response after approval — streaming research and evidence
+## 2. User Submits Idea — AI-SBDC Planning (Loading, Same Conversation)
 
 ```text
-+--------------------------------------------------------------+
-| AI  Research Desk - same continuous response                 |
-|--------------------------------------------------------------|
-| [Plan approved - ok]                                         |
-|                                                              |
-| Research activity                                            |
-| [Live]   Status events come from the backend                 |
-|  1 Research Director - understanding business idea  [Done]   |
-|  2 Market Intelligence - searching sources          [Done]   |
-|  3 Competitor Intelligence - comparing pricing   [In progress]|
-|  4 Evidence Auditor - validate claims              [Queued]   |
-|                                                              |
++---------------------------------------------------------------+
+| You                                                           |
+| I want to start a protein snacks business in India...         |
+|                                                           You |
+|                                                               |
+| AI-SBDC  [Researching]                                        |
+| Let's understand this opportunity first.                      |
+| I'm identifying the relevant research areas before creating   |
+| your research plan.                                           |
+|                                                               |
+|   (✓) Understanding your business idea                        |
+|       objectives, constraints and place captured              |
+|   (✓) Identifying relevant market research                    |
+|   (o) Preparing research plan ...                             |
+|                                                               |
+| The research plan will appear here for your approval before   |
+| execution.                                                    |
+|                                                               |
+| > Detailed planning log (collapsed by default)                |
+|                                                               |
+| [ composer pinned at bottom: Message AI-SBDC...        [ ↑ ] ]|
++---------------------------------------------------------------+
+```
+
+- Show this loading state between Send and the approval plan card.
+- Context (idea, objectives, constraints, place) is captured and displayed in the conversation/run header.
+- No research has started yet.
+
+## 3. Plan Awaiting Approval — Inline in the Same Conversation
+
+```text
++---------------------------------------------------------------+
+| AI-SBDC  [Plan awaiting approval]                             |
+|                                                               |
+| Here's the research plan I'd run for this idea.               |
+| Nothing has been researched yet. Your approval starts the     |
+| investigation.                                                |
+|                                                               |
+|  1  Market demand - demand signals and growth for protein-    |
+|     preserved healthy snacks in India                         |
+|  2  Competitor landscape - direct/indirect competitors,       |
+|     products, pricing and positioning                         |
+|  3  Evidence gaps - material claims needing traceable sources |
+|     and independent corroboration                             |
+|                                                               |
+| Tasks are generated for this idea - not a fixed template.     |
+| Optional P1 areas are not automatic tasks.                    |
+|                                                               |
+| [ Approve plan ]   [ Reject plan / Revise idea ]             |
+|                                                               |
+| Research cannot start until you approve this plan.            |
++---------------------------------------------------------------+
+```
+
+- Approval card/area clearly shows exactly what will be researched.
+- **Reject plan / Revise idea:** original plan becomes `Rejected`; focus returns to the composer; user revises idea/constraints and submits a new research run. No research begins for the rejected plan. No automatic same-run Director re-planning is promised.
+- Plan examples are P0 Market/Competitor/evidence tasks, not a fixed five-task template.
+
+## 4. After Approval — Same Conversation Streams Research and Evidence
+
+```text
++---------------------------------------------------------------+
+| AI-SBDC  [Researching]                                        |
+| Plan approved. I'll start with market demand and competitor   |
+| evidence, then have the Auditor challenge anything unsupported.|
+|                                                               |
+|   (✓) Market Intelligence - searching sources and extracting   |
+|       findings                                                |
+|   (o) Competitor Intelligence - comparing products, pricing   |
+|       and positioning ...                                     |
+|   ( ) Evidence Auditor - will validate claims and request     |
+|       bounded rework                                          |
+|                                                               |
+|   [skeleton                                  ]                |
+|   [skeleton                        ]                          |
 | Live status: Researching 2 of 3 areas. Report is not complete.|
-| [skeleton                                            ]       |
-| [skeleton                                       ]            |
-|                                                              |
-| Evidence discovered                                          |
-|   +------------------------------------------------------+   |
-|   | S1 - placeholder industry article    Retrieved 16 Dec|   |
-|   | source.example/placeholder-market-note               |   |
-|   | "Excerpt placeholder: short supporting quote."       |   |
-|   +------------------------------------------------------+   |
-|   | S2 - placeholder competitor listing  Retrieved 16 Dec|   |
-|   | source.example/placeholder-competitor-listing        |   |
-|   | "Excerpt placeholder: pricing and positioning."      |   |
-|   +------------------------------------------------------+   |
-+--------------------------------------------------------------+
+|                                                               |
+| Healthier snacking demand appears to be rising in metro India |
+| [1], while competitor pricing varies by pack size [2].        |
+|                                                               |
+| Evidence sources                                              |
+|  1  Placeholder industry article                              |
+|     source.example/placeholder-market-note                    |
+|     Retrieved 16 Dec 2026                                     |
+|     "Excerpt placeholder: short supporting quote."            |
+|     > Full raw excerpt and technical metadata (collapsed)     |
+|  2  Placeholder competitor listing                            |
+|     source.example/placeholder-competitor-listing             |
+|     Retrieved 16 Dec 2026                                     |
+|     "Excerpt placeholder: pricing and positioning details."   |
+|     > Full raw excerpt and technical metadata (collapsed)     |
+|                                                               |
+| > Detailed research logs (collapsed by default)               |
++---------------------------------------------------------------+
 ```
 
-Streaming rules:
-- Research streams into the same response and must never look finished while in progress.
-- Show actual backend research activity/status events, not fake animated progress.
-- Status changes use polite `aria-live` announcements, not every token.
-- Evidence cards show clickable source links and retrieval dates.
+- Inline research activity is part of the conversation; not a separate dashboard.
+- Compact citation markers `[1]`, `[2]` appear beside findings; clicking a citation reaches the source detail/evidence record.
+- Evidence records show URL, retrieval date, and excerpt preview; full raw excerpts/technical metadata collapse by default.
+- Streaming status is announced politely and never appears as a finished report.
 
-## 3. Auditor and bounded rework state
+## 5. Auditor and Bounded Rework State
 
 ```text
-+--------------------------------------------------------------+
-| AI  Research Desk - same continuous response                 |
-|--------------------------------------------------------------|
-| Evidence Auditor                              [Rework 1 of 2]|
-|                                                              |
-| Unsupported claim                            [Needs evidence] |
-| "Demand is growing 18% per year."                            |
-| No traceable source attached. (placeholder claim)           |
-|                                                              |
-| Weakly supported claim                    [Second source asked]|
-| "Premium snack buyers will pay Rs X per pack."               |
-| Only one weak listing found. (placeholder claim)            |
-|                                                              |
-| Status: Auditor requested bounded rework; returned to        |
-| research workers. Maximum two rework cycles.                 |
-+--------------------------------------------------------------+
++---------------------------------------------------------------+
+| AI-SBDC  [Evidence Auditor · Rework cycle 1 of 2]            |
+| I found two claims that need stronger evidence before they    |
+| can be reported as verified.                                  |
+|                                                               |
+|  "Demand is growing 18% per year." - No traceable source      |
+|  attached. [Needs stronger evidence]                          |
+|  "Premium snack buyers will pay Rs X per pack." - Only one    |
+|  weak listing found; independent source needed.               |
+|  [Second source requested]                                    |
+|                                                               |
+| I've sent this back for bounded rework. Maximum two rework    |
+| cycles; if still unsupported after two cycles, it becomes an  |
+| estimate, assumption, or unknown - or the run stops with      |
+| explicit limitations.                                         |
+|                                                               |
+| > Auditor reasoning details (summary visible; expandable)     |
++---------------------------------------------------------------+
 ```
 
-Auditor display rules:
-- Always show current rework cycle and maximum of two cycles.
-- Announce status changes and identify errors/cycle count clearly.
-- After two cycles with unresolved claims, the UI must show one of the two distinct outcomes below.
-
-### 3a. Completes with limitations (final report still generated)
+### 5a. Outcome — COMPLETED WITH LIMITATIONS (report generated)
 
 ```text
-+--------------------------------------------------------------+
-| Evidence Auditor - cycle 2 of 2 complete                     |
++---------------------------------------------------------------+
+| AI-SBDC  [Complete with limitations]                          |
 | Outcome: COMPLETED WITH LIMITATIONS                           |
-|--------------------------------------------------------------|
-| Unresolved claims remain and are clearly labelled:           |
-|  - "Demand grows 18% per year" -> Unknown / limitation       |
+| The report was produced with unresolved claims clearly        |
+| classified as estimates, assumptions, or unknowns.            |
+| Unresolved items:                                             |
+|  - "Demand grows 18% per year" -> Unknown / limitation        |
 |  - "Willingness to pay Rs X" -> Assumption                    |
-|                                                              |
-| Final report is generated with a prominent limitations       |
-| section; unsupported claims are never shown as verified.     |
+|                                                               |
+| Prominent limitations notice in the final report.             |
 | [ View final report ]   [ Export PDF ]                       |
-+--------------------------------------------------------------+
+| History status: Completed with limitations                    |
++---------------------------------------------------------------+
 ```
 
-### 3b. Stops explicitly with limitations (no completed report)
+### 5b. Outcome — STOPPED WITH LIMITATIONS (no completed report)
 
 ```text
-+--------------------------------------------------------------+
-| Evidence Auditor - cycle 2 of 2 complete                     |
-| Outcome: STOPPED WITH EXPLICIT LIMITATIONS                   |
-|--------------------------------------------------------------|
-| The research run stopped because material claims could not   |
-| be supported after two rework cycles.                        |
-| Unresolved items:                                            |
-|  - "Demand grows 18% per year" - no traceable source         |
-|  - "Willingness to pay Rs X" - conflicting sources           |
-|                                                              |
-| No final report or PDF export is produced.                   |
-| [ Start new research ]   [ Review collected evidence ]       |
-+--------------------------------------------------------------+
++---------------------------------------------------------------+
+| AI-SBDC  [Stopped with limitations]                           |
+| Outcome: STOPPED WITH LIMITATIONS                             |
+| The research run stopped because material claims could not be |
+| supported after two rework cycles.                            |
+| Unresolved items:                                             |
+|  - "Demand grows 18% per year" - no traceable source          |
+|  - "Willingness to pay Rs X" - conflicting sources            |
+|                                                               |
+| No final report or PDF export is produced.                    |
+| [ Review collected evidence ]   [ Start new research ]       |
+| History status: Stopped with limitations                      |
++---------------------------------------------------------------+
 ```
 
-Outcome difference and decision rule:
-- **Completes with limitations** when: both mandatory research capabilities have returned usable evidence; the evidence registry contains at least 10 distinct traceable sources across relevant research areas; and remaining unsupported claims can be classified as estimates, assumptions, or unknowns without compromising the report's integrity.
-  - Status: `COMPLETED WITH LIMITATIONS`
-  - Generate final report; show prominent limitations; allow PDF export; history status `Completed with limitations`.
-- **Stops explicitly with limitations** when: one or both mandatory research capabilities cannot produce usable evidence; the evidence is insufficient to produce a defensible report; or a critical research or evidence-integrity failure prevents responsible completion.
-  - Status: `STOPPED WITH LIMITATIONS`
-  - No completed report or PDF export; show the stopping reason and unresolved evidence gaps; allow `Review collected evidence` and `Start new research`; history status `Stopped with limitations`.
+Terminal outcome decision rule:
+- **Complete with limitations** when all of these hold:
+  1. Both mandatory research capabilities returned usable evidence.
+  2. The evidence registry contains at least 10 distinct traceable sources across relevant research areas.
+  3. Remaining unsupported claims can be classified as estimates, assumptions, or unknowns without compromising the report's integrity.
+  - Status `COMPLETED WITH LIMITATIONS`; final report generated; prominent limitations; PDF export allowed; history status `Completed with limitations`.
+- **Stop explicitly with limitations** when any of these hold:
+  1. One or both mandatory research capabilities cannot produce usable evidence.
+  2. The evidence is insufficient to produce a defensible report.
+  3. A critical research or evidence-integrity failure prevents responsible completion.
+  - Status `STOPPED WITH LIMITATIONS`; no completed report or PDF; show stopping reason and unresolved evidence gaps; actions `Review collected evidence` and `Start new research`; history status `Stopped with limitations`.
 
 Sidebar history status examples:
 
@@ -188,154 +230,162 @@ Sidebar history status examples:
 
 Never label a stopped run as Completed.
 
-## 4. Final report and PDF export
+## 6. Final Report Inline in Conversation and PDF Export
 
 ```text
-+--------------------------------------------------------------+
-| AI  Research Desk - same continuous response                 |
-|--------------------------------------------------------------|
-| Research report                                        [Done]|
-| Rework cycles used: 1 of 2 max                               |
-|                                                              |
-| +----------------------------+ +----------------------------+ |
-| | Verified findings          | | Estimates                  | |
-| | - Placeholder finding [S1] | | - Placeholder estimate     | |
-| | - Two sources [S1][S3]     | |   with stated basis        | |
-| +----------------------------+ +----------------------------+ |
-| | Assumptions                | | Unknowns & limitations    | |
-| | - Placeholder assumption   | | - Source unavailable;     | |
-| |                            | |   reported as limitation   | |
-| +----------------------------+ +----------------------------+ |
-|                                                              |
-| Evidence records                                             |
-| +----+--------------------------------+-----------+---------+ |
-| | ID | Source URL                     | Retrieved | Excerpt | |
-| +----+--------------------------------+-----------+---------+ |
-| | S1 | source.example/placeholder...  | 16 Dec 26 | ...     | |
-| | S2 | source.example/placeholder...  | 16 Dec 26 | ...     | |
-| | S3 | source.example/placeholder...  | 16 Dec 26 | ...     | |
-| +----+--------------------------------+-----------+---------+ |
-|                                                              |
-| [ Export PDF ]   [ Start another research ]                 |
-+--------------------------------------------------------------+
++---------------------------------------------------------------+
+| AI-SBDC  [Complete]                                           |
+| Here's the evidence-backed report. Verified findings,         |
+| estimates, assumptions, and unknowns are kept separate.       |
+|                                                               |
+| Verified findings                                             |
+|  - Placeholder verified finding tied to an evidence record [1]|
+|  - Placeholder finding supported by two independent sources  |
+|    [1][2]                                                     |
+|                                                               |
+| Estimates                                                     |
+|  - Placeholder estimate with stated basis and caveat          |
+|    [estimate]                                                 |
+|                                                               |
+| Assumptions                                                   |
+|  - Placeholder assumption pending validation [assumption]     |
+|                                                               |
+| Unknowns & limitations                                        |
+|  - Placeholder unknown; one source unavailable and reported   |
+|    as a limitation [1]                                        |
+|                                                               |
+| > Technical source metadata (collapsed by default)            |
+|                                                               |
+| [ Export PDF ]   [ Start another research ]                  |
++---------------------------------------------------------------+
 ```
 
-## 5. Mobile stacked layout
+- Report stays in the conversation; headings and prose, not a dashboard grid.
+- Citations are compact and tied to evidence details.
+- Export PDF uses the existing PDF renderer if feasible and is keyboard-operable.
+
+## 7. Mobile Layout (Chat-First)
 
 ```text
 +---------------------------+
-| SBDC Research Desk        |
-| [History]  [Switch light] |
+| AI-SBDC           [Menu]  |
+| [Switch light] [New]      |
 |---------------------------|
-| Protein snacks - Whitefield|
-| [Plan awaiting approval]  |
-| Context: Objectives /     |
-| Constraints / Place       |
-| [You bubble]              |
-| [Research plan card]      |
-|  - dynamic tasks...       |
-|  [Approve plan]           |
-|  [Reject plan / Revise]   |
+| History (collapsible)     |
+|---------------------------|
+| Let's build your next     |
+| business.                 |
+| Tell me your idea...      |
 |                           |
-| [Research activity]       |
-| [Evidence discovered]     |
-| [Auditor / rework]        |
-| [Final report]            |
-| [Export PDF]              |
+| You: I want to start...   |
+|                           |
+| AI-SBDC [Researching]     |
+| Let's understand this     |
+| opportunity first.        |
+|  (v) Understanding idea   |
+|  (v) Identifying market   |
+|  (o) Preparing plan ...   |
+|                           |
+| [Continue conversation]   |
 |                           |
 |---------------------------|
-| Business idea             |
-| [ textarea              ] |
-| Objectives / Constraints  |
-| Place                     |
-| [ Start research ]        |
+| Describe your idea...     |
+| [ composer              ] |
+| [ Send ]                  |
 +---------------------------+
 ```
 
 Mobile rules:
-- Single-column stacked layout.
-- History collapses to a horizontal strip or collapsible panel.
-- Composer remains easily accessible at the bottom.
-- 44px minimum touch targets; no horizontal overflow.
+- Single-column stacked conversation.
+- Minimal sidebar collapses to a top strip/menu.
+- Theme control and New research remain accessible.
+- Composer stays accessible at the bottom; 44px minimum touch targets; no horizontal overflow.
+- Same heading order and landmarks as desktop.
 
-## 6. Required empty, loading, error, partial, and reconnect states
+## 8. Required Empty, Loading, Error, Partial, and Reconnect States
 
 ```text
-Empty first use              Director planning (loading)    Plan generation failed
+Empty first use / hero       Director planning (loading)    Plan generation failed
 +------------------------+   +------------------------+    +------------------------+
-| Let's research your    |   | Director is reading    |    | Could not generate a   |
-| next business.         |   | the idea and drafting  |    | research plan -        |
-| [Describe idea...]     |   | a dynamic plan...      |    | provider unavailable.  |
-| Example chips          |   | [skeleton plan]        |    | [ Try again ]          |
-| [ Start research ]     |   | Nothing researched yet |    | Input preserved;       |
-+------------------------+   +------------------------+    | no approval card       |
-                                                          +------------------------+
+| Let's build your next  |   | AI-SBDC [Researching]  |    | Could not generate a   |
+| business.              |   | Let's understand this  |    | research plan -        |
+| [Describe idea...]     |   | opportunity first.     |    | provider unavailable.  |
+| [ Send ]               |   | (✓) Understanding idea |    | [ Try again ]          |
++------------------------+   | (o) Preparing plan ... |    | Input preserved;       |
+                             +------------------------+    | no approval card       |
+                                                           +------------------------+
 
 Validation error             Provider / network error     Blocked / partial evidence
 +------------------------+   +------------------------+    +------------------------+
 | Business idea required |   | Research paused -      |    | 2 sources unavailable  |
-| Keep typed content     |   | provider unavailable   |    | Results remain visible |
-| [ Send disabled/error] |   | [ Try again ]          |    | Gaps = limitation,     |
-+------------------------+   | No fabricated fallback |    | not invented evidence  |
-                             +------------------------+    +------------------------+
+| keep typed content     |   | provider unavailable   |    | Results remain visible |
+| [ invalid state ]      |   | [ Try again ]          |    | Gaps shown as          |
++------------------------+   | No fabricated fallback |    | limitations, never     |
+                             +------------------------+    | invented evidence      |
+                                                           +------------------------+
 
-Interrupted / reconnect      Approval pending
-+------------------------+   +------------------------+
-| Connection lost.       |   | Plan awaiting approval |
-| Reconnecting to run... |   | Research has not begun |
-| [Resume] no duplicate  |   | [Approve] [Reject]     |
-| run created            |   +------------------------+
-+------------------------+
+Interrupted / reconnect      Approval pending              Auditor outcomes
++------------------------+   +------------------------+    +------------------------+
+| Connection lost.       |   | Plan awaiting approval |    | Completed with         |
+| Reconnecting to run... |   | Research has not begun |    | limitations / or       |
+| No duplicate run       |   | [Approve] [Reject /    |    | Stopped with           |
+| [Resume]               |   |  Revise idea]          |    | limitations - distinct |
++------------------------+   +------------------------+    | rules in Section 5     |
+                                                           +------------------------+
 ```
 
 State rules:
-- **Director planning (loading):** appears immediately after Send and before the approval card; show progress/status text, skeletons, and clearly state that nothing has been researched yet.
-- **Plan generation failed:** native error/alert with plain explanation and Try again; preserve the user's idea/objectives/constraints/place; no approval card and no research.
-- **Blocked/unavailable sources:** partial results stay visible and gaps are reported as limitations, never invented evidence.
-- **Reconnect:** resumes the existing run; never creates a duplicate run.
+- **Director planning (loading):** between Send and approval card; progress text, inline steps, nothing researched yet.
+- **Plan generation failed:** alert with plain explanation and Try again; preserve idea/objectives/constraints/place; no approval card or research run.
+- **Validation error:** field-level message near composer; keep typed content; no run created.
+- **Provider/network error:** plain explanation and retry; no fabricated fallback/unapproved provider.
+- **Blocked/partial evidence:** partial results remain visible; gaps labelled limitations.
+- **Reconnect:** resumes existing run; never creates duplicate run.
+- **Auditor outcomes:** distinct statuses/actions/history entries per Section 5.
 
-## 7. Progressive Disclosure — Default Collapsed/Expanded States
+## 9. Progressive Disclosure — Default Collapsed/Expanded States
 
 | Content | Default |
 |---|---|
 | Research activity timeline | Summary visible; detailed logs collapsed |
-| Evidence cards | Source, date, and short excerpt preview visible |
+| Evidence cards / source previews | Source, retrieval date, and short excerpt preview visible |
 | Full raw excerpts | Collapsed |
 | Technical metadata | Collapsed |
 | Auditor reasoning/details | Summary visible; details expandable |
 
 Use native expandable controls (`<details>/<summary>` or buttons with `aria-expanded`), keyboard support (Enter/Space), and accessible labels. Expanded state must be reachable by keyboard and announced to assistive technology.
 
-## 8. Accessibility annotations per screen/state
+## 10. Accessibility Annotations per Screen/State
 
 | Screen / state | Heading levels | Named landmarks / regions | Keyboard entry point and focus order | Other annotations |
 |---|---|---|---|---|
-| Research Desk / composer | h1 page title "SBDC Research Desk"; h2 "Research history" in sidebar; h2 thread title / current idea in main | banner header; complementary `aria-label="Research history sidebar"`; main `aria-label="Research thread"`; form `aria-label="Business idea"` | Skip link to composer; Tab order: sidebar New research/History -> main thread -> approval buttons -> composer fields -> Start research; visible focus on every control | Visible labels on all inputs; no placeholder-only labels; Enter submits or activates per native control |
-| Theme control (desktop and mobile header) | No heading; a native button in header | Inside header/main-top region next to status | Reached by Tab in header before thread actions; Enter/Space toggles; visible focus | Label is "Switch to light theme" in dark mode or "Switch to dark theme" in light mode; default dark; persist user preference across sessions; respect system theme when no saved preference |
-| Plan and approval | h2 "Research plan — awaiting your approval" inside main; task list is an ordered list | region `aria-labelledby` pointing to plan heading | Approval buttons reached by Tab; Enter/Space activates; after approval focus stays/moves to plan status or next continuation heading | Status announced politely; buttons native `<button>`; clear status text "Awaiting approval" |
-| Streaming research / activity | h2 "Research activity"; h3 per worker/activity section | region `aria-labelledby="activity-title"`; live status region `role="status" aria-live="polite"` | Activity items are readable in DOM order; expandable activity controls use native buttons with `aria-expanded`, Enter/Space toggles | Announce status changes, not every streamed token; respect reduced motion |
-| Evidence cards | h3 per evidence item or section heading with list | region/list `aria-label="Evidence discovered"` | Tab to each source link; links use descriptive text; focus visible | Descriptive link text; retrieval date as text; text alternatives for charts/non-text info |
-| Auditor / rework | h2 "Evidence Auditor"; outcome h3 if shown | region `aria-labelledby` for Auditor; live status `aria-live="polite"` | Keyboard reaches any outcome actions (View final report / Start new research); focus visible | Announce cycle count and status changes; errors identified in text, not color only |
-| Final report | h2 "Research report"; h3 sections: Verified findings, Estimates, Assumptions, Unknowns & limitations | region `aria-labelledby="report-title"`; table with `<caption>` | Tab to Export PDF and Start another research; after completion move focus to report heading or announce completion | Heading hierarchy, readable contrast, accessible PDF action; table headers associated |
-| Empty / loading / error | h2 state heading ("Director is reading...", "Could not generate...", etc.) inside main | main region; loading status `role="status" aria-live="polite"`; error `role="alert"` | Retry/Try again button is the keyboard entry for error state; focus moves to error heading or alert on appearance | Clear recovery instructions; preserve user input on validation/plan-generation error |
-| Mobile layout | Same heading outline and landmark names as desktop | Same landmarks; history becomes collapsible native button with `aria-expanded` and `aria-controls` | History toggle reachable first; Tab order remains logical; 44px minimum touch targets | Responsive stacking, no horizontal overflow; reduced-motion respected |
+| New research / hero / composer | h1 hero "Let's build your next business."; h2 "Research history" in sidebar | banner header; complementary sidebar `aria-label="Research history sidebar"`; main `aria-label="AI-SBDC conversation"`; form `aria-label="Business idea, objectives, constraints, and place"` | Skip link to composer; Tab order: sidebar New research/History -> main conversation -> composer -> Send; visible focus | Visible labels/helper for idea/objectives/constraints/place; Enter submits via button |
+| Theme control (desktop and mobile header) | No heading; native button in header | Inside chat header region next to status | Reached by Tab in header; Enter/Space toggles; visible focus | Label "Switch to light theme" / "Switch to dark theme"; default dark; persist preference; respect system theme when no saved preference |
+| Conversation planning / loading | h2 "AI-SBDC" / conversation turn heading; h3 activity heading if present | main conversation region; live status `role="status" aria-live="polite"` | Activity items in DOM order; expandable planning log toggle via native control, Enter/Space | Announce meaningful status, not every token; respect reduced motion |
+| Plan and approval | h2 "Here's the research plan I'd run for this idea." | region `aria-labelledby`; status text "Plan awaiting approval" | Approve plan then Reject plan / Revise idea reachable by Tab; Enter/Space activates; on reject focus moves to composer | Native buttons; status announced; no research before approval |
+| Streaming research / activity | h2 AI-SBDC turn; h3 "Research activity" if structured | main conversation; live status `role="status" aria-live="polite"` | Expandable logs/details reachable by Tab with `aria-expanded`, Enter/Space | Announced politely, not every token; reduced motion stops cursor/shimmer |
+| Evidence / citations | h3 "Evidence sources" | region/list `aria-label="Evidence sources"` | Tab to each citation marker and source link; descriptive accessible names | Citation labels ("Source 1"); link text descriptive; retrieval date as text; full excerpts collapsed via native control |
+| Auditor / rework and outcomes | h2/h3 Auditor or outcome heading | region `aria-labelledby`; live status `aria-live="polite"` | Outcome actions (View final report / Export PDF / Review collected evidence / Start new research) reachable by Tab | Announce cycle count and status changes; errors in text not color alone |
+| Final report | h2 AI-SBDC turn; h3 "Verified findings", "Estimates", "Assumptions", "Unknowns & limitations" | region `aria-labelledby="report-heading"` | Tab to Export PDF and Start another research; after completion move focus to report heading or announce | Heading hierarchy, readable contrast, accessible PDF action; technical metadata collapsed |
+| Empty / loading / error | h2 state heading ("Director is reading...", "Could not generate...") inside main | main region; loading `role="status" aria-live="polite"`; error `role="alert"` | Retry/Try again is keyboard entry for error state; focus moves to error heading/alert | Clear recovery instructions; preserve user input on validation/plan-generation error |
+| Mobile layout | Same heading outline and landmarks as desktop | Same landmarks; history toggle native button with `aria-expanded`/`aria-controls` | History/menu toggle reachable first; logical Tab order; 44px minimum touch targets | Responsive stacking, no horizontal overflow; reduced-motion respected |
 
 Global requirements:
 - WCAG 2.1 AA: readable contrast, visible focus indicators, accessible names, valid semantic HTML, logical heading order.
-- Respect `prefers-reduced-motion`: disable shimmer animations and smooth scrolling for users who request it.
-- Streaming status must use polite announcements and must not announce every token.
+- Respect `prefers-reduced-motion`: disable shimmer/cursor/pulse animations and smooth scrolling for users who request it.
+- Streaming status uses polite announcements and must not announce every token.
 
-## 9. Interaction rules
+## 11. Interaction Rules
 
+- Chat-first: one continuous conversation, not a dashboard card grid; minimal sidebar only navigation and history.
 - Research cannot begin before explicit human approval of the Director's plan.
-- The approval card must clearly show what will be researched.
-- The plan card is dynamically generated for the idea and must not read as a fixed template; optional P1 areas are not automatic tasks.
-- Streaming research must not imply the report is complete; activity reflects actual backend events.
-- Evidence cards always show clickable source links and retrieval dates.
-- Auditor rework shows the current cycle and maximum two cycles.
-- The two post-cycle-2 outcomes are distinct: **Completes with limitations** (report available and exportable with prominent limitations) versus **Stops explicitly with limitations** (no completed report/PDF; stopping reason and unresolved claims shown). Follow the decision rule in Section 3 and never label a stopped run Completed.
-- Partial results remain visible when a source fails, with the gap reported as a limitation.
+- The approval block clearly shows what will be researched; plan tasks are Director-generated for the idea, not a fixed template; optional P1 areas are not automatic tasks.
+- Reject plan / Revise idea marks the plan Rejected, returns focus to the composer, and starts a new research run only when the user submits again; no automatic same-run Director re-planning is promised.
+- Streaming research shows real backend activity events and progressive text; it must not imply the report is complete.
+- Compact citations appear beside findings; evidence records always show source URL, retrieval date, and excerpt preview.
+- Auditor rework shows current cycle and maximum two cycles; terminal outcomes follow the Section 5 decision rule and history statuses. Never label a stopped run as Completed.
+- Partial results stay visible when a source fails; gaps are reported as limitations.
 - Reconnecting resumes the interrupted run without creating a duplicate run.
-- **Reject plan / Revise idea:** rejecting the plan marks it Rejected, returns focus to the composer, and lets the user revise the idea/constraints and submit a new research run. No research begins for the rejected plan and no automatic same-run Director re-planning is promised.
-- Advanced/technical details follow the progressive-disclosure defaults in Section 7, using native expandable controls with `aria-expanded`, keyboard support, and accessible labels.
-- The header theme control is present on desktop and mobile; default dark; switch labels are "Switch to light theme" / "Switch to dark theme"; user preference persists; system theme is respected when no saved preference exists.
+- Advanced/technical details follow Section 9 defaults using native expandable controls with `aria-expanded`, keyboard support, and accessible labels.
+- Header theme control is present on desktop and mobile, default dark, labels "Switch to light theme"/"Switch to dark theme", preference persisted, system theme respected when no saved preference exists.
+- Visually like a premium AI conversation platform; intelligence beneath remains Director → Approval → Researchers → Auditor. No new dashboard, no new backend features, no separate design system.

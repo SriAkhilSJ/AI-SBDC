@@ -3,645 +3,595 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SBDC Research Desk V2 — UI Blueprint</title>
+  <title>AI-SBDC — Research Desk UI Blueprint</title>
   <style>
     :root {
-      --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-      --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
-      --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
-      --radius-lg: 20px;
-      --radius-md: 14px;
+      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+      --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      --radius: 16px;
       --radius-sm: 10px;
     }
     :root[data-theme="dark"] {
-      --bg: #090c0e;
-      --bg-glow: rgba(201, 169, 110, .10);
-      --surface: #0f1417;
-      --surface-2: #141b1f;
-      --surface-3: #182126;
-      --border: #263238;
-      --border-soft: #1c262b;
-      --border-strong: #35444c;
-      --ink: #f1ede4;
-      --ink-soft: #c9c5bb;
-      --muted: #929c9c;
-      --faint: #6d7a7d;
-      --accent: #cfb07a;
-      --accent-ink: #1b1509;
-      --accent-soft: rgba(207, 176, 122, .12);
-      --ok: #8ec9a6;
-      --ok-soft: rgba(142, 201, 166, .12);
-      --warn: #d9b36e;
-      --warn-soft: rgba(217, 179, 110, .12);
-      --bad: #e59b8f;
-      --bad-soft: rgba(229, 155, 143, .12);
-      --bubble: #1b272c;
-      --shadow: 0 30px 80px rgba(0, 0, 0, .45);
-      --skeleton: #1d2a30;
+      --bg: #0b0d0f;
+      --bg-2: #101315;
+      --panel: #12171a;
+      --line: #242b2f;
+      --line-soft: #1b2226;
+      --line-strong: #384349;
+      --ink: #f0ece4;
+      --ink-soft: #c8c4bb;
+      --muted: #969b99;
+      --faint: #6e7575;
+      --accent: #ceac71;
+      --accent-ink: #1a1408;
+      --accent-soft: rgba(206, 172, 113, .13);
+      --ok: #86c6a4;
+      --ok-soft: rgba(134, 198, 164, .11);
+      --warn: #d7b16c;
+      --warn-soft: rgba(215, 177, 108, .11);
+      --bad: #e19a8f;
+      --bubble: #1a2226;
+      --glass: rgba(16, 20, 23, .86);
+      --shadow: 0 30px 90px rgba(0, 0, 0, .5);
+      --skeleton: #1c262b;
       --shimmer: rgba(255, 255, 255, .055);
     }
     :root[data-theme="light"] {
-      --bg: #f3efe7;
-      --bg-glow: rgba(176, 132, 64, .10);
-      --surface: #fbf8f2;
-      --surface-2: #f6f1e7;
-      --surface-3: #fffdf8;
-      --border: #d9d1c2;
-      --border-soft: #e7e0d3;
-      --border-strong: #bfb5a3;
-      --ink: #1e2424;
-      --ink-soft: #3b4545;
-      --muted: #667171;
-      --faint: #8a9392;
-      --accent: #8a6729;
-      --accent-ink: #fffaf0;
-      --accent-soft: rgba(138, 103, 41, .10);
-      --ok: #2f6b4c;
-      --ok-soft: rgba(47, 107, 76, .10);
-      --warn: #7b5a1d;
-      --warn-soft: rgba(123, 90, 29, .10);
-      --bad: #8c3b31;
-      --bad-soft: rgba(140, 59, 49, .10);
-      --bubble: #253033;
-      --shadow: 0 24px 60px rgba(59, 45, 25, .12);
-      --skeleton: #e6dfd2;
-      --shimmer: rgba(255, 255, 255, .55);
+      --bg: #f2eee6;
+      --bg-2: #f8f4ec;
+      --panel: #fffdf8;
+      --line: #ddd5c7;
+      --line-soft: #eae2d5;
+      --line-strong: #c4b9a6;
+      --ink: #1d2323;
+      --ink-soft: #374242;
+      --muted: #687270;
+      --faint: #8c9391;
+      --accent: #876428;
+      --accent-ink: #fffaf1;
+      --accent-soft: rgba(135, 100, 40, .10);
+      --ok: #2f6c4c;
+      --ok-soft: rgba(47, 108, 76, .10);
+      --warn: #78591d;
+      --warn-soft: rgba(120, 89, 29, .10);
+      --bad: #8f3c31;
+      --bubble: #ece6da;
+      --glass: rgba(255, 253, 248, .88);
+      --shadow: 0 24px 60px rgba(67, 51, 28, .14);
+      --skeleton: #e5ddd0;
+      --shimmer: rgba(255, 255, 255, .6);
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
     body {
       min-height: 100vh;
       background:
-        radial-gradient(900px 480px at 82% -10%, var(--bg-glow), transparent 60%),
-        radial-gradient(700px 380px at 5% 105%, var(--bg-glow), transparent 60%),
+        radial-gradient(1100px 520px at 78% -10%, var(--accent-soft), transparent 62%),
+        radial-gradient(800px 440px at 6% 108%, var(--accent-soft), transparent 60%),
         var(--bg);
       color: var(--ink);
-      font: 14px/1.5 var(--font-sans);
+      font: 14px/1.6 var(--sans);
       -webkit-font-smoothing: antialiased;
     }
     button, textarea { font: inherit; color: inherit; }
     button { cursor: pointer; }
-    button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    button:focus-visible, textarea:focus-visible, summary:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px;
+    }
     [hidden] { display: none !important; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
 
-    /* Page frame and header */
-    .page { max-width: 1280px; margin: 0 auto; padding: 22px 20px 48px; }
-    .blueprint-header { display: flex; gap: 18px; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px;
-      border: 1px solid var(--border); border-radius: 999px; padding: 4px 11px;
-      font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent);
-      background: var(--accent-soft);
-    }
-    .eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-    h1 {
-      margin: 10px 0 5px; font: 400 32px/1.15 var(--font-serif); letter-spacing: -.01em;
-    }
-    .subtitle { margin: 0; color: var(--muted); max-width: 840px; font-size: 13.5px; }
-    .disclaimer { margin: 8px 0 0; color: var(--faint); font-size: 11.5px; }
-    .theme-toggle {
-      flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink-soft);
-      border-radius: 999px; padding: 8px 13px; font-size: 12px; display: inline-flex; align-items: center; gap: 7px;
-    }
-    .theme-toggle:hover { border-color: var(--border-strong); color: var(--ink); }
-    .top-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-    .details { margin-top: 10px; border-top: 1px dashed var(--border-soft); padding-top: 9px; }
-    .details summary { cursor: pointer; color: var(--accent); font-size: 11.5px; font-weight: 600; list-style-position: inside; }
-    .details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
-    .details p { margin: 8px 0 0; }
-
-    /* App shell */
+    /* Page wrapper */
+    .page { max-width: 1440px; margin: 0 auto; padding: 16px 18px 42px; }
     .app-frame {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
-      box-shadow: var(--shadow); overflow: hidden; display: grid; grid-template-columns: 268px minmax(0, 1fr);
-      min-height: 760px;
+      height: calc(100vh - 32px);
+      min-height: 680px;
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
     }
 
-    /* Sidebar */
-    .sidebar { background: var(--surface-2); border-right: 1px solid var(--border-soft); display: flex; flex-direction: column; min-height: 0; }
-    .sidebar-head { padding: 18px 16px 14px; border-bottom: 1px solid var(--border-soft); }
-    .brand { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    /* Minimal sidebar */
+    .sidebar {
+      background: var(--bg-2);
+      border-right: 1px solid var(--line-soft);
+      display: flex; flex-direction: column; min-height: 0;
+      padding: 18px 12px 14px;
+    }
+    .side-top { padding: 0 4px 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 2px 2px 16px; }
     .brand-mark {
-      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-      background: linear-gradient(145deg, var(--accent), #8c6d37); color: var(--accent-ink);
-      font: 700 14px/1 var(--font-serif); letter-spacing: -.02em;
+      width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+      background: linear-gradient(145deg, var(--accent), #8b6a35); color: var(--accent-ink);
+      font: 700 11px/1 var(--sans); letter-spacing: .05em;
     }
-    .brand-name { font: 400 19px/1.1 var(--font-serif); letter-spacing: -.01em; }
-    .brand-name small { display: block; margin-top: 3px; font: 10px/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: .12em; color: var(--faint); }
-    .new-run {
-      width: 100%; border: 1px solid var(--border-strong); background: var(--surface-3); border-radius: var(--radius-sm);
-      padding: 9px 11px; text-align: left; font-size: 12.5px; color: var(--ink); display: flex; align-items: center; gap: 8px;
+    .brand-name { font-size: 14px; font-weight: 700; letter-spacing: .01em; }
+    .brand-name small { display: block; margin-top: 2px; color: var(--faint); font-size: 9.5px; text-transform: uppercase; letter-spacing: .14em; font-weight: 500; }
+    .new-btn {
+      width: 100%; border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink);
+      border-radius: 10px; padding: 9px 11px; text-align: left; font-size: 12px; display: flex; align-items: center; gap: 8px;
     }
-    .new-run:hover { border-color: var(--accent); color: var(--accent); }
-    .sidebar-body { padding: 14px 10px; overflow: auto; flex: 1; }
-    .sidebar-label { margin: 0 8px 8px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
-    .history { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+    .new-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .side-label { padding: 4px 6px 8px; font-size: 9.5px; text-transform: uppercase; letter-spacing: .15em; color: var(--faint); }
+    .history { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; overflow: auto; flex: 1; }
     .history button {
-      width: 100%; border: 1px solid transparent; background: transparent; border-radius: 10px;
-      padding: 10px 10px; text-align: left; display: grid; gap: 3px; color: var(--ink-soft);
+      width: 100%; border: 1px solid transparent; background: transparent; color: var(--ink-soft);
+      border-radius: 9px; padding: 8px 9px; text-align: left; display: grid; gap: 2px; font-size: 12px;
     }
-    .history button:hover { background: var(--surface-3); }
-    .history .active { background: var(--surface-3); border-color: var(--border); }
-    .history .title { font-size: 12.5px; font-weight: 600; color: var(--ink); }
-    .history .meta { font-size: 11px; color: var(--faint); display: flex; align-items: center; gap: 6px; }
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex: 0 0 6px; }
-    .dot.live { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .history button:hover { background: var(--panel); }
+    .history .active { background: var(--panel); border-color: var(--line); color: var(--ink); }
+    .history .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 550; }
+    .history .meta { font-size: 10.5px; color: var(--faint); display: flex; align-items: center; gap: 5px; }
+    .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--faint); flex: 0 0 5px; }
+    .dot.live { background: var(--accent); }
     .dot.ok { background: var(--ok); }
     .dot.warn { background: var(--warn); }
-    .sidebar-note { margin: 14px 8px 0; padding-top: 12px; border-top: 1px solid var(--border-soft); color: var(--faint); font-size: 10.5px; line-height: 1.45; }
+    .side-foot { padding: 10px 5px 0; border-top: 1px solid var(--line-soft); color: var(--faint); font-size: 10px; line-height: 1.5; }
 
-    /* Main */
-    .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
-    .main-top {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap;
-      padding: 14px 22px; border-bottom: 1px solid var(--border-soft); background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    /* Conversation area */
+    .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: transparent; }
+    .chat-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 24px; border-bottom: 1px solid var(--line-soft);
+      background: var(--glass); backdrop-filter: blur(12px);
     }
-    .thread-title { min-width: 0; }
-    .thread-title .kicker { display: block; margin-bottom: 2px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
-    .thread-title strong { display: block; font: 400 16px/1.25 var(--font-serif); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 600px; }
-    .status-pill {
-      border: 1px solid var(--border); background: var(--surface-3); color: var(--ink-soft);
-      border-radius: 999px; padding: 5px 11px; font-size: 11px; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px;
+    .chat-top .bowl { min-width: 0; }
+    .chat-top .kicker { display: block; font-size: 9.5px; text-transform: uppercase; letter-spacing: .15em; color: var(--faint); }
+    .chat-top strong { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 520px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .theme-btn {
+      border: 1px solid var(--line); background: var(--panel); color: var(--ink-soft);
+      border-radius: 999px; padding: 5px 10px; font-size: 11px;
     }
-    .status-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-    .thread { flex: 1; overflow: auto; padding: 24px 22px; background: radial-gradient(800px 300px at 50% 0%, var(--bg-glow), transparent 65%); }
-    .thread-inner { max-width: 860px; margin: 0 auto; }
+    .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .status-pill { border: 1px solid var(--line); border-radius: 999px; padding: 4px 9px; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+    .status-pill.live { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
 
-    /* Message bubbles and response */
+    .chat-scroll { flex: 1; overflow-y: auto; padding: 26px 24px 20px; }
+    .chat-col { max-width: 780px; margin: 0 auto; }
+
+    /* Hero */
+    .hero { padding: 8px 0 26px; text-align: center; }
+    .hero .hero-kicker { margin: 0 0 10px; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+    .hero h1 { margin: 0; font: 400 clamp(30px, 4.3vw, 42px)/1.15 var(--serif); letter-spacing: -.02em; color: var(--ink); }
+    .hero p { margin: 12px auto 0; max-width: 580px; color: var(--muted); font-size: 13.5px; }
+    .example-note { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; color: var(--faint); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+    .example-note::before, .example-note::after { content: ""; height: 1px; flex: 1; background: var(--line-soft); }
+
+    /* Chat messages */
+    .user-turn { display: flex; justify-content: flex-end; margin-bottom: 24px; }
     .user-bubble {
-      margin-left: auto; max-width: 74%; background: var(--bubble); color: var(--ink); border: 1px solid var(--border);
-      border-radius: 16px 16px 5px 16px; padding: 12px 15px; margin-bottom: 18px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.1);
+      max-width: 78%; background: var(--bubble); border: 1px solid var(--line); border-radius: 18px 18px 5px 18px;
+      padding: 11px 15px; font-size: 13px; color: var(--ink);
     }
-    .user-bubble small { display: block; margin-top: 6px; opacity: .62; font-size: 10.5px; letter-spacing: .02em; }
-    .assistant-response {
-      border: 1px solid var(--border); border-radius: var(--radius-lg); background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
-      padding: 16px 16px 2px; box-shadow: 0 18px 50px rgba(0,0,0,.14);
-    }
-    .response-head { display: flex; align-items: flex-start; gap: 11px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border-soft); }
-    .avatar {
-      width: 32px; height: 32px; border-radius: 9px; flex: 0 0 32px; display: grid; place-items: center;
-      background: var(--accent-soft); border: 1px solid var(--border-strong); color: var(--accent);
-      font: 700 11px/1 var(--font-sans); letter-spacing: .06em;
-    }
-    .response-head strong { display: block; font: 400 16px/1.2 var(--font-serif); }
-    .response-head span { display: block; margin-top: 3px; color: var(--muted); font-size: 11.5px; }
-
-    /* Cards */
-    .wire-card {
-      border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface);
-      padding: 16px; margin-bottom: 14px;
-    }
-    .wire-card.plan { border-color: var(--border-strong); background: linear-gradient(180deg, var(--surface-3), var(--surface)); }
-    .card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
-    .card-head h2, .card-head h3 { margin: 0; font: 400 19px/1.25 var(--font-serif); letter-spacing: -.01em; }
-    .card-head h3 { font-size: 16px; }
-    .card-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
-    .kicker { display: block; margin-bottom: 4px; font-size: 10px; letter-spacing: .13em; text-transform: uppercase; color: var(--faint); }
-    .tag {
-      display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: var(--surface-2);
-      border-radius: 999px; padding: 3px 9px; font-size: 10.5px; color: var(--ink-soft); white-space: nowrap;
-    }
-    .tag::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .8; }
-    .tag.warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
-    .tag.ok { color: var(--ok); background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
-    .tag.live { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
-    .tag.plain::before { display: none; }
+    .user-bubble small { display: block; margin-top: 5px; color: var(--faint); font-size: 10px; }
+    .ai-turn { margin-bottom: 26px; }
+    .ai-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 9px; font-size: 11.5px; color: var(--muted); }
+    .ai-mark { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--line-strong); font-size: 8.5px; font-weight: 700; letter-spacing: .05em; }
+    .ai-head strong { color: var(--ink); font-weight: 600; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; margin-left: 2px; }
+    .status-dot.pulse { animation: pulse 1.5s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+    .ai-text { margin: 0 0 10px; color: var(--ink-soft); font-size: 13.5px; }
+    .ai-text.lead { color: var(--ink); font-size: 14px; }
+    .cursor { display: inline-block; width: 6px; height: 14px; background: var(--accent); vertical-align: -2px; margin-left: 3px; animation: blink 1.1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
     .muted { color: var(--muted); }
     .small { font-size: 11.5px; }
-    .stack { display: grid; gap: 10px; }
 
-    /* Plan tasks */
-    .task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-    .task-list li {
-      display: flex; align-items: flex-start; gap: 11px; border: 1px solid var(--border-soft);
-      border-radius: var(--radius-sm); padding: 10px 11px; background: var(--surface-2); font-size: 12.5px; color: var(--ink-soft);
-    }
-    .task-list .mark {
-      width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; border: 1px solid var(--border-strong);
-      background: var(--surface-3); display: grid; place-items: center; font-size: 10.5px; color: var(--accent); margin-top: 1px;
-    }
-    .task-list strong { color: var(--ink); font-weight: 600; }
+    /* Inline activity */
+    .activity-steps { list-style: none; margin: 12px 0 8px; padding: 0; display: grid; gap: 0; max-width: 620px; }
+    .activity-steps li { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; color: var(--ink-soft); font-size: 12.5px; border-bottom: 1px solid var(--line-soft); }
+    .activity-steps li:last-child { border-bottom: 0; }
+    .activity-icon { width: 16px; height: 16px; flex: 0 0 16px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; font-size: 9px; color: var(--accent); margin-top: 3px; }
+    .activity-steps li.done .activity-icon { color: var(--ok); border-color: var(--ok); }
+    .activity-steps li.active .activity-icon { color: var(--accent); border-color: var(--accent); }
+    .activity-steps li.queued { color: var(--faint); }
+    .activity-steps .a-meta { color: var(--faint); font-size: 11px; margin-left: 4px; }
+    .dots::after { content: ""; animation: dots 1.5s steps(4, end) infinite; }
+    @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 
-    .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 14px; }
-    .btn {
-      border: 1px solid var(--border-strong); background: var(--surface-2); border-radius: var(--radius-sm);
-      padding: 9px 13px; font-size: 12px; color: var(--ink-soft); transition: border-color .15s, color .15s, background .15s;
-    }
+    /* Inline plan */
+    .plan-block { border-left: 2px solid var(--accent); padding: 2px 0 2px 16px; margin: 6px 0 4px; }
+    .plan-block h2 { margin: 0 0 4px; font: 400 18px/1.25 var(--serif); color: var(--ink); }
+    .plan-block p { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
+    .plan-list { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 0; }
+    .plan-list li { display: flex; gap: 11px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); color: var(--ink-soft); font-size: 12.5px; }
+    .plan-list li:last-child { border-bottom: 0; }
+    .plan-num { width: 20px; height: 20px; flex: 0 0 20px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; font-size: 10px; color: var(--accent); margin-top: 1px; }
+    .plan-list strong { color: var(--ink); font-weight: 600; }
+    .plan-note { color: var(--faint); font-size: 11px; margin: 0 0 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 12px; }
+    .btn { border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink-soft); border-radius: 9px; padding: 8px 13px; font-size: 12px; }
     .btn:hover { border-color: var(--accent); color: var(--accent); }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
-    .btn.primary:hover { filter: brightness(1.06); color: var(--accent-ink); }
-    .notice {
-      border-left: 2px solid var(--accent); padding: 9px 12px; background: var(--accent-soft);
-      border-radius: 0 8px 8px 0; font-size: 12px; color: var(--ink-soft); margin: 12px 0 0;
-    }
-    .continue-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0 16px; color: var(--faint); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
-    .continue-divider::before, .continue-divider::after { content: ""; height: 1px; flex: 1; background: var(--border-soft); }
+    .btn.ghost { background: transparent; }
+    .inline-note { margin: 11px 0 0; color: var(--muted); font-size: 11.5px; }
 
-    /* Streaming activity */
-    .activity-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
-    .activity-list li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); font-size: 12.5px; align-items: flex-start; }
-    .activity-list li:last-child { border-bottom: 0; }
-    .activity-num { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; border: 1px solid var(--border-strong); display: grid; place-items: center; font-size: 10.5px; color: var(--muted); }
-    .activity-main { flex: 1; min-width: 0; }
-    .activity-main strong { display: block; color: var(--ink); font-weight: 600; }
-    .activity-main span { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
-    .skeleton-row { display: grid; gap: 7px; margin: 12px 0 0; }
-    .skeleton { height: 9px; border-radius: 999px; background: linear-gradient(90deg, var(--skeleton), var(--shimmer), var(--skeleton)); background-size: 220% 100%; animation: shimmer 1.7s linear infinite; }
-    .skeleton.w80 { width: 80%; } .skeleton.w65 { width: 65%; } .skeleton.w90 { width: 90%; }
+    /* Streaming turn */
+    .divider { display: flex; align-items: center; gap: 12px; margin: 26px 0 20px; color: var(--faint); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; }
+    .divider::before, .divider::after { content: ""; height: 1px; flex: 1; background: var(--line-soft); }
+    .stream-lines { margin: 0 0 10px; display: grid; gap: 8px; }
+    .stream-lines p { margin: 0; }
+    .skeleton-row { display: grid; gap: 6px; margin: 10px 0 12px; max-width: 560px; }
+    .skeleton { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--skeleton), var(--shimmer), var(--skeleton)); background-size: 220% 100%; animation: shimmer 1.7s linear infinite; }
+    .skeleton.w85 { width: 85%; } .skeleton.w65 { width: 65%; } .skeleton.w75 { width: 75%; }
     @keyframes shimmer { to { background-position: -220% 0; } }
 
-    /* Evidence */
-    .evidence-list { display: grid; gap: 9px; }
-    .evidence-item { border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: 11px 12px; background: var(--surface-2); font-size: 12px; }
-    .evidence-item .ev-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; align-items: flex-start; }
-    .evidence-item strong { color: var(--ink); font-weight: 600; }
-    .evidence-item .url { display: inline-block; margin-top: 5px; color: var(--accent); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); font-size: 11.5px; }
-    .evidence-item .quote { margin: 7px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
-    .src { color: var(--faint); font-size: 10.5px; white-space: nowrap; }
-    .svc { font-family: var(--font-mono); font-size: 10px; color: var(--faint); }
+    /* Citations and sources */
+    .cite {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px;
+      padding: 0 4px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+      font-size: 9.5px; font-weight: 700; text-decoration: none; vertical-align: 1px; margin: 0 2px; border: 1px solid transparent;
+    }
+    .cite:hover { border-color: var(--accent); }
+    .source-list { display: grid; gap: 8px; margin: 12px 0 4px; }
+    .source-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 9px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); align-items: start; }
+    .source-row:last-child { border-bottom: 0; }
+    .source-num { width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 10px; font-weight: 700; margin-top: 1px; }
+    .source-title { color: var(--ink); font-size: 12px; }
+    .source-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); }
+    .source-meta { display: block; margin-top: 2px; color: var(--faint); font-size: 10.5px; }
+    .source-excerpt { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; }
+
+    /* Auditor */
+    .auditor { border-left: 2px solid var(--warn); padding-left: 14px; margin: 18px 0 4px; }
+    .auditor-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 5px; font-size: 12px; color: var(--warn); font-weight: 600; }
+    .auditor-claim { margin: 10px 0 0; padding: 8px 11px; background: var(--panel); border: 1px solid var(--line-soft); border-radius: 0 8px 8px 0; color: var(--ink-soft); font-size: 12px; }
+    .auditor-claim strong { color: var(--ink); }
+    .tag { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; font-size: 10px; color: var(--muted); background: var(--panel); white-space: nowrap; }
+    .tag.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+    .tag.ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
 
     /* Report */
-    .report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .report-section { border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: 12px; background: var(--surface-2); }
-    .report-section h4 { margin: 0 0 8px; font-size: 10.5px; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
-    .report-section ul { margin: 0; padding-left: 17px; font-size: 12px; display: grid; gap: 6px; color: var(--ink-soft); }
-    table.mini { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 10px; border: 1px solid var(--border-soft); border-radius: 10px; overflow: hidden; }
-    table.mini th, table.mini td { border-bottom: 1px solid var(--border-soft); text-align: left; padding: 8px 9px; vertical-align: top; }
-    table.mini th { background: var(--surface-2); color: var(--muted); font-weight: 600; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
-    table.mini tr:last-child td { border-bottom: 0; }
-    .export-status { margin-top: 9px; min-height: 18px; font-size: 11.5px; color: var(--muted); }
+    .report h3 { margin: 18px 0 7px; font: 400 17px/1.25 var(--serif); color: var(--ink); }
+    .report h3:first-child { margin-top: 2px; }
+    .report ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-soft); font-size: 12.8px; }
+    .report li { margin: 0; }
+    .report .limitation { color: var(--muted); }
+    .report-actions { margin-top: 18px; }
+
+    /* Details */
+    details.details { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+    details.details summary { cursor: pointer; color: var(--accent); font-size: 11.5px; font-weight: 600; list-style-position: inside; }
+    details.details p { margin: 7px 0 0; color: var(--muted); font-size: 11.5px; }
+    .svc { font-family: var(--mono); font-size: 10px; color: var(--faint); }
 
     /* Composer */
-    .composer { border-top: 1px solid var(--border-soft); background: linear-gradient(180deg, var(--surface-2), var(--surface)); padding: 14px 22px 18px; }
-    .composer-inner { max-width: 860px; margin: 0 auto; }
-    .composer-label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-    .composer label.field-label { font-size: 11px; font-weight: 600; color: var(--ink-soft); letter-spacing: .02em; }
-    .composer-hint { font-size: 10.5px; color: var(--faint); }
-    .composer-box { display: flex; align-items: flex-end; gap: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-3); padding: 9px 9px 9px 13px; }
+    .composer { padding: 12px 24px 18px; border-top: 1px solid var(--line-soft); background: var(--glass); backdrop-filter: blur(12px); }
+    .composer-inner { max-width: 780px; margin: 0 auto; }
+    .composer-hint { margin: 0 0 6px 2px; color: var(--faint); font-size: 10.5px; }
+    .composer-box { display: flex; align-items: flex-end; gap: 10px; border: 1px solid var(--line-strong); background: var(--panel); border-radius: 18px; padding: 9px 9px 9px 15px; }
     .composer-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-    .composer textarea { flex: 1; min-height: 48px; max-height: 150px; resize: vertical; border: 0; outline: 0; background: transparent; padding: 4px 0; font-size: 13px; color: var(--ink); }
+    .composer textarea { flex: 1; min-height: 46px; max-height: 150px; resize: vertical; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; padding: 5px 0; }
     .composer textarea::placeholder { color: var(--faint); }
-    .send-btn { flex: 0 0 auto; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); padding: 9px 14px; font-weight: 650; font-size: 12px; }
+    .send-btn { flex: 0 0 auto; width: 36px; height: 36px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 18px; line-height: 1; font-weight: 700; }
+    .send-btn:hover { filter: brightness(1.06); }
+    .export-status { margin-top: 6px; min-height: 17px; color: var(--muted); font-size: 11.5px; }
 
-    /* Sections below app */
-    .below { margin-top: 28px; }
-    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .below h2 { margin: 0; font: 400 22px/1.2 var(--font-serif); }
-    .below .section-note { color: var(--muted); font-size: 12px; max-width: 760px; }
-    .notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .note-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px 18px; }
-    .note-box h3 { margin: 0 0 10px; font: 400 16px/1.2 var(--font-serif); }
-    .note-box ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; font-size: 12px; color: var(--ink-soft); }
-    .note-box code { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 4px; padding: 1px 4px; font-size: 11px; }
-    .state-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-    .state-card { border: 1px dashed var(--border-strong); border-radius: var(--radius-md); padding: 13px; background: var(--surface); }
-    .state-card h4 { margin: 0 0 6px; font-size: 12.5px; color: var(--ink); }
-    .state-card p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
-    .state-card .fake-input { border: 1px solid var(--border-strong); background: var(--surface-2); border-radius: 8px; padding: 7px 9px; color: var(--faint); font-size: 11.5px; margin: 7px 0; }
-    .mini-phone { width: 154px; border: 1.5px solid var(--border-strong); border-radius: 16px; padding: 9px; margin: 0 auto; background: var(--surface-2); }
-    .mini-phone .bar { height: 7px; background: var(--border); border-radius: 999px; margin: 5px 0; }
-    .mini-phone .bar.short { width: 58%; }
-    .mini-phone .block { border: 1px dashed var(--border-strong); border-radius: 6px; padding: 8px; margin: 5px 0; font-size: 9px; text-align: center; color: var(--muted); }
-    .footer-note { margin: 22px 0 0; color: var(--faint); font-size: 11px; }
+    /* Below-app explanatory sections */
+    .below { max-width: 1240px; margin: 26px auto 0; }
+    .below h2 { margin: 0 0 12px; font: 400 20px/1.2 var(--serif); }
+    .state-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .state-card { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 13px; background: var(--panel); }
+    .state-card h4 { margin: 0 0 5px; font-size: 12px; color: var(--ink); }
+    .state-card p { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+    .notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+    .note-box { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--panel); }
+    .note-box h3 { margin: 0 0 8px; font: 400 15px/1.2 var(--serif); }
+    .note-box ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; color: var(--ink-soft); font-size: 11.5px; }
+    .note-box code { background: var(--bg-2); border: 1px solid var(--line-soft); border-radius: 4px; padding: 1px 4px; font-size: 10.5px; }
+    .footer-note { max-width: 1240px; margin: 18px auto 0; color: var(--faint); font-size: 10.5px; }
 
-    @media (max-width: 920px) {
-      .page { padding: 16px 12px 34px; }
-      .blueprint-header { flex-wrap: wrap; }
-      .app-frame { grid-template-columns: 1fr; min-height: auto; border-radius: 16px; }
-      .sidebar { border-right: 0; border-bottom: 1px solid var(--border-soft); }
-      .sidebar-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; padding: 14px; }
-      .brand { margin: 0; }
-      .new-run { width: auto; }
-      .sidebar-body { padding: 10px 12px; }
-      .sidebar-label { display: none; }
+    @media (max-width: 900px) {
+      .page { padding: 0 0 28px; }
+      .app-frame { height: auto; min-height: calc(100vh - 0px); border-radius: 0; border-left: 0; border-right: 0; grid-template-columns: 1fr; }
+      .sidebar { border-right: 0; border-bottom: 1px solid var(--line-soft); padding: 11px 12px 10px; }
+      .side-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 0 9px; }
+      .brand { padding: 0; }
+      .new-btn { width: auto; margin-left: auto; padding: 7px 10px; }
+      .side-label { display: none; }
       .history { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 2px; }
-      .history button { min-width: 195px; border: 1px solid var(--border-soft); background: var(--surface-3); }
-      .sidebar-note { display: none; }
-      .thread { padding: 16px 14px; }
-      .report-grid, .state-grid, .notes-grid { grid-template-columns: 1fr; }
-      .thread-title strong { max-width: 76vw; }
-      .composer { padding: 12px 14px 16px; }
+      .history button { min-width: 180px; border: 1px solid var(--line-soft); background: var(--panel); }
+      .side-foot { display: none; }
+      .chat-top { padding: 10px 14px; }
+      .chat-scroll { padding: 18px 14px 16px; overflow: visible; }
+      .hero { padding-top: 4px; }
+      .composer { padding: 10px 14px 14px; position: sticky; bottom: 0; }
+      .state-grid, .notes-grid { grid-template-columns: 1fr; }
+      .below { padding: 0 14px; }
     }
     @media (max-width: 560px) {
-      h1 { font-size: 26px; }
-      .subtitle { font-size: 12.5px; }
-      .main-top { padding: 12px 14px; }
+      .top-actions { gap: 5px; }
+      .theme-btn { font-size: 10px; padding: 4px 8px; }
+      .status-pill { font-size: 9.5px; padding: 3px 7px; }
+      .chat-top strong { max-width: 52vw; }
       .user-bubble { max-width: 92%; }
-      .assistant-response { padding: 13px 11px 2px; border-radius: 15px; }
       .composer-hint { display: none; }
-      .composer-box { flex-wrap: wrap; }
-      .send-btn { width: 100%; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+      .cursor { display: none; }
     }
   </style>
 </head>
 <body>
   <div class="page">
-    <header class="blueprint-header">
-      <div>
-        <span class="eyebrow">Low-fidelity blueprint · dark / light preview</span>
-        <h1>SBDC Research Desk</h1>
-        <p class="subtitle">A premium AI research workspace: one continuous chat response that pauses for plan approval, streams real research activity, exposes evidence cards, runs the Auditor, and ends with an evidence-backed report.</p>
-        <p class="disclaimer"><strong>Blueprint only:</strong> all source names, URLs, claims, and figures are placeholders for illustration, not real evidence. Status events in the real product come from the backend — not fake animated progress.</p>
-      </div>
-    </header>
-
-    <main class="app-frame" aria-label="Research Desk wireframe">
-      <aside class="sidebar" aria-label="Report history sidebar">
-        <div class="sidebar-head">
-          <p class="brand">
-            <span class="brand-mark" aria-hidden="true">S</span>
-            <span class="brand-name">SBDC<small>Research Desk</small></span>
-          </p>
-          <button class="new-run" type="button" id="new-run-btn">＋ New research</button>
+    <main class="app-frame" aria-label="AI-SBDC Research Desk chat-first blueprint">
+      <!-- Minimal sidebar: navigation and research history only -->
+      <aside class="sidebar" aria-label="Research history sidebar">
+        <div class="side-top">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">AI</span>
+            <span class="brand-name">AI-SBDC<small>Research Desk</small></span>
+          </div>
+          <button class="new-btn" type="button" id="new-btn"><span aria-hidden="true">＋</span> New research</button>
         </div>
-        <div class="sidebar-body">
-          <h2 class="sidebar-label">Research history</h2>
-          <ul class="history" aria-label="Previous research runs">
-            <li>
-              <button type="button" class="active" aria-current="true">
-                <span class="title">Protein snacks · India</span>
-                <span class="meta"><span class="dot live"></span>In progress · Plan ready</span>
-              </button>
-            </li>
-            <li>
-              <button type="button">
-                <span class="title">EV charging business</span>
-                <span class="meta"><span class="dot ok"></span>Completed · 12 sources</span>
-              </button>
-            </li>
-            <li>
-              <button type="button">
-                <span class="title">Cloud kitchen analysis</span>
-                <span class="meta"><span class="dot ok"></span>Completed · 10 sources</span>
-              </button>
-            </li>
-            <li>
-              <button type="button">
-                <span class="title">Specialty coffee · Kochi</span>
-                <span class="meta"><span class="dot warn"></span>Completed with limitations</span>
-              </button>
-            </li>
-            <li>
-              <button type="button">
-                <span class="title">Pet grooming · Mangaluru</span>
-                <span class="meta"><span class="dot warn"></span>Stopped with limitations</span>
-              </button>
-            </li>
-          </ul>
-          <p class="sidebar-note">Existing product structure preserved: report history stays in the left sidebar on desktop and becomes a horizontal strip on mobile.</p>
-        </div>
+        <h2 class="side-label">History</h2>
+        <ul class="history" aria-label="Research history">
+          <li>
+            <button type="button" class="active" aria-current="true">
+              <span class="title">Protein snacks · India</span>
+              <span class="meta"><span class="dot live"></span>In progress · Plan ready</span>
+            </button>
+          </li>
+          <li>
+            <button type="button">
+              <span class="title">EV charging · Mysuru</span>
+              <span class="meta"><span class="dot ok"></span>Completed · 12 sources</span>
+            </button>
+          </li>
+          <li>
+            <button type="button">
+              <span class="title">Cloud kitchen analysis</span>
+              <span class="meta"><span class="dot ok"></span>Completed · 10 sources</span>
+            </button>
+          </li>
+          <li>
+            <button type="button">
+              <span class="title">Specialty coffee · Kochi</span>
+              <span class="meta"><span class="dot warn"></span>Completed with limitations</span>
+            </button>
+          </li>
+          <li>
+            <button type="button">
+              <span class="title">Pet grooming · Mangaluru</span>
+              <span class="meta"><span class="dot warn"></span>Stopped with limitations</span>
+            </button>
+          </li>
+        </ul>
+        <p class="side-foot">Blueprint preview · single continuous conversation</p>
       </aside>
 
-      <section class="main" aria-label="Research thread">
-        <div class="main-top">
-          <div class="thread-title">
-            <span class="kicker">Research thread · single continuous response</span>
-            <strong>Protein-preserved healthy snacks in Whitefield, Bengaluru</strong>
+      <section class="chat" aria-label="AI-SBDC conversation">
+        <header class="chat-top">
+          <div class="bowl">
+            <span class="kicker">Conversation · chat-first design</span>
+            <strong>Protein snacks business · India</strong>
           </div>
           <div class="top-actions">
-            <button class="theme-toggle" type="button" id="theme-toggle">Switch to light theme</button>
-            <span class="status-pill" id="run-status">Plan awaiting approval</span>
+            <button class="theme-btn" type="button" id="theme-btn">Switch to light theme</button>
+            <span class="status-pill" id="run-status">Researching</span>
           </div>
-        </div>
+        </header>
 
-        <div class="thread" id="thread" tabindex="-1">
-          <div class="thread-inner">
-            <div class="user-bubble">
-              Protein-preserved healthy snacks in Whitefield, Bengaluru. Focus on direct-to-consumer subscription and local retail. Budget-conscious launch.
-              <small>You · just now</small>
+        <div class="chat-scroll" id="chat-scroll" tabindex="-1">
+          <div class="chat-col">
+            <section class="hero" aria-labelledby="hero-title">
+              <p class="hero-kicker">AI-SBDC · New research</p>
+              <h1 id="hero-title">Let's build your next business.</h1>
+              <p>Tell me your idea. I'll investigate the opportunity, gather evidence and challenge the assumptions.</p>
+            </section>
+
+            <div class="example-note" aria-hidden="true">Example conversation · placeholder content</div>
+
+            <!-- User message -->
+            <div class="user-turn">
+              <div class="user-bubble">
+                I want to start a protein snacks business in India...
+                <small>You · just now</small>
+              </div>
             </div>
 
-            <article class="assistant-response" aria-label="Research Desk response — one continuous response">
-              <div class="response-head">
-                <span class="avatar" aria-hidden="true">AI</span>
-                <div>
-                  <strong>Research Desk</strong>
-                  <span>One continuous response · pauses for your approval, then resumes right here</span>
-                </div>
+            <!-- AI understanding / planning -->
+            <section class="ai-turn" aria-labelledby="turn-1-label">
+              <div class="ai-head">
+                <span class="ai-mark" aria-hidden="true">AI</span>
+                <strong id="turn-1-label">AI-SBDC</strong>
+                <span class="status-pill live" id="stream-pill">Researching</span>
               </div>
+              <p class="ai-text lead">Let's understand this opportunity first.</p>
+              <p class="ai-text">I'm identifying the relevant research areas before creating your research plan.<span class="cursor" aria-hidden="true"></span></p>
 
-              <!-- Plan -->
-              <section class="wire-card plan" id="plan-card" aria-labelledby="plan-title">
-                <div class="card-head">
-                  <div>
-                    <span class="kicker">Dynamic research plan</span>
-                    <h2 id="plan-title">Awaiting your approval</h2>
-                    <p>Director-generated for this idea · Nothing has been researched yet.</p>
-                  </div>
-                  <span class="tag warn" id="plan-status">Awaiting approval</span>
+              <ol class="activity-steps" aria-label="Research planning activity">
+                <li class="done"><span class="activity-icon" aria-hidden="true">✓</span><span>Understanding your business idea <span class="a-meta">· objectives, constraints and place captured</span></span></li>
+                <li class="done"><span class="activity-icon" aria-hidden="true">✓</span><span>Identifying relevant market research</span></li>
+                <li class="active"><span class="activity-icon" aria-hidden="true">◌</span><span>Preparing research plan <span class="dots" aria-hidden="true"></span></span></li>
+              </ol>
+              <p class="ai-text muted">The research plan will appear here for your approval before execution.</p>
+              <details class="details">
+                <summary>Detailed planning log (collapsed by default)</summary>
+                <p>Placeholder detailed event log: idea parsed, objectives identified, task candidates generated. Visible only when expanded.</p>
+              </details>
+            </section>
+
+            <!-- Plan inline in the same conversation -->
+            <section class="ai-turn plan-turn" aria-labelledby="plan-heading">
+              <div class="ai-head">
+                <span class="ai-mark" aria-hidden="true">AI</span>
+                <strong>AI-SBDC</strong>
+                <span class="tag warn" id="plan-status">Plan awaiting approval</span>
+              </div>
+              <div class="plan-block">
+                <h2 id="plan-heading">Here's the research plan I'd run for this idea.</h2>
+                <p>Nothing has been researched yet. Your approval starts the investigation.</p>
+                <ol class="plan-list" aria-label="Dynamic research tasks">
+                  <li><span class="plan-num">1</span><span><strong>Market demand</strong> — protein-preserved healthy snacks in India; demand signals and growth.</span></li>
+                  <li><span class="plan-num">2</span><span><strong>Competitor landscape</strong> — direct and indirect competitors, products, pricing and positioning.</span></li>
+                  <li><span class="plan-num">3</span><span><strong>Evidence gaps</strong> — material claims that need traceable sources and independent corroboration.</span></li>
+                </ol>
+                <p class="plan-note">Tasks are generated for this idea — not a fixed template. Optional P1 areas are not automatic tasks.</p>
+                <div class="actions">
+                  <button class="btn primary" type="button" id="approve-btn">Approve plan</button>
+                  <button class="btn ghost" type="button" id="reject-btn">Reject plan / Revise idea</button>
                 </div>
+                <p class="inline-note" id="plan-action-status" role="status">Research cannot start until you approve this plan.</p>
+              </div>
+            </section>
 
-                <p class="small muted" style="margin:0 0 9px">What will be researched for this idea:</p>
-                <ol class="task-list" style="list-style:none" aria-label="Dynamic research tasks">
-                  <li><span class="mark">1</span><span><strong>Market demand</strong> — protein-preserved healthy snacks in Whitefield/Bengaluru; local demand signals and growth.</span></li>
-                  <li><span class="mark">2</span><span><strong>Competitor landscape</strong> — direct and indirect competitors, products, pricing and positioning.</span></li>
-                  <li><span class="mark">3</span><span><strong>Customers</strong> — target segments, buying behaviour, pain points and willingness to pay.</span></li>
-                  <li><span class="mark">4</span><span><strong>Operations &amp; suppliers</strong> — sourcing, preservation/manufacturing options, packaging and logistics.</span></li>
-                  <li><span class="mark">5</span><span><strong>Regulatory checks</strong> — food labelling, licensing and local compliance requirements.</span></li>
+            <div class="divider" aria-hidden="true">After approval · same conversation continues</div>
+
+            <div id="continuation">
+              <!-- Streaming research inline -->
+              <section class="ai-turn" aria-labelledby="turn-research-label">
+                <div class="ai-head">
+                  <span class="ai-mark" aria-hidden="true">AI</span>
+                  <strong id="turn-research-label">AI-SBDC</strong>
+                  <span class="status-pill live">Researching</span>
+                </div>
+                <p class="ai-text lead">Plan approved. I'll start with market demand and competitor evidence, then have the Auditor challenge anything unsupported.</p>
+
+                <ol class="activity-steps" aria-label="Live research activity">
+                  <li class="done"><span class="activity-icon" aria-hidden="true">✓</span><span><strong>Market Intelligence</strong> — searching market sources and extracting findings</span></li>
+                  <li class="active"><span class="activity-icon" aria-hidden="true">◌</span><span><strong>Competitor Intelligence</strong> — comparing products, pricing and positioning <span class="dots" aria-hidden="true"></span></span></li>
+                  <li class="queued"><span class="activity-icon" aria-hidden="true">○</span><span><strong>Evidence Auditor</strong> — will validate claims and request bounded rework</span></li>
                 </ol>
 
-                <div class="btn-row">
-                  <button class="btn primary" type="button" id="approve-plan-btn">Approve plan</button>
-                  <button class="btn" type="button" id="request-changes-btn">Reject plan / Revise idea</button>
+                <div class="skeleton-row" aria-hidden="true">
+                  <div class="skeleton w85"></div>
+                  <div class="skeleton w65"></div>
+                  <div class="skeleton w75"></div>
                 </div>
-                <p class="notice" role="status" id="plan-action-status">Approval card shows exactly what will be researched before anything runs. Research cannot start without explicit approval.</p>
-                <p class="small muted" style="margin:8px 0 0">Blueprint note: these task names are illustrative; the Director creates tasks dynamically from the business idea and confirmed objectives. Optional P1 areas must not become hidden dependencies.</p>
+                <p class="ai-text muted">Live status (announced politely, not every token): “Researching 2 of 3 areas. Report is not complete.”</p>
+
+                <details class="details">
+                  <summary>Detailed research logs (collapsed by default)</summary>
+                  <p>Placeholder detailed event log: source fetched, extraction started, claims pending validation. Live events come from the backend — not fake animated progress.</p>
+                </details>
               </section>
 
-              <div class="continue-divider" aria-hidden="true">After approval · same chat response continues</div>
+              <!-- Evidence inline with compact citations -->
+              <section class="ai-turn" aria-labelledby="evidence-label">
+                <div class="ai-head">
+                  <span class="ai-mark" aria-hidden="true">AI</span>
+                  <strong id="evidence-label">AI-SBDC</strong>
+                  <span class="tag">Evidence discovered</span>
+                </div>
+                <p class="ai-text">Healthier snacking demand appears to be rising in metro India<a class="cite" href="#src-1" aria-label="Source 1">1</a>, while competitor pricing varies by pack size and positioning<a class="cite" href="#src-2" aria-label="Source 2">2</a>.</p>
+                <p class="ai-text muted">Partial finding — final claims are still being validated by the Auditor.</p>
 
-              <div id="continuation">
-                <!-- Streaming activity -->
-                <section class="wire-card" aria-labelledby="activity-title">
-                  <div class="card-head">
+                <div class="source-list" aria-label="Evidence sources">
+                  <div class="source-row" id="src-1">
+                    <span class="source-num" aria-hidden="true">1</span>
                     <div>
-                      <span class="kicker">Streaming experience</span>
-                      <h2 id="activity-title">Research activity</h2>
-                      <p>Meaningful live events from the backend stream into this response. This is not a completed report yet.</p>
-                    </div>
-                    <span class="tag live" id="stream-status">Live</span>
-                  </div>
-                  <ol class="activity-list" aria-label="Research activity">
-                    <li>
-                      <span class="activity-num">1</span>
-                      <div class="activity-main">
-                        <strong>Research Director — understanding business idea</strong>
-                        <span>Objectives and constraints identified.</span>
-                      </div>
-                      <span class="tag ok">Completed</span>
-                    </li>
-                    <li>
-                      <span class="activity-num">2</span>
-                      <div class="activity-main">
-                        <strong>Market Intelligence</strong>
-                        <span>Searching market sources and extracting findings.</span>
-                      </div>
-                      <span class="tag ok">Completed</span>
-                    </li>
-                    <li>
-                      <span class="activity-num">3</span>
-                      <div class="activity-main">
-                        <strong>Competitor Intelligence</strong>
-                        <span>Comparing competitor products, pricing and positioning.</span>
-                      </div>
-                      <span class="tag live">In progress</span>
-                    </li>
-                    <li>
-                      <span class="activity-num">4</span>
-                      <div class="activity-main">
-                        <strong>Evidence Auditor</strong>
-                        <span>Will validate claims and request bounded rework when needed.</span>
-                      </div>
-                      <span class="tag">Queued</span>
-                    </li>
-                  </ol>
-                  <p class="notice" role="status" aria-live="polite">Live status announced politely (not every token): “Researching 2 of 3 areas. Report is not complete.”</p>
-                  <div class="skeleton-row" aria-hidden="true">
-                    <div class="skeleton w90"></div>
-                    <div class="skeleton w65"></div>
-                    <div class="skeleton w80"></div>
-                  </div>
-                  <details class="details">
-                    <summary>Detailed research logs (collapsed by default)</summary>
-                    <p class="small muted">Placeholder detailed event log: task started / source fetched / extraction result. Expandable with keyboard; announced accessibly.</p>
-                  </details>
-                </section>
-
-                <!-- Evidence discovered -->
-                <section class="wire-card" aria-labelledby="evidence-title">
-                  <div class="card-head">
-                    <div>
-                      <span class="kicker">Evidence registry</span>
-                      <h3 id="evidence-title">Evidence discovered</h3>
-                      <p>Every record keeps source URL, retrieval date, and supporting excerpt.</p>
-                    </div>
-                    <span class="tag">2 records so far</span>
-                  </div>
-                  <div class="evidence-list">
-                    <article class="evidence-item">
-                      <div class="ev-top"><strong>Source S1 — placeholder industry article</strong><span class="src">Retrieved 16 Dec 2026</span></div>
-                      <a class="url" href="#source-s1-placeholder" onclick="return false">source.example/placeholder-market-note</a>
-                      <p class="quote">“Excerpt placeholder: a short supporting quote from the source would appear here.”</p>
+                      <span class="source-title">Placeholder industry article</span>
+                      <a class="source-link" href="#source-placeholder-1" onclick="return false">source.example/placeholder-market-note</a>
+                      <span class="source-meta">Retrieved 16 Dec 2026</span>
+                      <p class="source-excerpt">“Excerpt placeholder: a short supporting quote from the source would appear here.”</p>
                       <details class="details">
                         <summary>Full raw excerpt and technical metadata</summary>
-                        <p class="quote">Placeholder full raw excerpt text. Visible only when expanded.</p>
+                        <p>Placeholder full raw excerpt text. Visible only when expanded.</p>
                         <p class="svc">mime: text/html · fetched_ms: 000 · checksum: placeholder</p>
                       </details>
-                    </article>
-                    <article class="evidence-item">
-                      <div class="ev-top"><strong>Source S2 — placeholder competitor listing</strong><span class="src">Retrieved 16 Dec 2026</span></div>
-                      <a class="url" href="#source-s2-placeholder" onclick="return false">source.example/placeholder-competitor-listing</a>
-                      <p class="quote">“Excerpt placeholder: pricing and positioning details would be quoted here.”</p>
+                    </div>
+                  </div>
+                  <div class="source-row" id="src-2">
+                    <span class="source-num" aria-hidden="true">2</span>
+                    <div>
+                      <span class="source-title">Placeholder competitor listing</span>
+                      <a class="source-link" href="#source-placeholder-2" onclick="return false">source.example/placeholder-competitor-listing</a>
+                      <span class="source-meta">Retrieved 16 Dec 2026</span>
+                      <p class="source-excerpt">“Excerpt placeholder: pricing and positioning details would be quoted here.”</p>
                       <details class="details">
                         <summary>Full raw excerpt and technical metadata</summary>
-                        <p class="quote">Placeholder full raw excerpt text. Visible only when expanded.</p>
+                        <p>Placeholder full raw excerpt text. Visible only when expanded.</p>
                         <p class="svc">mime: text/html · fetched_ms: 000 · checksum: placeholder</p>
                       </details>
-                    </article>
-                  </div>
-                </section>
-
-                <!-- Auditor -->
-                <section class="wire-card" aria-labelledby="auditor-title">
-                  <div class="card-head">
-                    <div>
-                      <span class="kicker">Evidence Auditor</span>
-                      <h2 id="auditor-title">Validation and bounded rework</h2>
-                      <p>Checks claims against evidence before the report can finish.</p>
-                    </div>
-                    <span class="tag warn">Rework cycle 1 of 2</span>
-                  </div>
-                  <div class="stack">
-                    <div class="evidence-item">
-                      <div class="ev-top"><strong>Unsupported claim</strong><span class="tag warn">Needs stronger evidence</span></div>
-                      <p class="quote">“Demand is growing 18% per year.” — <strong>No traceable source attached.</strong> Placeholder claim for blueprint.</p>
-                    </div>
-                    <div class="evidence-item">
-                      <div class="ev-top"><strong>Weakly supported claim</strong><span class="tag warn">Second source requested</span></div>
-                      <p class="quote">“Premium snack buyers will pay ₹X per pack.” — only one weak listing found; independent source needed. Placeholder claim for blueprint.</p>
                     </div>
                   </div>
-                  <p class="notice" role="status" aria-live="polite">Auditor requested bounded rework: returned to research workers. Maximum two rework cycles; if still unsupported after two cycles, classify as estimate/assumption/unknown or stop with explicit limitations.</p>
-                  <details class="details">
-                    <summary>Auditor reasoning details (summary visible; details expandable)</summary>
-                    <p class="small muted">Placeholder reasoning: claim 1 lacks a traceable source; claim 2 needs an independent second source. Uses native expandable control with keyboard support and accessible label.</p>
-                  </details>
-                </section>
+                </div>
+              </section>
 
-                <!-- Final report -->
-                <section class="wire-card" aria-labelledby="report-title">
-                  <div class="card-head">
-                    <div>
-                      <span class="kicker">Final deliverable</span>
-                      <h2 id="report-title">Research report</h2>
-                      <p>Complete · rework cycles used: 1 of 2 max · evidence records are traceable, not guaranteed exhaustive.</p>
-                    </div>
-                    <span class="tag ok">Complete</span>
-                  </div>
+              <!-- Auditor inline -->
+              <section class="ai-turn" aria-labelledby="auditor-label">
+                <div class="ai-head">
+                  <span class="ai-mark" aria-hidden="true">AI</span>
+                  <strong id="auditor-label">Evidence Auditor</strong>
+                  <span class="tag warn">Rework cycle 1 of 2</span>
+                </div>
+                <div class="auditor">
+                  <div class="auditor-head">I found two claims that need stronger evidence before they can be reported as verified.</div>
+                  <div class="auditor-claim"><strong>“Demand is growing 18% per year.”</strong> — No traceable source attached. <span class="tag warn">Needs stronger evidence</span></div>
+                  <div class="auditor-claim"><strong>“Premium snack buyers will pay ₹X per pack.”</strong> — Only one weak listing found; independent source needed. <span class="tag warn">Second source requested</span></div>
+                </div>
+                <p class="ai-text muted">I've sent this back for bounded rework. Maximum two rework cycles; if still unsupported after two cycles, it becomes an estimate, assumption, or unknown — or the run stops with explicit limitations.</p>
+                <details class="details">
+                  <summary>Auditor reasoning details (summary visible; details expandable)</summary>
+                  <p>Placeholder reasoning: claim 1 lacks a traceable source; claim 2 needs an independent second source. Uses native expandable control with keyboard support and accessible label.</p>
+                </details>
+              </section>
 
-                  <div class="report-grid">
-                    <section class="report-section" aria-labelledby="verified-heading">
-                      <h4 id="verified-heading">Verified findings</h4>
-                      <ul>
-                        <li>Placeholder verified finding tied to an evidence record. <span class="src">[S1]</span></li>
-                        <li>Placeholder finding supported by two independent sources. <span class="src">[S1][S3]</span></li>
-                      </ul>
-                    </section>
-                    <section class="report-section" aria-labelledby="estimates-heading">
-                      <h4 id="estimates-heading">Estimates</h4>
-                      <ul>
-                        <li>Placeholder estimate with stated basis and caveat. <span class="src">[estimate]</span></li>
-                      </ul>
-                    </section>
-                    <section class="report-section" aria-labelledby="assumptions-heading">
-                      <h4 id="assumptions-heading">Assumptions</h4>
-                      <ul>
-                        <li>Placeholder assumption pending validation. <span class="src">[assumption]</span></li>
-                      </ul>
-                    </section>
-                    <section class="report-section" aria-labelledby="unknowns-heading">
-                      <h4 id="unknowns-heading">Unknowns &amp; limitations</h4>
-                      <ul>
-                        <li>Placeholder unknown; one source was unavailable and is reported as a limitation. <span class="src">[limitation]</span></li>
-                      </ul>
-                    </section>
-                  </div>
+              <!-- Final report inline -->
+              <section class="ai-turn report" aria-labelledby="report-heading">
+                <div class="ai-head">
+                  <span class="ai-mark" aria-hidden="true">AI</span>
+                  <strong id="report-heading">AI-SBDC</strong>
+                  <span class="tag ok">Complete · 1 of 2 rework cycles used</span>
+                </div>
+                <p class="ai-text lead">Here's the evidence-backed report. Verified findings, estimates, assumptions, and unknowns are kept separate.</p>
 
-                  <h3 style="font-size:13px;margin:16px 0 0;font-family:var(--font-serif);font-weight:400">Evidence records</h3>
-                  <table class="mini" aria-label="Evidence records">
-                    <thead>
-                      <tr><th scope="col">ID</th><th scope="col">Source URL</th><th scope="col">Retrieved</th><th scope="col">Supporting excerpt</th></tr>
-                    </thead>
-                    <tbody>
-                      <tr><td>S1</td><td>source.example/placeholder-market-note</td><td>16 Dec 2026</td><td>Placeholder excerpt text.</td></tr>
-                      <tr><td>S2</td><td>source.example/placeholder-competitor-listing</td><td>16 Dec 2026</td><td>Placeholder excerpt text.</td></tr>
-                      <tr><td>S3</td><td>source.example/placeholder-second-source</td><td>16 Dec 2026</td><td>Placeholder excerpt text.</td></tr>
-                    </tbody>
-                  </table>
+                <h3>Verified findings</h3>
+                <ul>
+                  <li>Placeholder verified finding tied to an evidence record.<a class="cite" href="#src-1" aria-label="Source 1">1</a></li>
+                  <li>Placeholder finding supported by two independent sources.<a class="cite" href="#src-1" aria-label="Source 1">1</a><a class="cite" href="#src-2" aria-label="Source 2">2</a></li>
+                </ul>
 
-                  <div class="btn-row">
-                    <button class="btn primary" type="button" id="export-pdf-btn">Export PDF</button>
-                    <button class="btn" type="button" id="reset-btn">Start another research</button>
-                  </div>
-                  <p class="export-status" id="export-status" role="status" aria-live="polite"></p>
-                </section>
-              </div>
-            </article>
+                <h3>Estimates</h3>
+                <ul>
+                  <li>Placeholder estimate with stated basis and caveat. <span class="src muted">[estimate]</span></li>
+                </ul>
+
+                <h3>Assumptions</h3>
+                <ul>
+                  <li>Placeholder assumption pending validation. <span class="src muted">[assumption]</span></li>
+                </ul>
+
+                <h3>Unknowns &amp; limitations</h3>
+                <ul>
+                  <li class="limitation">Placeholder unknown; one source was unavailable and is reported as a limitation.<a class="cite" href="#src-1" aria-label="Source 1">1</a></li>
+                </ul>
+
+                <details class="details">
+                  <summary>Technical source metadata (collapsed by default)</summary>
+                  <p class="svc">S1 mime: text/html · fetched_ms: 000 · checksum: placeholder<br>S2 mime: text/html · fetched_ms: 000 · checksum: placeholder</p>
+                </details>
+
+                <div class="actions report-actions">
+                  <button class="btn primary" type="button" id="export-btn">Export PDF</button>
+                  <button class="btn ghost" type="button" id="restart-btn">Start another research</button>
+                </div>
+                <p class="export-status" id="export-status" role="status" aria-live="polite"></p>
+              </section>
+            </div>
           </div>
         </div>
 
+        <!-- Always-accessible bottom composer -->
         <form class="composer" id="composer" onsubmit="return false;">
           <div class="composer-inner">
-            <div class="composer-label">
-              <label class="field-label" for="idea-input">Describe the business idea you want to investigate…</label>
-              <span class="composer-hint">Objectives, constraints, and place can be included in your message</span>
-            </div>
+            <label class="sr-only" for="message-input">Business idea, objectives, constraints, and place</label>
+            <p class="composer-hint">Describe your idea — include objectives, constraints, and place when relevant.</p>
             <div class="composer-box">
-              <textarea id="idea-input" placeholder="e.g. Protein-preserved healthy snacks in Whitefield, Bengaluru — D2C subscription and local retail, budget-conscious launch."></textarea>
-              <button class="send-btn" type="submit" id="send-btn">Start research</button>
+              <textarea id="message-input" placeholder="I want to start a protein snacks business in India..."></textarea>
+              <button class="send-btn" type="submit" id="send-btn" aria-label="Send message">↑</button>
             </div>
           </div>
         </form>
@@ -649,109 +599,95 @@
     </main>
 
     <section class="below" aria-labelledby="states-title">
-      <div class="section-head">
-        <h2 id="states-title">Required UI states</h2>
-        <p class="section-note">The preview shows the post-approval continuation inline so you can see the whole single-response flow. In the live UI, the continuation appears only after the human approves the plan.</p>
-      </div>
+      <h2 id="states-title">Required UI states</h2>
       <div class="state-grid">
-        <section class="state-card" aria-labelledby="s-empty">
-          <h4 id="s-empty">Empty first-use</h4>
-          <p><strong>Let's research your next business.</strong> Your AI research team investigates, validates and prepares evidence-backed insights. Show examples and the composer — no blank screen, no hardcoded template sector.</p>
-          <div class="fake-input">Describe your business idea…</div>
+        <section class="state-card" aria-labelledby="st-empty">
+          <h4 id="st-empty">Empty first-use</h4>
+          <p>Hero: “Let's build your next business.” Subtitle: “Tell me your idea. I'll investigate the opportunity, gather evidence and challenge the assumptions.” + composer. No blank screen, no hardcoded template sector.</p>
         </section>
-        <section class="state-card" aria-labelledby="s-loading">
-          <h4 id="s-loading">Loading / streaming</h4>
-          <p>Skeleton cards plus meaningful backend research activity. Status announced politely; never presented as a completed report.</p>
-          <div class="skeleton-row"><div class="skeleton w80"></div><div class="skeleton w65"></div><div class="skeleton w90"></div></div>
+        <section class="state-card" aria-labelledby="st-planning">
+          <h4 id="st-planning">Director planning (loading)</h4>
+          <p>After Send and before the plan: inline activity steps “Understanding your business idea / Identifying relevant market research / Preparing research plan…”; skeleton lines; nothing researched yet.</p>
         </section>
-        <section class="state-card" aria-labelledby="s-validation">
-          <h4 id="s-validation">Validation error</h4>
-          <p>Field-level message near the input: “Please enter a business idea before sending.” Keep what the user typed.</p>
-          <div class="fake-input">Business idea is required</div>
+        <section class="state-card" aria-labelledby="st-plan-fail">
+          <h4 id="st-plan-fail">Plan generation failed</h4>
+          <p>Plain-language alert: “Could not generate a research plan — provider unavailable.” Try again preserves idea, objectives, constraints, place; no approval card or research run created.</p>
         </section>
-        <section class="state-card" aria-labelledby="s-provider">
-          <h4 id="s-provider">Provider / network error</h4>
-          <p>Plain explanation and retry: “Research paused — could not reach the AI provider.” No fabricated fallback report or unapproved provider.</p>
-          <button class="btn" type="button">Try again</button>
+        <section class="state-card" aria-labelledby="st-validation">
+          <h4 id="st-validation">Validation error</h4>
+          <p>Field-level message near composer: “Please enter a business idea before sending.” Keep typed content; no run created.</p>
         </section>
-        <section class="state-card" aria-labelledby="s-partial">
-          <h4 id="s-partial">Blocked source / partial evidence</h4>
-          <p>“2 sources couldn't be retrieved. Results remain visible and the gap is reported as a limitation — not filled with invented evidence.”</p>
+        <section class="state-card" aria-labelledby="st-streaming">
+          <h4 id="st-streaming">Streaming / partial evidence</h4>
+          <p>Streaming text plus inline research activity; evidence appears with compact citations, preview and retrieval date; full raw excerpts/technical metadata collapsed. If a source fails, partial results remain and the gap is reported as a limitation.</p>
         </section>
-        <section class="state-card" aria-labelledby="s-reconnect">
-          <h4 id="s-reconnect">Interrupted stream / reconnect</h4>
-          <p>Banner: “Connection lost. Reconnecting to run_7f3a9c2e… No duplicate run will be created.” Progress resumes from the saved checkpoint.</p>
+        <section class="state-card" aria-labelledby="st-provider">
+          <h4 id="st-provider">Provider / network error</h4>
+          <p>“Research paused — could not reach the AI provider.” Try again; no fabricated fallback report or unapproved provider.</p>
         </section>
-        <section class="state-card" aria-labelledby="s-approval">
-          <h4 id="s-approval">Approval pending</h4>
-          <p>Plan card with clear status: “Awaiting approval — research has not started.” Approve and Request changes are keyboard-operable.</p>
+        <section class="state-card" aria-labelledby="st-reconnect">
+          <h4 id="st-reconnect">Interrupted / reconnect</h4>
+          <p>Banner: “Connection lost. Reconnecting to run_7f3a9c2e… No duplicate run will be created.” Resume from saved checkpoint.</p>
         </section>
-        <section class="state-card" aria-labelledby="s-mobile">
-          <h4 id="s-mobile">Mobile stacked layout</h4>
-          <div class="mini-phone" aria-hidden="true">
-            <div class="bar"></div>
-            <div class="block">History strip</div>
-            <div class="block">Research thread</div>
-            <div class="block">Plan / evidence / report</div>
-            <div class="bar short"></div>
-            <div class="block">Composer</div>
-          </div>
-          <p style="margin-top:7px">Single column, history collapses, 44px touch targets, no horizontal overflow.</p>
+        <section class="state-card" aria-labelledby="st-approval">
+          <h4 id="st-approval">Approval pending</h4>
+          <p>Plan inline in conversation with “Plan awaiting approval”; nothing researched. Approve plan starts the investigation; Reject plan / Revise idea marks it Rejected, returns focus to composer, and starts a new run only after the user submits again.</p>
         </section>
-        <section class="state-card" aria-labelledby="s-complete-limitations">
-          <h4 id="s-complete-limitations">Auditor outcome: Completed with limitations</h4>
-          <p>When both mandatory capabilities returned usable evidence, the registry has at least 10 distinct traceable sources across relevant areas, and remaining unsupported claims can be classified as estimates/assumptions/unknowns without compromising report integrity. Status: <strong>COMPLETED WITH LIMITATIONS</strong>; final report generated, prominent limitations shown, PDF export allowed; history status: <strong>Completed with limitations</strong>.</p>
+        <section class="state-card" aria-labelledby="st-complete-limits">
+          <h4 id="st-complete-limits">Auditor outcome: Completed with limitations</h4>
+          <p>Both mandatory capabilities returned usable evidence, ≥10 distinct traceable sources across relevant areas, unresolved claims classifiable without compromising integrity. Status COMPLETED WITH LIMITATIONS; report generated, prominent limitations, PDF export allowed; history status Completed with limitations.</p>
         </section>
-        <section class="state-card" aria-labelledby="s-stop-limitations">
-          <h4 id="s-stop-limitations">Auditor outcome: Stopped with limitations</h4>
-          <p>When one or both mandatory capabilities cannot produce usable evidence, evidence is insufficient for a defensible report, or a critical research/evidence-integrity failure prevents responsible completion. Status: <strong>STOPPED WITH LIMITATIONS</strong>; no completed report or PDF; stopping reason and unresolved evidence gaps shown; actions: Review collected evidence / Start new research; history status: <strong>Stopped with limitations</strong>. Never label a stopped run Completed.</p>
+        <section class="state-card" aria-labelledby="st-stop-limits">
+          <h4 id="st-stop-limits">Auditor outcome: Stopped with limitations</h4>
+          <p>Mandatory capability cannot produce usable evidence, evidence insufficient for defensible report, or critical integrity failure. Status STOPPED WITH LIMITATIONS; no report/PDF; stopping reason + gaps; Review collected evidence / Start new research; history status Stopped with limitations. Never label Completed.</p>
+        </section>
+        <section class="state-card" aria-labelledby="st-mobile">
+          <h4 id="st-mobile">Mobile chat-first layout</h4>
+          <p>Single column; minimal sidebar collapses to top strip; composer stays at bottom; 44px touch targets; no horizontal overflow; same heading order/landmarks.</p>
         </section>
       </div>
     </section>
 
     <section class="below" aria-labelledby="notes-title">
-      <div class="section-head"><h2 id="notes-title">Blueprint notes</h2></div>
+      <h2 id="notes-title">Blueprint notes</h2>
       <div class="notes-grid">
         <div class="note-box">
-          <h3>Interaction rules to implement</h3>
+          <h3>Chat-first interaction rules</h3>
           <ul>
-            <li>Research cannot begin until the human explicitly approves the Director's plan.</li>
-            <li>The approval card must clearly show what will be researched before approval.</li>
-            <li>Reject plan / Revise idea marks the plan Rejected, returns focus to the composer, and starts a new run only when the user submits again; no automatic same-run Director re-planning is promised.</li>
-            <li>Advanced/technical details (activity logs, full raw excerpts, technical metadata, Auditor reasoning) are collapsed by default and expandable with native controls, keyboard support, and accessible labels.</li>
-            <li>Header theme control is labelled "Switch to light theme" / "Switch to dark theme"; default dark; user preference persists across sessions; respects system theme when no saved preference exists.</li>
-            <li>Streaming research must never look like a finished report.</li>
-            <li>Show actual backend research events — not fake animated progress.</li>
-            <li>Evidence cards always show the source link and retrieval date.</li>
-            <li>Auditor shows the current rework cycle and the maximum of two cycles.</li>
-            <li>If a source fails, partial results stay visible and the gap is labelled as a limitation.</li>
-            <li>Reconnecting resumes the existing run — it never creates a duplicate run.</li>
+            <li>Visually like a premium AI conversation; underneath remains Director → Approval → Researchers → Auditor.</li>
+            <li>One continuous conversation — no dashboard card grid.</li>
+            <li>Real streaming text and inline research activity from actual backend events (not fake animated progress).</li>
+            <li>Minimal sidebar: navigation and research history only.</li>
+            <li>Compact citations beside findings; source details show URL, retrieval date and excerpt; full raw excerpts/technical details collapsed.</li>
+            <li>Research cannot start before explicit plan approval.</li>
+            <li>Reject plan / Revise idea marks plan Rejected, returns focus to composer, no same-run automatic re-planning.</li>
+            <li>Expanded/advanced details use native controls with keyboard support and accessible labels.</li>
+            <li>Theme toggle in header labelled “Switch to light theme” / “Switch to dark theme”; default dark; persist preference; respect system theme when no saved preference.</li>
           </ul>
         </div>
         <div class="note-box">
           <h3>Accessibility annotations</h3>
           <ul>
-            <li><strong>Research Desk / composer:</strong> visible labels, keyboard access, focus indicator, logical landmarks.</li>
-            <li><strong>Plan &amp; approval:</strong> accessible approval controls, clear status, keyboard-operable actions.</li>
+            <li><strong>Research Desk / composer:</strong> h1 hero; h2 history; visible labels, keyboard access, focus indicator, logical landmarks; skip link to composer.</li>
+            <li><strong>Plan &amp; approval:</strong> inline heading, accessible approval controls, clear status, keyboard-operable actions.</li>
             <li><strong>Streaming research:</strong> <code>aria-live</code> status announcements without announcing every token.</li>
-            <li><strong>Evidence cards:</strong> descriptive source-link text and text alternatives for non-text information.</li>
-            <li><strong>Auditor / rework:</strong> announce status changes; clearly identify errors and cycle count.</li>
+            <li><strong>Citations / sources:</strong> descriptive link text, accessible citation labels, retrieval date as text.</li>
+            <li><strong>Auditor / rework:</strong> announce status changes, identify errors and cycle count.</li>
             <li><strong>Final report:</strong> heading hierarchy, readable contrast, accessible PDF action.</li>
-            <li><strong>Empty / loading / error:</strong> announce meaningful state changes and clear recovery instructions.</li>
-            <li><strong>Motion:</strong> respect <code>prefers-reduced-motion</code>; disable shimmer and smooth scrolling when requested.</li>
-            <li><strong>Mobile:</strong> 44px minimum touch targets, responsive stacking, no horizontal overflow.</li>
+            <li><strong>Motion:</strong> respect <code>prefers-reduced-motion</code>; disable cursor blink, pulse and shimmer.</li>
+            <li><strong>Mobile:</strong> responsive stacking, 44px minimum touch targets, no horizontal overflow.</li>
           </ul>
         </div>
       </div>
     </section>
 
-    <p class="footer-note">Low-fidelity HTML visual direction for review only. Preserves the existing product structure and navigation; no new dashboard, design system, or extra backend features. Official stage artifacts are <code>wireframes.md</code> and <code>user-flow.md</code>.</p>
+    <p class="footer-note">Low-fidelity HTML UI direction for review only. Placeholder sources/claims are illustrative, not real evidence. No new dashboard, design system, or backend features beyond approved scope.</p>
   </div>
 
   <script>
     (function () {
       var root = document.documentElement;
-      var themeBtn = document.getElementById('theme-toggle');
+      var themeBtn = document.getElementById('theme-btn');
       var THEME_KEY = 'sbdc-theme';
       function systemTheme() {
         return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
@@ -776,58 +712,59 @@
         });
       }
 
-      var composerInput = document.getElementById('idea-input');
       var planStatus = document.getElementById('plan-status');
-      var actionStatus = document.getElementById('plan-action-status');
+      var planActionStatus = document.getElementById('plan-action-status');
       var runStatus = document.getElementById('run-status');
       var continuation = document.getElementById('continuation');
+      var input = document.getElementById('message-input');
       var exportStatus = document.getElementById('export-status');
+      var streamPill = document.getElementById('stream-pill');
 
-      var approveBtn = document.getElementById('approve-plan-btn');
+      var approveBtn = document.getElementById('approve-btn');
       if (approveBtn) {
         approveBtn.addEventListener('click', function () {
           if (planStatus) { planStatus.textContent = 'Approved'; planStatus.className = 'tag ok'; }
-          if (runStatus) runStatus.textContent = 'Researching / report';
-          if (actionStatus) actionStatus.textContent = 'Plan approved. Research continues in this same chat response below.';
+          if (runStatus) { runStatus.textContent = 'Researching'; runStatus.classList.add('live'); }
+          if (planActionStatus) planActionStatus.textContent = 'Plan approved. The same conversation continues below.';
+          if (streamPill) streamPill.textContent = 'Approved';
           if (continuation) continuation.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
       }
 
-      var requestBtn = document.getElementById('request-changes-btn');
-      if (requestBtn) {
-        requestBtn.addEventListener('click', function () {
+      var rejectBtn = document.getElementById('reject-btn');
+      if (rejectBtn) {
+        rejectBtn.addEventListener('click', function () {
           if (planStatus) { planStatus.textContent = 'Rejected'; planStatus.className = 'tag warn'; }
-          if (actionStatus) actionStatus.textContent = 'Plan rejected. Focus returns to the composer: revise the idea or constraints and submit a new research run. No research begins for the rejected plan and no automatic same-run re-planning is promised.';
-          if (composerInput) {
-            composerInput.focus();
-            composerInput.placeholder = 'Revise your business idea or constraints to start a new research run…';
+          if (planActionStatus) planActionStatus.textContent = 'Plan rejected. Focus returns to the composer: revise the idea or constraints and submit a new research run. No research starts for the rejected plan.';
+          if (input) {
+            input.focus();
+            input.placeholder = 'Revise your business idea or constraints to start a new research run…';
           }
         });
       }
 
-      var exportBtn = document.getElementById('export-pdf-btn');
+      var exportBtn = document.getElementById('export-btn');
       if (exportBtn) {
         exportBtn.addEventListener('click', function () {
-          if (exportStatus) exportStatus.textContent = 'Blueprint placeholder: Export PDF uses the existing PDF renderer; the accessible PDF action is keyboard-operable.';
+          if (exportStatus) exportStatus.textContent = 'Blueprint placeholder: Export PDF uses the existing PDF renderer; the action is keyboard-operable.';
         });
       }
 
-      var resetBtn = document.getElementById('reset-btn');
-      if (resetBtn) {
-        resetBtn.addEventListener('click', function () {
-          if (planStatus) { planStatus.textContent = 'Awaiting approval'; planStatus.className = 'tag warn'; }
-          if (runStatus) runStatus.textContent = 'Plan awaiting approval';
-          if (actionStatus) actionStatus.textContent = 'Approval card shows exactly what will be researched before anything runs. Research cannot start without explicit approval.';
+      var restartBtn = document.getElementById('restart-btn');
+      if (restartBtn) {
+        restartBtn.addEventListener('click', function () {
+          if (input) { input.focus(); input.placeholder = 'I want to start a new business...'; }
+          if (planStatus) { planStatus.textContent = 'Plan awaiting approval'; planStatus.className = 'tag warn'; }
+          if (runStatus) { runStatus.textContent = 'Researching'; runStatus.classList.add('live'); }
+          if (planActionStatus) planActionStatus.textContent = 'Research cannot start until you approve this plan.';
           if (exportStatus) exportStatus.textContent = '';
-          if (composerInput) composerInput.focus();
-          if (planStatus && planStatus.scrollIntoView) planStatus.scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
       }
 
-      var newRunBtn = document.getElementById('new-run-btn');
-      if (newRunBtn) {
-        newRunBtn.addEventListener('click', function () {
-          if (composerInput) composerInput.focus();
+      var newBtn = document.getElementById('new-btn');
+      if (newBtn) {
+        newBtn.addEventListener('click', function () {
+          if (input) input.focus();
         });
       }
 
@@ -835,13 +772,13 @@
       if (composer) {
         composer.addEventListener('submit', function (e) {
           e.preventDefault();
-          if (composerInput && composerInput.value.trim()) {
-            composerInput.value = '';
+          if (input && input.value.trim()) {
+            input.value = '';
             if (planStatus) planStatus.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          } else if (composerInput) {
-            composerInput.focus();
-            composerInput.setAttribute('aria-invalid', 'true');
-            composerInput.placeholder = 'Please enter a business idea before sending.';
+          } else if (input) {
+            input.focus();
+            input.setAttribute('aria-invalid', 'true');
+            input.placeholder = 'Please enter a business idea, objectives, constraints and place before sending.';
           }
         });
       }
