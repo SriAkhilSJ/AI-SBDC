@@ -32,6 +32,36 @@ function clientIp(req: NextRequest): string {
  * SSE request, which pins that instance for the run's lifetime. Nothing is
  * created or started here — this handler must return an idle instance.
  */
+/**
+ * A streaming pipeline lives in the serverless invocation that started it. If
+ * the client's connection drops (common on mobile), that invocation may be
+ * frozen or cancelled while the run record is left in `streaming`. When a
+ * reconnect reaches an instance holding such a stale record, restart the
+ * pipeline under a new generation (stale runner becomes inert) so the run
+ * completes instead of replaying old events forever.
+ */
+const STALL_MS = 25_000;
+
+function ensurePipeline(record: RunRecord): Promise<void> {
+  const stalled =
+    record.state === "streaming" && Date.now() - (record.lastBeat ?? 0) > STALL_MS;
+  if (record.state === "created" || stalled) {
+    if (stalled) {
+      record.sections = [];
+      record.partialKeys.clear();
+      record.draft = null;
+    }
+    const p = runPipeline(record);
+    record.pipelinePromise = p;
+    return p;
+  }
+  return record.pipelinePromise ?? Promise.resolve();
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function startRun(req: NextRequest): Promise<NextResponse> {
   const requestId = newRequestId();
   const startedAt = Date.now();
@@ -139,9 +169,10 @@ export async function streamRun(
       detach = () => record.listeners.delete(listener);
 
       // Serverless safety: if the kick from startRun never got to run (its
-      // lambda can freeze right after the 202), start the pipeline from the
+      // lambda can freeze right after the 202), or a previous runner was
+      // frozen by a dropped connection, start/restart the pipeline from this
       // stream request, which pins this instance alive for the whole run.
-      if (record.state === "created") void runPipeline(record);
+      ensurePipeline(record);
 
       if (isTerminal(record.state)) finish();
     },
@@ -193,7 +224,12 @@ export async function eventsRun(
     const { body, status } = unknownRunProblem();
     return NextResponse.json(body, { status });
   }
-  if (record.state === "created") void runPipeline(record);
+  const pipeline = ensurePipeline(record);
+  if (!isTerminal(record.state)) {
+    // Keep this invocation alive briefly so polling actually advances the
+    // pipeline even when the original SSE connection is gone.
+    await Promise.race([pipeline, sleep(12_000)]);
+  }
   const events = record.events.filter((e) => (typeof e.seq === "number" ? e.seq : 0) > after);
   return NextResponse.json({ state: record.state, events });
 }

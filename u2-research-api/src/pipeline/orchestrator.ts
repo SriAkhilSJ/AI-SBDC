@@ -57,10 +57,21 @@ export async function runPipeline(record: RunRecord): Promise<void> {
   let assemblyMs = 0;
   let partialCount = 0;
 
+  // Generation token: a reconnected stream may restart a stalled pipeline on
+  // the same record. Any stale runner from an earlier generation stops
+  // emitting so two pipelines never interleave events.
+  const gen = (record.pipelineGen = (record.pipelineGen ?? 0) + 1);
+  const alive = (): boolean => (record.pipelineGen ?? 0) === gen;
+  record.lastBeat = Date.now();
+
   // RES2 watchdog: any silent stretch beyond the idle window ends the run
   // as `interrupted` with the stream closed.
   let lastActivity = Date.now();
   const watchdog = setInterval(() => {
+    if (!alive()) {
+      clearInterval(watchdog);
+      return;
+    }
     if (Date.now() - lastActivity > IDLE_WINDOW_MS && record.state !== "complete") {
       clearInterval(watchdog);
       if (record.state !== "failed" && record.state !== "interrupted") {
@@ -70,9 +81,11 @@ export async function runPipeline(record: RunRecord): Promise<void> {
   }, 1_000);
   const touch = (): void => {
     lastActivity = Date.now();
+    record.lastBeat = lastActivity;
   };
 
   const emit = (event: Parameters<typeof appendEvent>[1]): void => {
+    if (!alive()) return;
     touch();
     appendEvent(record, event);
   };
@@ -86,6 +99,7 @@ export async function runPipeline(record: RunRecord): Promise<void> {
       () => emit({ type: "progress", text: progress("still framing — the model is taking a moment") }),
       () => planSectors(record.request.text, record.request.place),
     );
+    if (!alive()) return;
     if (plan.planned) record.shortlist = plan.sectors;
     emit({ type: "progress", text: progress(`shortlisted ${record.shortlist.length} candidate sectors`) });
 
@@ -99,6 +113,7 @@ export async function runPipeline(record: RunRecord): Promise<void> {
       () => emit({ type: "progress", text: progress("sources are slow — still checking") }),
       () => collectSectorFeeds(record.shortlist, record.request.place),
     );
+    if (!alive()) return;
     outcomes.push(...collected);
     feedsMs = Date.now() - feedsStart;
     record.feedDead = outcomes.reduce((n, o) => n + o.results.filter((r) => !r.ok).length, 0);
@@ -160,6 +175,7 @@ export async function runPipeline(record: RunRecord): Promise<void> {
         answer = null;
         emit({ type: "progress", text: progress(`model slow for ${spec.sector} — continuing`) });
       }
+      if (!alive()) return;
       flushDelta();
       modelMs += Date.now() - modelStart;
       if (answer) record.modelRetries += answer.retries;
@@ -220,6 +236,7 @@ export async function runPipeline(record: RunRecord): Promise<void> {
           messages: recommendationPrompt(record.request.place, record.request.text, summaries, seeds),
         }),
     ).catch(() => null);
+    if (!alive()) return;
     if (recommendation) record.modelRetries += recommendation.retries;
 
     let payload;
@@ -256,6 +273,7 @@ export async function runPipeline(record: RunRecord): Promise<void> {
       );
     }
     assemblyMs = Date.now() - assemblyStart;
+    if (!alive()) return;
     record.draft = payload;
     emit({ type: "complete", report: payload });
     setState(record, "complete");
@@ -270,6 +288,7 @@ export async function runPipeline(record: RunRecord): Promise<void> {
       feed_dead: record.feedDead,
     });
   } catch (error) {
+    if (!alive()) return;
     if (error instanceof ModelError) {
       emitError(record, error.failure);
       return;

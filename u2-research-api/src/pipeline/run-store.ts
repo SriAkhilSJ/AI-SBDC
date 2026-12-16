@@ -32,6 +32,12 @@ export interface RunRecord {
   modelRetries: number;
   feedDead: number;
   feedRetried: number;
+  /** Heartbeat updated on every emitted event / keepalive tick (mobile reconnect). */
+  lastBeat?: number;
+  /** Generation counter: a restarted pipeline invalidates any stale runner. */
+  pipelineGen?: number;
+  /** Promise of the currently running pipeline (or undefined). */
+  pipelinePromise?: Promise<void>;
 }
 
 type Store = Map<string, RunRecord>;
