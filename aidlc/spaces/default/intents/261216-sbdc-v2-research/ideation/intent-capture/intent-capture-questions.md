@@ -197,3 +197,16 @@ E. Not applicable.
 X. Other (please specify)
 
 [Answer]: A. The 12-hour target is an MVP delivery constraint for a working end-to-end demonstration, not a claim of production readiness or complete industry coverage [2026-12-16T17:23:42Z, **Mode:** chat]
+
+## Assumption Confirmation
+
+The following assumption needs confirmation before the stage approval gate:
+
+- The in-product research-plan approver is a human role whose identity is not yet confirmed; the project owner is the separate governance decision-maker. [Q3][Q10] [assumption]
+
+Options:
+
+A. Accept assumptions
+B. Convert to follow-up questions
+
+[Answer]: A. Accept assumptions

@@ -27,4 +27,4 @@
 
 ## Assumptions & Open Questions
 
-- The identity of the in-product research-plan approver is not yet confirmed. [Q10] [assumption]
+- The in-product research-plan approver is a human role whose identity is not yet confirmed; the project owner is the separate governance decision-maker. [Q3][Q10] [assumption]
