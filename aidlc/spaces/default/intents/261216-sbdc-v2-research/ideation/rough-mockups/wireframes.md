@@ -337,16 +337,14 @@ Never label a stopped run as Completed.
 
 ```text
 +---------------------------+
-| AI-SBDC           [Menu]  |
-| [Switch light] [New]      |
+| AI-SBDC          [Menu]   |
+| [Switch light]            |
+| [+ New research]          |
 |---------------------------|
-| History (collapsible)     |
+| History [expand]          |
 |---------------------------|
-| Let's build your next     |
-| business.                 |
-| Tell me your idea...      |
-|                           |
-| You: I want to start...   |
+| You: I want to start a    |
+| protein snacks business...|
 |                           |
 | AI-SBDC [Researching]     |
 | Let's understand this     |
@@ -355,7 +353,9 @@ Never label a stopped run as Completed.
 |  (v) Identifying market   |
 |  (o) Preparing plan ...   |
 |                           |
-| [Continue conversation]   |
+| (streaming continues;     |
+|  hero appears only for a  |
+|  new/empty research)      |
 |                           |
 |---------------------------|
 | Describe your idea...     |

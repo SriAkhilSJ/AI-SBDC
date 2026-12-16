@@ -981,10 +981,7 @@
           });
 
           var restartBtn = reportSections.querySelector('#restart-btn');
-          restartBtn.addEventListener('click', function () {
-            if (input) { input.focus(); input.placeholder = 'I want to start a new business...'; }
-            announce('Ready for a new research idea');
-          });
+          restartBtn.addEventListener('click', showEmptyState);
 
           if (runStatus) { runStatus.textContent = 'Complete'; runStatus.className = 'status-pill'; }
           announce('Research report complete');
@@ -1014,8 +1011,22 @@
         if (input) input.value = '';
         startDemo().catch(function () {});
       }
+      function showEmptyState() {
+        demoRun++;
+        playing = false;
+        conversation.innerHTML = '';
+        if (hero) hero.hidden = false;
+        if (runStatus) { runStatus.textContent = 'New research'; runStatus.className = 'status-pill'; }
+        if (input) {
+          input.value = '';
+          input.placeholder = 'I want to start a protein snacks business in India...';
+          input.focus();
+        }
+        announce('New research ready. Describe your idea.');
+        if (chatScroll) chatScroll.scrollTop = 0;
+      }
       if (replayBtn) replayBtn.addEventListener('click', replay);
-      if (newBtn) newBtn.addEventListener('click', function () { replay(); if (input) input.focus(); });
+      if (newBtn) newBtn.addEventListener('click', showEmptyState);
 
       var retryDemoBtn = document.getElementById('retry-demo-btn');
       if (retryDemoBtn) {
