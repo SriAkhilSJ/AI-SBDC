@@ -2,7 +2,7 @@
 
 Grounded in the intent statement (`ideation/intent-capture/intent-statement.md`), the scope document (`ideation/scope-definition/scope-document.md`), the intent backlog (`ideation/scope-definition/intent-backlog.md`), and the confirmed answers in `rough-mockups-questions.md` (Q1–Q7).
 
-The flow is presented inside AI-SBDC as a chat-first premium AI conversation platform (not a traditional research dashboard): one continuous conversation with a minimal sidebar (navigation and research history only), hero prompt “Let's build your next business.” for new research, real progressive streaming text, inline research activity backed by actual backend events, compact citations beside findings, expandable details collapsed until needed, an always-accessible bottom composer, elegant dark/light themes, refined typography, and reduced-motion support. Underneath, the workflow remains Director → Approval → Researchers → Auditor; approved project scope is not reopened.
+The flow is presented inside AI-SBDC as a chat-first premium AI conversation platform (not a traditional research dashboard): one continuous full-width, left-aligned conversation beside a minimal sidebar (navigation and research history only), hero prompt “Let's build your next business.” for new research, real progressive streaming text, inline research activity and streamable inline tool cards (web search, evidence extraction, PDF writing/export) backed by actual backend events, compact citations beside findings, expandable details collapsed until needed, an always-accessible bottom composer, elegant dark/light themes, refined typography, and reduced-motion support. Underneath, the workflow remains Director → Approval → Researchers → Auditor; approved project scope is not reopened.
 
 ## Happy Path
 
@@ -190,9 +190,11 @@ Bounded rework cycle 1 of 2
 
 ## Flow Presentation Rules
 
-- Chat-first: one continuous conversation, not a dashboard card grid; minimal sidebar contains only navigation and research history.
-- New research opens with hero “Let's build your next business.” and “Tell me your idea. I'll investigate the opportunity, gather evidence and challenge the assumptions.”
-- Real progressive streaming text; show actual backend research activity inline in the conversation — not fake animated progress. Research must never look complete while streaming.
+- Chat-first: one continuous full-width, left-aligned conversation, not a dashboard card grid or centered narrow column; minimal sidebar contains only navigation and research history; composer spans the available width.
+- New research opens with left-aligned hero “Let's build your next business.” and “Tell me your idea. I'll investigate the opportunity, gather evidence and challenge the assumptions.”
+- Real progressive streaming text; every AI response streams progressively. Research activity and tool invocations appear inline in the conversation as first-class items (web search, evidence extraction, PDF writing/export, etc.) — not fake animated progress or a separate progress dashboard. Research must never look complete while streaming.
+- Streamable tool cards update in place by stable invocation ID through queued → running → completed/error; results remain visible after completion; errors preserve partial output and offer safe retry. PDF export shows discrete preparation/writing/completion stages unless real progress events exist — never fake a percentage.
+- Backend publishes SSE events as work happens: assistant text deltas, research activity, tool queued/started/output/completed/failed, evidence discovered, auditor started/completed, report section deltas, run completed/failed. Reconnect resumes from the last acknowledged event without duplicate runs, tool cards, or tool executions.
 - Plan approval pauses the same conversation; after approval, research/evidence/Auditor/report continue in that same thread.
 - Compact citations appear beside relevant findings; source records show URL, retrieval date, excerpt preview. Evidence details always show clickable source links and retrieval dates.
 - Reconnecting resumes the existing run; never creates a duplicate run.
@@ -209,7 +211,8 @@ Bounded rework cycle 1 of 2
 | Empty first use | Hero “Let's build your next business.” + “Tell me your idea. I'll investigate the opportunity, gather evidence and challenge the assumptions.” + composer; no blank screen and no template fallback |
 | Director planning (loading) | Inline activity steps “Understanding your business idea / Identifying relevant market research / Preparing research plan…” + skeleton lines; nothing researched yet |
 | Plan generation failed | Error alert with plain explanation and Try again; input preserved; no approval card |
-| Loading / streaming | Inline research activity + progressive text; live status announced politely; not complete; compact citations beside findings |
+| Loading / streaming | Progressive text + inline research activity; live status announced politely; not complete; compact citations beside findings |
+| Streamable tool cards | First-class inline conversation items for web search, evidence extraction, PDF writing/export and future tools; queued → running → completed/error; update in place by invocation ID; results stay visible; partial output preserved |
 | Approval pending | Inline plan with clear status; Approve and Reject plan / Revise idea controls |
 | Validation error | Field-level message near composer; typed content kept; no run created |
 | Provider / network error | Plain-language explanation and retry; no fabricated fallback |

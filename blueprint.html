@@ -9,8 +9,7 @@
       --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
       --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
       --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
-      --radius: 16px;
-      --radius-sm: 10px;
+      --radius: 14px;
     }
     :root[data-theme="dark"] {
       --bg: #0b0d0f;
@@ -31,6 +30,7 @@
       --warn: #d7b16c;
       --warn-soft: rgba(215, 177, 108, .11);
       --bad: #e19a8f;
+      --bad-soft: rgba(225, 154, 143, .12);
       --bubble: #1a2226;
       --glass: rgba(16, 20, 23, .86);
       --shadow: 0 30px 90px rgba(0, 0, 0, .5);
@@ -56,6 +56,7 @@
       --warn: #78591d;
       --warn-soft: rgba(120, 89, 29, .10);
       --bad: #8f3c31;
+      --bad-soft: rgba(143, 60, 49, .10);
       --bubble: #ece6da;
       --glass: rgba(255, 253, 248, .88);
       --shadow: 0 24px 60px rgba(67, 51, 28, .14);
@@ -66,10 +67,7 @@
     html, body { margin: 0; padding: 0; }
     body {
       min-height: 100vh;
-      background:
-        radial-gradient(1100px 520px at 78% -10%, var(--accent-soft), transparent 62%),
-        radial-gradient(800px 440px at 6% 108%, var(--accent-soft), transparent 60%),
-        var(--bg);
+      background: var(--bg);
       color: var(--ink);
       font: 14px/1.6 var(--sans);
       -webkit-font-smoothing: antialiased;
@@ -84,19 +82,22 @@
       position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
       overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
+    .muted { color: var(--muted); }
+    .small { font-size: 11.5px; }
 
-    /* Page wrapper */
-    .page { max-width: 1440px; margin: 0 auto; padding: 16px 18px 42px; }
+    /* Full-width app shell — no centered narrow column */
+    .page { width: 100%; max-width: none; margin: 0; padding: 0; }
     .app-frame {
-      height: calc(100vh - 32px);
-      min-height: 680px;
+      width: 100%;
+      height: 100dvh;
+      min-height: 0;
       display: grid;
       grid-template-columns: 248px minmax(0, 1fr);
       background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 20px;
+      border: 0;
+      border-radius: 0;
       overflow: hidden;
-      box-shadow: var(--shadow);
+      box-shadow: none;
     }
 
     /* Minimal sidebar */
@@ -136,40 +137,39 @@
     .dot.warn { background: var(--warn); }
     .side-foot { padding: 10px 5px 0; border-top: 1px solid var(--line-soft); color: var(--faint); font-size: 10px; line-height: 1.5; }
 
-    /* Conversation area */
+    /* Chat area */
     .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: transparent; }
     .chat-top {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 24px; border-bottom: 1px solid var(--line-soft);
+      padding: 12px 32px; border-bottom: 1px solid var(--line-soft);
       background: var(--glass); backdrop-filter: blur(12px);
     }
-    .chat-top .bowl { min-width: 0; }
     .chat-top .kicker { display: block; font-size: 9.5px; text-transform: uppercase; letter-spacing: .15em; color: var(--faint); }
-    .chat-top strong { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 520px; }
-    .top-actions { display: flex; align-items: center; gap: 8px; }
-    .theme-btn {
+    .chat-top strong { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .ghost-btn, .theme-btn {
       border: 1px solid var(--line); background: var(--panel); color: var(--ink-soft);
       border-radius: 999px; padding: 5px 10px; font-size: 11px;
     }
-    .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .ghost-btn:hover, .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
     .status-pill { border: 1px solid var(--line); border-radius: 999px; padding: 4px 9px; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
     .status-pill.live { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
 
-    .chat-scroll { flex: 1; overflow-y: auto; padding: 26px 24px 20px; }
-    .chat-col { max-width: 780px; margin: 0 auto; }
+    .chat-scroll { flex: 1; overflow-y: auto; padding: 24px 32px; }
+    .chat-col { width: 100%; max-width: none; margin: 0; }
 
     /* Hero */
-    .hero { padding: 8px 0 26px; text-align: center; }
+    .hero { text-align: left; padding: 8px 0 24px; }
     .hero .hero-kicker { margin: 0 0 10px; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
-    .hero h1 { margin: 0; font: 400 clamp(30px, 4.3vw, 42px)/1.15 var(--serif); letter-spacing: -.02em; color: var(--ink); }
-    .hero p { margin: 12px auto 0; max-width: 580px; color: var(--muted); font-size: 13.5px; }
-    .example-note { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; color: var(--faint); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
-    .example-note::before, .example-note::after { content: ""; height: 1px; flex: 1; background: var(--line-soft); }
+    .hero h1 { margin: 0; font: 400 clamp(30px, 4vw, 44px)/1.15 var(--serif); letter-spacing: -.02em; color: var(--ink); }
+    .hero p { margin: 12px 0 0; max-width: 760px; color: var(--muted); font-size: 13.5px; }
+    .demo-note { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; padding: 4px 10px; border: 1px dashed var(--line-strong); border-radius: 999px; color: var(--faint); font-size: 10px; }
+    .demo-note::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
     /* Chat messages */
     .user-turn { display: flex; justify-content: flex-end; margin-bottom: 24px; }
     .user-bubble {
-      max-width: 78%; background: var(--bubble); border: 1px solid var(--line); border-radius: 18px 18px 5px 18px;
+      max-width: 76%; background: var(--bubble); border: 1px solid var(--line); border-radius: 18px 18px 5px 18px;
       padding: 11px 15px; font-size: 13px; color: var(--ink);
     }
     .user-bubble small { display: block; margin-top: 5px; color: var(--faint); font-size: 10px; }
@@ -177,31 +177,28 @@
     .ai-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 9px; font-size: 11.5px; color: var(--muted); }
     .ai-mark { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--line-strong); font-size: 8.5px; font-weight: 700; letter-spacing: .05em; }
     .ai-head strong { color: var(--ink); font-weight: 600; }
-    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; margin-left: 2px; }
-    .status-dot.pulse { animation: pulse 1.5s ease-in-out infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+    .ai-stream { min-height: 20px; }
     .ai-text { margin: 0 0 10px; color: var(--ink-soft); font-size: 13.5px; }
     .ai-text.lead { color: var(--ink); font-size: 14px; }
-    .cursor { display: inline-block; width: 6px; height: 14px; background: var(--accent); vertical-align: -2px; margin-left: 3px; animation: blink 1.1s steps(1) infinite; }
+    .streaming-cursor { display: inline-block; width: 6px; height: 14px; background: var(--accent); vertical-align: -2px; margin-left: 3px; animation: blink 1.1s steps(1) infinite; }
     @keyframes blink { 50% { opacity: 0; } }
-    .muted { color: var(--muted); }
-    .small { font-size: 11.5px; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; margin-left: 2px; animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
 
     /* Inline activity */
-    .activity-steps { list-style: none; margin: 12px 0 8px; padding: 0; display: grid; gap: 0; max-width: 620px; }
+    .activity-steps { list-style: none; margin: 12px 0 8px; padding: 0; display: grid; gap: 0; }
     .activity-steps li { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; color: var(--ink-soft); font-size: 12.5px; border-bottom: 1px solid var(--line-soft); }
     .activity-steps li:last-child { border-bottom: 0; }
-    .activity-icon { width: 16px; height: 16px; flex: 0 0 16px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; font-size: 9px; color: var(--accent); margin-top: 3px; }
+    .activity-icon { width: 16px; height: 16px; flex: 0 0 16px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; font-size: 9px; color: var(--faint); margin-top: 3px; }
     .activity-steps li.done .activity-icon { color: var(--ok); border-color: var(--ok); }
     .activity-steps li.active .activity-icon { color: var(--accent); border-color: var(--accent); }
     .activity-steps li.queued { color: var(--faint); }
+    .activity-steps li.active .activity-icon { animation: none; }
     .activity-steps .a-meta { color: var(--faint); font-size: 11px; margin-left: 4px; }
-    .dots::after { content: ""; animation: dots 1.5s steps(4, end) infinite; }
-    @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 
     /* Inline plan */
     .plan-block { border-left: 2px solid var(--accent); padding: 2px 0 2px 16px; margin: 6px 0 4px; }
-    .plan-block h2 { margin: 0 0 4px; font: 400 18px/1.25 var(--serif); color: var(--ink); }
+    .plan-block h2 { margin: 0 0 4px; font: 400 19px/1.25 var(--serif); color: var(--ink); }
     .plan-block p { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
     .plan-list { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 0; }
     .plan-list li { display: flex; gap: 11px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); color: var(--ink-soft); font-size: 12.5px; }
@@ -216,17 +213,34 @@
     .btn.ghost { background: transparent; }
     .inline-note { margin: 11px 0 0; color: var(--muted); font-size: 11.5px; }
 
-    /* Streaming turn */
-    .divider { display: flex; align-items: center; gap: 12px; margin: 26px 0 20px; color: var(--faint); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; }
-    .divider::before, .divider::after { content: ""; height: 1px; flex: 1; background: var(--line-soft); }
-    .stream-lines { margin: 0 0 10px; display: grid; gap: 8px; }
-    .stream-lines p { margin: 0; }
-    .skeleton-row { display: grid; gap: 6px; margin: 10px 0 12px; max-width: 560px; }
-    .skeleton { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--skeleton), var(--shimmer), var(--skeleton)); background-size: 220% 100%; animation: shimmer 1.7s linear infinite; }
-    .skeleton.w85 { width: 85%; } .skeleton.w65 { width: 65%; } .skeleton.w75 { width: 75%; }
-    @keyframes shimmer { to { background-position: -220% 0; } }
+    /* Streaming tool cards */
+    .tool-card {
+      margin: 12px 0 14px; padding: 11px 13px; border: 1px solid var(--line-soft);
+      border-left: 2px solid var(--line-strong); border-radius: 0 10px 10px 0; background: var(--panel);
+      max-width: 100%;
+    }
+    .tool-card[data-state="running"] { border-left-color: var(--accent); }
+    .tool-card[data-state="completed"] { border-left-color: var(--ok); }
+    .tool-card[data-state="error"] { border-left-color: var(--bad); }
+    .tool-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+    .tool-icon { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 11px; flex: 0 0 22px; }
+    .tool-head h3 { margin: 0; font-size: 12.5px; font-weight: 650; color: var(--ink); }
+    .tool-pill { margin-left: auto; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; font-size: 10px; color: var(--muted); background: var(--bg-2); display: inline-flex; align-items: center; gap: 5px; }
+    .tool-card[data-state="running"] .tool-pill { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
+    .tool-card[data-state="completed"] .tool-pill { color: var(--ok); border-color: var(--ok-soft); background: var(--ok-soft); }
+    .tool-card[data-state="error"] .tool-pill { color: var(--bad); border-color: var(--bad-soft); background: var(--bad-soft); }
+    .tool-desc { margin: 0 0 7px; color: var(--ink-soft); font-size: 12px; }
+    .tool-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+    .tool-steps li { display: flex; align-items: flex-start; gap: 7px; color: var(--muted); font-size: 11.5px; }
+    .tool-steps li::before { content: "·"; color: var(--faint); width: 8px; }
+    .tool-steps li.done { color: var(--ink-soft); }
+    .tool-steps li.done::before { content: "✓"; color: var(--ok); }
+    .tool-steps li.running::before { content: "◌"; color: var(--accent); }
+    .tool-result { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line-soft); color: var(--ink-soft); font-size: 12px; }
+    .tool-result strong { color: var(--ink); }
+    .tool-card details.details { margin-top: 7px; }
 
-    /* Citations and sources */
+    /* Sources and citations */
     .cite {
       display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px;
       padding: 0 4px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
@@ -258,6 +272,7 @@
     .report li { margin: 0; }
     .report .limitation { color: var(--muted); }
     .report-actions { margin-top: 18px; }
+    .export-status { margin-top: 6px; min-height: 17px; color: var(--muted); font-size: 11.5px; }
 
     /* Details */
     details.details { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line-soft); }
@@ -265,35 +280,38 @@
     details.details p { margin: 7px 0 0; color: var(--muted); font-size: 11.5px; }
     .svc { font-family: var(--mono); font-size: 10px; color: var(--faint); }
 
-    /* Composer */
-    .composer { padding: 12px 24px 18px; border-top: 1px solid var(--line-soft); background: var(--glass); backdrop-filter: blur(12px); }
-    .composer-inner { max-width: 780px; margin: 0 auto; }
+    /* Composer — full width, left aligned */
+    .composer { padding: 12px 32px 18px; border-top: 1px solid var(--line-soft); background: var(--glass); backdrop-filter: blur(12px); }
+    .composer-inner { width: 100%; max-width: none; margin: 0; }
     .composer-hint { margin: 0 0 6px 2px; color: var(--faint); font-size: 10.5px; }
     .composer-box { display: flex; align-items: flex-end; gap: 10px; border: 1px solid var(--line-strong); background: var(--panel); border-radius: 18px; padding: 9px 9px 9px 15px; }
     .composer-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
     .composer textarea { flex: 1; min-height: 46px; max-height: 150px; resize: vertical; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; padding: 5px 0; }
     .composer textarea::placeholder { color: var(--faint); }
-    .send-btn { flex: 0 0 auto; height: 36px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 12px; line-height: 1; font-weight: 650; }
+    .send-btn { flex: 0 0 auto; height: 36px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 650; }
     .send-btn:hover { filter: brightness(1.06); }
-    .export-status { margin-top: 6px; min-height: 17px; color: var(--muted); font-size: 11.5px; }
+    .send-btn:disabled { opacity: .5; cursor: not-allowed; }
 
-    /* Below-app explanatory sections */
-    .below { max-width: 1240px; margin: 26px auto 0; }
+    /* Below the app: blueprint notes and states */
+    .below { width: 100%; max-width: none; margin: 0; padding: 24px 32px 40px; border-top: 1px solid var(--line-soft); background: var(--bg); }
     .below h2 { margin: 0 0 12px; font: 400 20px/1.2 var(--serif); }
     .state-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .state-card { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 13px; background: var(--panel); }
     .state-card h4 { margin: 0 0 5px; font-size: 12px; color: var(--ink); }
     .state-card p { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.55; }
-    .notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+    .notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
     .note-box { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--panel); }
     .note-box h3 { margin: 0 0 8px; font: 400 15px/1.2 var(--serif); }
     .note-box ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; color: var(--ink-soft); font-size: 11.5px; }
     .note-box code { background: var(--bg-2); border: 1px solid var(--line-soft); border-radius: 4px; padding: 1px 4px; font-size: 10.5px; }
-    .footer-note { max-width: 1240px; margin: 18px auto 0; color: var(--faint); font-size: 10.5px; }
+    .footer-note { margin: 18px 0 0; color: var(--faint); font-size: 10.5px; }
+    .tool-state-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .tool-state { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--panel); font-size: 11.5px; }
+    .tool-state strong { display: block; margin-bottom: 3px; color: var(--ink); font-size: 11.5px; }
+    .tool-state span { color: var(--muted); }
 
     @media (max-width: 900px) {
-      .page { padding: 0 0 28px; }
-      .app-frame { height: auto; min-height: calc(100vh - 0px); border-radius: 0; border-left: 0; border-right: 0; grid-template-columns: 1fr; }
+      .app-frame { height: auto; min-height: 100dvh; grid-template-columns: 1fr; }
       .sidebar { border-right: 0; border-bottom: 1px solid var(--line-soft); padding: 11px 12px 10px; }
       .side-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 0 9px; }
       .brand { padding: 0; }
@@ -304,29 +322,28 @@
       .side-foot { display: none; }
       .chat-top { padding: 10px 14px; }
       .chat-scroll { padding: 18px 14px 16px; overflow: visible; }
-      .hero { padding-top: 4px; }
       .composer { padding: 10px 14px 14px; position: sticky; bottom: 0; }
+      .below { padding: 20px 14px 30px; }
       .state-grid, .notes-grid { grid-template-columns: 1fr; }
-      .below { padding: 0 14px; }
+      .tool-state-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 560px) {
       .top-actions { gap: 5px; }
-      .theme-btn { font-size: 10px; padding: 4px 8px; }
+      .theme-btn, .ghost-btn { font-size: 10px; padding: 4px 8px; }
       .status-pill { font-size: 9.5px; padding: 3px 7px; }
-      .chat-top strong { max-width: 52vw; }
       .user-bubble { max-width: 92%; }
       .composer-hint { display: none; }
+      .tool-state-grid { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-      .cursor { display: none; }
+      .streaming-cursor, .live-dot { display: none; }
     }
   </style>
 </head>
 <body>
   <div class="page">
-    <main class="app-frame" aria-label="AI-SBDC Research Desk chat-first blueprint">
-      <!-- Minimal sidebar: navigation and research history only -->
+    <main class="app-frame" aria-label="AI-SBDC Research Desk streamable chat-first blueprint">
       <aside class="sidebar" aria-label="Research history sidebar">
         <div class="side-top">
           <div class="brand">
@@ -340,7 +357,7 @@
           <li>
             <button type="button" class="active" aria-current="true">
               <span class="title">Protein snacks · India</span>
-              <span class="meta"><span class="dot live"></span>In progress · Plan ready</span>
+              <span class="meta"><span class="dot live"></span>In progress · streaming</span>
             </button>
           </li>
           <li>
@@ -368,18 +385,19 @@
             </button>
           </li>
         </ul>
-        <p class="side-foot">Blueprint preview · single continuous conversation</p>
+        <p class="side-foot">Blueprint preview · streamable conversation + tool cards</p>
       </aside>
 
       <section class="chat" aria-label="AI-SBDC conversation">
         <header class="chat-top">
-          <div class="bowl">
-            <span class="kicker">Conversation · chat-first design</span>
+          <div>
+            <span class="kicker">Conversation · chat-first streamable blueprint demo</span>
             <strong>Protein snacks business · India</strong>
           </div>
           <div class="top-actions">
+            <button class="ghost-btn" type="button" id="replay-btn">Replay demo</button>
             <button class="theme-btn" type="button" id="theme-btn">Switch to light theme</button>
-            <span class="status-pill" id="run-status">Researching</span>
+            <span class="status-pill live" id="run-status">Researching</span>
           </div>
         </header>
 
@@ -389,203 +407,15 @@
               <p class="hero-kicker">AI-SBDC · New research</p>
               <h1 id="hero-title">Let's build your next business.</h1>
               <p>Tell me your idea. I'll investigate the opportunity, gather evidence and challenge the assumptions.</p>
+              <span class="demo-note">Interactive blueprint demo · simulated streaming events; real product uses backend SSE</span>
             </section>
 
-            <div class="example-note" aria-hidden="true">Example conversation · placeholder content</div>
-
-            <!-- User message -->
-            <div class="user-turn">
-              <div class="user-bubble">
-                I want to start a protein snacks business in India...
-                <small>You · just now</small>
-              </div>
-            </div>
-
-            <!-- AI understanding / planning -->
-            <section class="ai-turn" aria-labelledby="turn-1-label">
-              <div class="ai-head">
-                <span class="ai-mark" aria-hidden="true">AI</span>
-                <strong id="turn-1-label">AI-SBDC</strong>
-                <span class="status-pill live" id="stream-pill">Researching</span>
-              </div>
-              <p class="ai-text lead">Let's understand this opportunity first.</p>
-              <p class="ai-text">I'm identifying the relevant research areas before creating your research plan.<span class="cursor" aria-hidden="true"></span></p>
-
-              <ol class="activity-steps" aria-label="Research planning activity">
-                <li class="done"><span class="activity-icon" aria-hidden="true">✓</span><span>Understanding your business idea <span class="a-meta">· objectives, constraints and place captured</span></span></li>
-                <li class="done"><span class="activity-icon" aria-hidden="true">✓</span><span>Identifying relevant market research</span></li>
-                <li class="active"><span class="activity-icon" aria-hidden="true">◌</span><span>Preparing research plan <span class="dots" aria-hidden="true"></span></span></li>
-              </ol>
-              <p class="ai-text muted">The research plan will appear here for your approval before execution.</p>
-              <details class="details">
-                <summary>Detailed planning log (collapsed by default)</summary>
-                <p>Placeholder detailed event log: idea parsed, objectives identified, task candidates generated. Visible only when expanded.</p>
-              </details>
-            </section>
-
-            <!-- Plan inline in the same conversation -->
-            <section class="ai-turn plan-turn" aria-labelledby="plan-heading">
-              <div class="ai-head">
-                <span class="ai-mark" aria-hidden="true">AI</span>
-                <strong>AI-SBDC</strong>
-                <span class="tag warn" id="plan-status">Plan awaiting approval</span>
-              </div>
-              <div class="plan-block">
-                <h2 id="plan-heading">Here's the research plan I'd run for this idea.</h2>
-                <p>Nothing has been researched yet. Your approval starts the investigation.</p>
-                <ol class="plan-list" aria-label="Dynamic research tasks">
-                  <li><span class="plan-num">1</span><span><strong>Market demand</strong> — protein-preserved healthy snacks in India; demand signals and growth.</span></li>
-                  <li><span class="plan-num">2</span><span><strong>Competitor landscape</strong> — direct and indirect competitors, products, pricing and positioning.</span></li>
-                  <li><span class="plan-num">3</span><span><strong>Evidence gaps</strong> — material claims that need traceable sources and independent corroboration.</span></li>
-                </ol>
-                <p class="plan-note">Tasks are generated for this idea — not a fixed template. Optional P1 areas are not automatic tasks.</p>
-                <div class="actions">
-                  <button class="btn primary" type="button" id="approve-btn">Approve plan</button>
-                  <button class="btn ghost" type="button" id="reject-btn">Reject plan / Revise idea</button>
-                </div>
-                <p class="inline-note" id="plan-action-status" role="status">Research cannot start until you approve this plan.</p>
-              </div>
-            </section>
-
-            <div class="divider" aria-hidden="true">After approval · same conversation continues</div>
-
-            <div id="continuation">
-              <!-- Streaming research inline -->
-              <section class="ai-turn" aria-labelledby="turn-research-label">
-                <div class="ai-head">
-                  <span class="ai-mark" aria-hidden="true">AI</span>
-                  <strong id="turn-research-label">AI-SBDC</strong>
-                  <span class="status-pill live">Researching</span>
-                </div>
-                <p class="ai-text lead">Plan approved. I'll start with market demand and competitor evidence, then have the Auditor challenge anything unsupported.</p>
-
-                <ol class="activity-steps" aria-label="Live research activity">
-                  <li class="done"><span class="activity-icon" aria-hidden="true">✓</span><span><strong>Market Intelligence</strong> — searching market sources and extracting findings</span></li>
-                  <li class="active"><span class="activity-icon" aria-hidden="true">◌</span><span><strong>Competitor Intelligence</strong> — comparing products, pricing and positioning <span class="dots" aria-hidden="true"></span></span></li>
-                  <li class="queued"><span class="activity-icon" aria-hidden="true">○</span><span><strong>Evidence Auditor</strong> — will validate claims and request bounded rework</span></li>
-                </ol>
-
-                <div class="skeleton-row" aria-hidden="true">
-                  <div class="skeleton w85"></div>
-                  <div class="skeleton w65"></div>
-                  <div class="skeleton w75"></div>
-                </div>
-                <p class="ai-text muted">Live status (announced politely, not every token): “Researching 2 of 3 areas. Report is not complete.”</p>
-
-                <details class="details">
-                  <summary>Detailed research logs (collapsed by default)</summary>
-                  <p>Placeholder detailed event log: source fetched, extraction started, claims pending validation. Live events come from the backend — not fake animated progress.</p>
-                </details>
-              </section>
-
-              <!-- Evidence inline with compact citations -->
-              <section class="ai-turn" aria-labelledby="evidence-label">
-                <div class="ai-head">
-                  <span class="ai-mark" aria-hidden="true">AI</span>
-                  <strong id="evidence-label">AI-SBDC</strong>
-                  <span class="tag">Evidence discovered</span>
-                </div>
-                <p class="ai-text">Healthier snacking demand appears to be rising in metro India<a class="cite" href="#src-1" aria-label="Source 1">1</a>, while competitor pricing varies by pack size and positioning<a class="cite" href="#src-2" aria-label="Source 2">2</a>.</p>
-                <p class="ai-text muted">Partial finding — final claims are still being validated by the Auditor.</p>
-
-                <div class="source-list" aria-label="Evidence sources">
-                  <div class="source-row" id="src-1">
-                    <span class="source-num" aria-hidden="true">1</span>
-                    <div>
-                      <span class="source-title">Placeholder industry article</span>
-                      <a class="source-link" href="#source-placeholder-1" onclick="return false">source.example/placeholder-market-note</a>
-                      <span class="source-meta">Retrieved 16 Dec 2026</span>
-                      <p class="source-excerpt">“Excerpt placeholder: a short supporting quote from the source would appear here.”</p>
-                      <details class="details">
-                        <summary>Full raw excerpt and technical metadata</summary>
-                        <p>Placeholder full raw excerpt text. Visible only when expanded.</p>
-                        <p class="svc">mime: text/html · fetched_ms: 000 · checksum: placeholder</p>
-                      </details>
-                    </div>
-                  </div>
-                  <div class="source-row" id="src-2">
-                    <span class="source-num" aria-hidden="true">2</span>
-                    <div>
-                      <span class="source-title">Placeholder competitor listing</span>
-                      <a class="source-link" href="#source-placeholder-2" onclick="return false">source.example/placeholder-competitor-listing</a>
-                      <span class="source-meta">Retrieved 16 Dec 2026</span>
-                      <p class="source-excerpt">“Excerpt placeholder: pricing and positioning details would be quoted here.”</p>
-                      <details class="details">
-                        <summary>Full raw excerpt and technical metadata</summary>
-                        <p>Placeholder full raw excerpt text. Visible only when expanded.</p>
-                        <p class="svc">mime: text/html · fetched_ms: 000 · checksum: placeholder</p>
-                      </details>
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              <!-- Auditor inline -->
-              <section class="ai-turn" aria-labelledby="auditor-label">
-                <div class="ai-head">
-                  <span class="ai-mark" aria-hidden="true">AI</span>
-                  <strong id="auditor-label">Evidence Auditor</strong>
-                  <span class="tag warn">Rework cycle 1 of 2</span>
-                </div>
-                <div class="auditor">
-                  <div class="auditor-head">I found two claims that need stronger evidence before they can be reported as verified.</div>
-                  <div class="auditor-claim"><strong>“Demand is growing 18% per year.”</strong> — No traceable source attached. <span class="tag warn">Needs stronger evidence</span></div>
-                  <div class="auditor-claim"><strong>“Premium snack buyers will pay ₹X per pack.”</strong> — Only one weak listing found; independent source needed. <span class="tag warn">Second source requested</span></div>
-                </div>
-                <p class="ai-text muted">I've sent this back for bounded rework. Maximum two rework cycles; if still unsupported after two cycles, it becomes an estimate, assumption, or unknown — or the run stops with explicit limitations.</p>
-                <details class="details">
-                  <summary>Auditor reasoning details (summary visible; details expandable)</summary>
-                  <p>Placeholder reasoning: claim 1 lacks a traceable source; claim 2 needs an independent second source. Uses native expandable control with keyboard support and accessible label.</p>
-                </details>
-              </section>
-
-              <!-- Final report inline -->
-              <section class="ai-turn report" aria-labelledby="report-heading">
-                <div class="ai-head">
-                  <span class="ai-mark" aria-hidden="true">AI</span>
-                  <strong id="report-heading">AI-SBDC</strong>
-                  <span class="tag ok">Complete · 1 of 2 rework cycles used</span>
-                </div>
-                <p class="ai-text lead">Here's the evidence-backed report. Verified findings, estimates, assumptions, and unknowns are kept separate.</p>
-
-                <h3>Verified findings</h3>
-                <ul>
-                  <li>Placeholder verified finding tied to an evidence record.<a class="cite" href="#src-1" aria-label="Source 1">1</a></li>
-                  <li>Placeholder finding supported by two independent sources.<a class="cite" href="#src-1" aria-label="Source 1">1</a><a class="cite" href="#src-2" aria-label="Source 2">2</a></li>
-                </ul>
-
-                <h3>Estimates</h3>
-                <ul>
-                  <li>Placeholder estimate with stated basis and caveat. <span class="src muted">[estimate]</span></li>
-                </ul>
-
-                <h3>Assumptions</h3>
-                <ul>
-                  <li>Placeholder assumption pending validation. <span class="src muted">[assumption]</span></li>
-                </ul>
-
-                <h3>Unknowns &amp; limitations</h3>
-                <ul>
-                  <li class="limitation">Placeholder unknown; one source was unavailable and is reported as a limitation.<a class="cite" href="#src-1" aria-label="Source 1">1</a></li>
-                </ul>
-
-                <details class="details">
-                  <summary>Technical source metadata (collapsed by default)</summary>
-                  <p class="svc">S1 mime: text/html · fetched_ms: 000 · checksum: placeholder<br>S2 mime: text/html · fetched_ms: 000 · checksum: placeholder</p>
-                </details>
-
-                <div class="actions report-actions">
-                  <button class="btn primary" type="button" id="export-btn">Export PDF</button>
-                  <button class="btn ghost" type="button" id="restart-btn">New research</button>
-                </div>
-                <p class="export-status" id="export-status" role="status" aria-live="polite"></p>
-              </section>
-            </div>
+            <div id="conversation" aria-live="off"></div>
+            <div class="sr-only" id="live-status" role="status" aria-live="polite" aria-atomic="true"></div>
           </div>
         </div>
 
-        <!-- Always-accessible bottom composer -->
-        <form class="composer" id="composer" onsubmit="return false;">
+        <form class="composer" id="composer">
           <div class="composer-inner">
             <label class="sr-only" for="message-input">Business idea, objectives, constraints, and place</label>
             <p class="composer-hint">Describe your idea — include objectives, constraints, and place when relevant.</p>
@@ -599,89 +429,68 @@
     </main>
 
     <section class="below" aria-labelledby="states-title">
-      <h2 id="states-title">Required UI states</h2>
+      <h2 id="states-title">Streamable UI blueprint notes</h2>
       <div class="state-grid">
-        <section class="state-card" aria-labelledby="st-empty">
-          <h4 id="st-empty">Empty first-use</h4>
-          <p>Hero: “Let's build your next business.” Subtitle: “Tell me your idea. I'll investigate the opportunity, gather evidence and challenge the assumptions.” + composer. No blank screen, no hardcoded template sector.</p>
+        <section class="state-card" aria-labelledby="st-layout">
+          <h4 id="st-layout">Full-width left-aligned conversation</h4>
+          <p>No centered narrow chat column and no symmetric side gaps. The conversation uses the available width beside the 248px sidebar (32px horizontal padding); only the hero paragraph is capped for readable line length. Composer spans the same width.</p>
         </section>
-        <section class="state-card" aria-labelledby="st-planning">
-          <h4 id="st-planning">Director planning (loading)</h4>
-          <p>After Send and before the plan: inline activity steps “Understanding your business idea / Identifying relevant market research / Preparing research plan…”; skeleton lines; nothing researched yet.</p>
+        <section class="state-card" aria-labelledby="st-stream">
+          <h4 id="st-stream">Progressive streaming</h4>
+          <p>Assistant text appears as it is generated via <code>assistant.message.delta</code> events. Research activity and tool invocations stream inline in the same conversation; no separate progress dashboard. Streaming never looks finished early.</p>
         </section>
-        <section class="state-card" aria-labelledby="st-plan-fail">
-          <h4 id="st-plan-fail">Plan generation failed</h4>
-          <p>Plain-language alert: “Could not generate a research plan — provider unavailable.” Try again preserves idea, objectives, constraints, place; no approval card or research run created.</p>
+        <section class="state-card" aria-labelledby="st-tools">
+          <h4 id="st-tools">Inline streamable tool cards</h4>
+          <p>Web Search, Evidence Extraction, PDF Writing/Export, and any future tool run as first-class conversation items updating in place by stable <code>invocation_id</code>. Cards show queued → running → completed/error and preserve partial output.</p>
         </section>
-        <section class="state-card" aria-labelledby="st-validation">
-          <h4 id="st-validation">Validation error</h4>
-          <p>Field-level message near composer: “Please enter a business idea before sending.” Keep typed content; no run created.</p>
+        <section class="state-card" aria-labelledby="st-access">
+          <h4 id="st-access">Accessible streaming</h4>
+          <p>Meaningful statuses (queued, started, completed, error, approval pending) are announced via a polite live region, not every streamed token. Tool details are native expandable controls; reduced-motion disables typing/shimmer/cursor animations.</p>
         </section>
-        <section class="state-card" aria-labelledby="st-streaming">
-          <h4 id="st-streaming">Streaming / partial evidence</h4>
-          <p>Streaming text plus inline research activity; evidence appears with compact citations, preview and retrieval date; full raw excerpts/technical metadata collapsed. If a source fails, partial results remain and the gap is reported as a limitation.</p>
-        </section>
-        <section class="state-card" aria-labelledby="st-provider">
-          <h4 id="st-provider">Provider / network error</h4>
-          <p>“Research paused — could not reach the AI provider.” Try again; no fabricated fallback report or unapproved provider.</p>
+        <section class="state-card" aria-labelledby="st-outcomes">
+          <h4 id="st-outcomes">Auditor terminal outcomes</h4>
+          <p><strong>Completed with limitations</strong>: both mandatory capabilities produced usable evidence, ≥10 distinct traceable sources, unresolved claims classifiable; report generated with prominent limitations notice, PDF allowed, history status Completed with limitations.<br><strong>Stopped with limitations</strong>: mandatory capability failed, evidence insufficient for defensible report, or critical integrity failure; no report/PDF, stopping reason + gaps, Review collected evidence (read-only evidence view) / New research, history status Stopped with limitations. Never label a stopped run Completed.</p>
         </section>
         <section class="state-card" aria-labelledby="st-reconnect">
-          <h4 id="st-reconnect">Interrupted / reconnect</h4>
-          <p>Banner: “Connection lost. Reconnecting to run_7f3a9c2e… No duplicate run will be created.” Resume from saved checkpoint.</p>
-        </section>
-        <section class="state-card" aria-labelledby="st-approval">
-          <h4 id="st-approval">Approval pending</h4>
-          <p>Plan inline in conversation with “Plan awaiting approval”; nothing researched. Approve plan starts the investigation; Reject plan / Revise idea marks it Rejected, returns focus to composer, and starts a new run only after the user submits again.</p>
-        </section>
-        <section class="state-card" aria-labelledby="st-complete-limits">
-          <h4 id="st-complete-limits">Auditor outcome: Completed with limitations</h4>
-          <p>Both mandatory capabilities returned usable evidence, ≥10 distinct traceable sources across relevant areas, unresolved claims classifiable without compromising integrity. Status COMPLETED WITH LIMITATIONS with a prominent Limitations notice above Verified findings; report generated, PDF export allowed; history status Completed with limitations.</p>
-        </section>
-        <section class="state-card" aria-labelledby="st-stop-limits">
-          <h4 id="st-stop-limits">Auditor outcome: Stopped with limitations</h4>
-          <p>Mandatory capability cannot produce usable evidence, evidence insufficient for defensible report, or critical integrity failure. Status STOPPED WITH LIMITATIONS; no report/PDF; stopping reason + gaps; Review collected evidence (read-only evidence view listing records, source links, dates, excerpts, unresolved gaps — no report/PDF) / New research; history status Stopped with limitations. Never label Completed.</p>
-        </section>
-        <section class="state-card" aria-labelledby="st-mobile">
-          <h4 id="st-mobile">Mobile chat-first layout</h4>
-          <p>Single column; minimal sidebar collapses to top strip; composer stays at bottom; 44px touch targets; no horizontal overflow; same heading order/landmarks.</p>
+          <h4 id="st-reconnect">Reconnect / error</h4>
+          <p>Reconnect resumes from the last acknowledged event and reuses existing tool invocation IDs (no duplicate runs/tool cards). Provider errors show plain explanation + Try again; collected evidence remains visible; no fabricated fallback report or unapproved provider.</p>
         </section>
       </div>
-    </section>
 
-    <section class="below" aria-labelledby="notes-title">
-      <h2 id="notes-title">Blueprint notes</h2>
       <div class="notes-grid">
         <div class="note-box">
-          <h3>Chat-first interaction rules</h3>
+          <h3>Streaming backend contract</h3>
           <ul>
-            <li>Visually like a premium AI conversation; underneath remains Director → Approval → Researchers → Auditor.</li>
-            <li>One continuous conversation — no dashboard card grid.</li>
-            <li>Real streaming text and inline research activity from actual backend events (not fake animated progress).</li>
-            <li>Minimal sidebar: navigation and research history only.</li>
-            <li>Compact citations beside findings; source details show URL, retrieval date and excerpt; full raw excerpts/technical details collapsed.</li>
-            <li>Research cannot start before explicit plan approval.</li>
-            <li>Reject plan / Revise idea marks plan Rejected, returns focus to composer, no same-run automatic re-planning.</li>
-            <li>Expanded/advanced details use native controls with keyboard support and accessible labels.</li>
-            <li>Theme toggle in header labelled “Switch to light theme” / “Switch to dark theme”; resolution: saved preference first, then system theme (<code>prefers-color-scheme</code>), falling back to dark if unavailable; persist preference.</li>
+            <li>Backend publishes events as work happens (SSE for one-way run updates; existing API handles actions like approve/retry).</li>
+            <li>Suggested event envelope: <code>{ event_id, run_id, type, invocation_id, tool, status, message, timestamp }</code>.</li>
+            <li>Event types: <code>assistant.message.start</code>, <code>assistant.message.delta</code>, <code>assistant.message.complete</code>, <code>research.activity</code>, <code>tool.queued</code>, <code>tool.started</code>, <code>tool.output.delta</code>, <code>tool.completed</code>, <code>tool.failed</code>, <code>evidence.discovered</code>, <code>auditor.started</code>, <code>auditor.completed</code>, <code>report.section.delta</code>, <code>report.completed</code>, <code>run.completed</code>, <code>run.failed</code>.</li>
+            <li>Frontend updates the relevant message/tool card in place by <code>invocation_id</code>, preserves partial output, ignores duplicates, and resumes after reconnect from the last acknowledged event.</li>
+            <li>PDF export shows discrete preparation/writing/completion stages unless real progress events exist; never fake a percentage.</li>
           </ul>
         </div>
         <div class="note-box">
-          <h3>Accessibility annotations</h3>
+          <h3>Interaction &amp; accessibility rules</h3>
           <ul>
-            <li><strong>Research Desk / composer:</strong> h1 hero; h2 history; visible labels, keyboard access, focus indicator, logical landmarks; skip link to composer.</li>
-            <li><strong>Plan &amp; approval:</strong> inline heading, accessible approval controls, clear status, keyboard-operable actions.</li>
-            <li><strong>Streaming research:</strong> <code>aria-live</code> status announcements without announcing every token.</li>
-            <li><strong>Citations / sources:</strong> descriptive link text, accessible citation labels, retrieval date as text.</li>
-            <li><strong>Auditor / rework:</strong> announce status changes, identify errors and cycle count.</li>
-            <li><strong>Final report:</strong> heading hierarchy, readable contrast, accessible PDF action.</li>
-            <li><strong>Motion:</strong> respect <code>prefers-reduced-motion</code>; disable cursor blink, pulse and shimmer.</li>
-            <li><strong>Mobile:</strong> responsive stacking, 44px minimum touch targets, no horizontal overflow.</li>
+            <li>Chat-first: one continuous conversation; minimal sidebar only navigation and history; tool calls are inline conversation items, not a dashboard.</li>
+            <li>Research cannot start before explicit approval; <strong>Approve plan</strong> starts streaming; <strong>Reject plan / Revise idea</strong> marks plan Rejected, returns focus to composer, starts a new run only after user submits; no automatic same-run re-planning.</li>
+            <li>Compact citations beside findings link to source records (URL, retrieval date, excerpt preview); full raw excerpts/technical metadata/Auditor reasoning collapse by default using native controls with <code>aria-expanded</code>, keyboard support, accessible labels.</li>
+            <li>Action labels: composer submit is <strong>Send</strong>; fresh-run triggers are <strong>New research</strong>.</li>
+            <li>Theme resolution: saved preference first, then system theme (<code>prefers-color-scheme</code>), falling back to dark; header toggle labels “Switch to light theme” / “Switch to dark theme”; keyboard accessible with visible focus.</li>
+            <li>Underlying workflow remains Director → Approval → Researchers → Auditor; approved project scope is not reopened.</li>
           </ul>
         </div>
       </div>
-    </section>
 
-    <p class="footer-note">Low-fidelity HTML UI direction for review only. Placeholder sources/claims are illustrative, not real evidence. No new dashboard, design system, or backend features beyond approved scope.</p>
+      <h2 style="margin-top:22px;font-size:16px">Tool card lifecycle</h2>
+      <div class="tool-state-grid">
+        <div class="tool-state"><strong>Queued</strong><span>Tool name and pending status appear in the conversation.</span></div>
+        <div class="tool-state"><strong>Running</strong><span>Live status and incremental output appear as events arrive.</span></div>
+        <div class="tool-state"><strong>Completed</strong><span>Final result and available actions appear; results stay visible.</span></div>
+        <div class="tool-state"><strong>Error</strong><span>Explain failure, preserve partial results, offer safe retry.</span></div>
+      </div>
+
+      <p class="footer-note">Low-fidelity interactive HTML UI blueprint for review only. The streaming simulation uses mock events labelled as a demo; real product events come from the backend. Placeholder sources/claims are illustrative, not real evidence. No new dashboard, design system, or backend features beyond approved scope.</p>
+    </section>
   </div>
 
   <script>
@@ -712,76 +521,480 @@
         });
       }
 
-      var planStatus = document.getElementById('plan-status');
-      var planActionStatus = document.getElementById('plan-action-status');
+      var conversation = document.getElementById('conversation');
+      var chatScroll = document.getElementById('chat-scroll');
+      var liveStatus = document.getElementById('live-status');
       var runStatus = document.getElementById('run-status');
-      var continuation = document.getElementById('continuation');
+      var composer = document.getElementById('composer');
       var input = document.getElementById('message-input');
-      var exportStatus = document.getElementById('export-status');
-      var streamPill = document.getElementById('stream-pill');
+      var replayBtn = document.getElementById('replay-btn');
+      var newBtn = document.getElementById('new-btn');
+      var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var demoRun = 0;
+      var playing = false;
 
-      var approveBtn = document.getElementById('approve-btn');
-      if (approveBtn) {
-        approveBtn.addEventListener('click', function () {
-          if (planStatus) { planStatus.textContent = 'Approved'; planStatus.className = 'tag ok'; }
-          if (runStatus) { runStatus.textContent = 'Researching'; runStatus.classList.add('live'); }
-          if (planActionStatus) planActionStatus.textContent = 'Plan approved. The same conversation continues below.';
-          if (streamPill) streamPill.textContent = 'Approved';
-          if (continuation) continuation.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+      function announce(text) { if (liveStatus) liveStatus.textContent = text; }
+      function nearBottom() { return chatScroll.scrollHeight - chatScroll.scrollTop - chatScroll.clientHeight < 180; }
+      function scrollToBottom(force) {
+        if (force || nearBottom()) chatScroll.scrollTop = chatScroll.scrollHeight;
+      }
+      function el(tag, className, html) {
+        var n = document.createElement(tag);
+        if (className) n.className = className;
+        if (html !== undefined) n.innerHTML = html;
+        return n;
+      }
+      function wait(ms, token) {
+        var delay = reduceMotion ? Math.min(ms, 40) : ms;
+        return sleep(delay).then(function () {
+          if (token !== demoRun) throw new Error('cancelled');
         });
       }
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
 
-      var rejectBtn = document.getElementById('reject-btn');
-      if (rejectBtn) {
+      async function typeText(container, text, token, speed) {
+        var p = el('p', 'ai-text');
+        container.appendChild(p);
+        scrollToBottom();
+        if (reduceMotion) {
+          p.textContent = text;
+          scrollToBottom();
+          return p;
+        }
+        var i = 0;
+        var cursor = el('span', 'streaming-cursor');
+        cursor.setAttribute('aria-hidden', 'true');
+        while (i < text.length) {
+          if (token !== demoRun) throw new Error('cancelled');
+          i = Math.min(text.length, i + 2);
+          p.textContent = text.slice(0, i);
+          p.appendChild(cursor);
+          scrollToBottom();
+          await sleep(speed || 14);
+        }
+        cursor.remove();
+        scrollToBottom();
+        return p;
+      }
+
+      function makeActivityStep(text) {
+        var li = el('li', 'queued');
+        li.innerHTML = '<span class="activity-icon" aria-hidden="true">○</span><span>' + text + '</span>';
+        return li;
+      }
+      function setActivityState(li, state, icon) {
+        li.className = state;
+        var ic = li.querySelector('.activity-icon');
+        if (ic) ic.textContent = icon;
+      }
+      function makeAiHead(label, tagHtml) {
+        var head = el('div', 'ai-head');
+        head.innerHTML = '<span class="ai-mark" aria-hidden="true">AI</span><strong>' + label + '</strong>' + (tagHtml || '');
+        return head;
+      }
+      function makeUserTurn(text) {
+        var wrap = el('div', 'user-turn');
+        var bubble = el('div', 'user-bubble');
+        bubble.innerHTML = escapeHtml(text) + '<small>You · just now</small>';
+        wrap.appendChild(bubble);
+        return wrap;
+      }
+
+      function createToolCard(container, opts) {
+        var card = el('article', 'tool-card');
+        card.setAttribute('data-state', 'queued');
+        card.setAttribute('data-tool-id', opts.id);
+        card.setAttribute('aria-label', opts.name + ' tool activity');
+        var icon = opts.icon || '⚙';
+        card.innerHTML =
+          '<div class="tool-head">' +
+            '<span class="tool-icon" aria-hidden="true">' + icon + '</span>' +
+            '<h3>' + escapeHtml(opts.name) + '</h3>' +
+            '<span class="tool-pill">Queued</span>' +
+          '</div>' +
+          '<p class="tool-desc">' + escapeHtml(opts.description) + '</p>' +
+          '<ul class="tool-steps" aria-label="' + escapeHtml(opts.name) + ' steps"></ul>' +
+          '<div class="tool-result" hidden></div>' +
+          '<details class="details">' +
+            '<summary>Full technical execution details (collapsed by default)</summary>' +
+            '<p class="svc"></p>' +
+          '</details>';
+        container.appendChild(card);
+        scrollToBottom();
+        var stepsEl = card.querySelector('.tool-steps');
+        var pill = card.querySelector('.tool-pill');
+        var result = card.querySelector('.tool-result');
+        var svc = card.querySelector('.svc');
+        var log = [];
+        function setState(state, label) {
+          card.setAttribute('data-state', state);
+          pill.textContent = label;
+          announce(opts.name + ': ' + label);
+        }
+        function addStep(text, state) {
+          var li = el('li', state || 'running');
+          li.textContent = text;
+          stepsEl.appendChild(li);
+          scrollToBottom();
+          return li;
+        }
+        function logEvent(evt) {
+          log.push(evt);
+          svc.textContent = log.join('\n');
+        }
+        return {
+          card: card, setState: setState, addStep: addStep, result: result,
+          logEvent: logEvent, opts: opts
+        };
+      }
+
+      function renderSources(container) {
+        var sources = el('div', 'source-list');
+        sources.setAttribute('aria-label', 'Evidence sources');
+        sources.innerHTML =
+          '<div class="source-row" id="src-1">' +
+            '<span class="source-num" aria-hidden="true">1</span>' +
+            '<div><span class="source-title">Placeholder industry article</span> ' +
+            '<a class="source-link" href="#source-placeholder-1" onclick="return false">source.example/placeholder-market-note</a>' +
+            '<span class="source-meta">Retrieved 16 Dec 2026</span>' +
+            '<p class="source-excerpt">“Excerpt placeholder: a short supporting quote from the source would appear here.”</p>' +
+            '<details class="details"><summary>Full raw excerpt and technical metadata</summary>' +
+            '<p>Placeholder full raw excerpt text. Visible only when expanded.</p>' +
+            '<p class="svc">mime: text/html · fetched_ms: 000 · checksum: placeholder</p></details>' +
+            '</div></div>' +
+          '<div class="source-row" id="src-2">' +
+            '<span class="source-num" aria-hidden="true">2</span>' +
+            '<div><span class="source-title">Placeholder competitor listing</span> ' +
+            '<a class="source-link" href="#source-placeholder-2" onclick="return false">source.example/placeholder-competitor-listing</a>' +
+            '<span class="source-meta">Retrieved 16 Dec 2026</span>' +
+            '<p class="source-excerpt">“Excerpt placeholder: pricing and positioning details would be quoted here.”</p>' +
+            '<details class="details"><summary>Full raw excerpt and technical metadata</summary>' +
+            '<p>Placeholder full raw excerpt text. Visible only when expanded.</p>' +
+            '<p class="svc">mime: text/html · fetched_ms: 000 · checksum: placeholder</p></details>' +
+            '</div></div>';
+        container.appendChild(sources);
+      }
+
+      async function startDemo(ideaText) {
+        var token = ++demoRun;
+        playing = true;
+        conversation.innerHTML = '';
+        announce('Conversation started');
+        if (runStatus) { runStatus.textContent = 'Researching'; runStatus.className = 'status-pill live'; }
+        var idea = ideaText || 'I want to start a protein snacks business in India — direct-to-consumer subscription and local retail, budget-conscious launch in Whitefield, Bengaluru.';
+        conversation.appendChild(makeUserTurn(idea));
+        scrollToBottom(true);
+        await wait(380, token);
+
+        // Planning turn
+        var planning = el('section', 'ai-turn');
+        planning.appendChild(makeAiHead('AI-SBDC', '<span class="live-dot" aria-hidden="true"></span> <span class="status-pill live" id="stream-pill">Researching</span>'));
+        var planningBody = el('div', 'ai-stream');
+        planning.appendChild(planningBody);
+        var activity = el('ol', 'activity-steps');
+        activity.setAttribute('aria-label', 'Research planning activity');
+        var a1 = makeActivityStep('Understanding your business idea <span class="a-meta">· objectives, constraints and place captured</span>');
+        var a2 = makeActivityStep('Identifying relevant market research');
+        var a3 = makeActivityStep('Preparing research plan');
+        activity.appendChild(a1); activity.appendChild(a2); activity.appendChild(a3);
+        planning.appendChild(activity);
+        var planWrap = el('div');
+        planWrap.hidden = true;
+        planning.appendChild(planWrap);
+        conversation.appendChild(planning);
+        scrollToBottom(true);
+
+        announce('AI-SBDC is understanding the business idea');
+        await typeText(planningBody, "Let's understand this opportunity first.", token, 16);
+        await typeText(planningBody, "I'm identifying the relevant research areas before creating your research plan.", token, 12);
+        await wait(220, token);
+        setActivityState(a1, 'done', '✓');
+        announce('Understanding business idea completed');
+        await wait(280, token);
+        setActivityState(a2, 'done', '✓');
+        announce('Identifying relevant market research completed');
+        await wait(300, token);
+        setActivityState(a3, 'done', '✓');
+        announce('Research plan ready for approval');
+
+        // Plan block
+        var planBlock = el('div', 'plan-block');
+        planBlock.innerHTML =
+          '<h2>Here\'s the research plan I\'d run for this idea.</h2>' +
+          '<p>Nothing has been researched yet. Your approval starts the investigation.</p>' +
+          '<ol class="plan-list" aria-label="Dynamic research tasks">' +
+            '<li><span class="plan-num">1</span><span><strong>Market demand</strong> — demand signals and growth for protein-preserved healthy snacks in India.</span></li>' +
+            '<li><span class="plan-num">2</span><span><strong>Competitor landscape</strong> — direct and indirect competitors, products, pricing and positioning.</span></li>' +
+            '<li><span class="plan-num">3</span><span><strong>Evidence gaps</strong> — material claims needing traceable sources and independent corroboration.</span></li>' +
+          '</ol>' +
+          '<p class="plan-note">Tasks are generated for this idea — not a fixed template. Optional P1 areas are not automatic tasks.</p>' +
+          '<div class="actions">' +
+            '<button class="btn primary" type="button" id="approve-btn">Approve plan</button>' +
+            '<button class="btn ghost" type="button" id="reject-btn">Reject plan / Revise idea</button>' +
+          '</div>' +
+          '<p class="inline-note" id="plan-action-status" role="status">Research cannot start until you approve this plan.</p>';
+        planWrap.appendChild(planBlock);
+        planWrap.hidden = false;
+        var planStatus = planning.querySelector('#stream-pill');
+        if (planStatus) {
+          planStatus.id = 'plan-status';
+          planStatus.className = 'tag warn';
+          planStatus.textContent = 'Plan awaiting approval';
+        }
+        if (runStatus) { runStatus.textContent = 'Plan awaiting approval'; runStatus.className = 'status-pill'; }
+        scrollToBottom(true);
+        playing = false;
+
+        var approveBtn = planWrap.querySelector('#approve-btn');
+        var rejectBtn = planWrap.querySelector('#reject-btn');
+        var actionStatus = planWrap.querySelector('#plan-action-status');
+
+        approveBtn.addEventListener('click', function () {
+          if (approveBtn.disabled) return;
+          approveBtn.disabled = true;
+          rejectBtn.disabled = true;
+          planStatus.textContent = 'Approved';
+          planStatus.className = 'tag ok';
+          actionStatus.textContent = 'Plan approved. The same conversation continues below.';
+          if (runStatus) { runStatus.textContent = 'Researching'; runStatus.className = 'status-pill live'; }
+          announce('Plan approved. Research starting.');
+          resumeAfterApproval(planning, planStatus, token);
+        });
+
         rejectBtn.addEventListener('click', function () {
-          if (planStatus) { planStatus.textContent = 'Rejected'; planStatus.className = 'tag warn'; }
-          if (planActionStatus) planActionStatus.textContent = 'Plan rejected. Focus returns to the composer: revise the idea or constraints and submit a new research run. No research starts for the rejected plan.';
+          planStatus.textContent = 'Rejected';
+          planStatus.className = 'tag warn';
+          actionStatus.textContent = 'Plan rejected. Focus returns to the composer: revise the idea or constraints and submit a new research run. No research starts for the rejected plan and no automatic same-run re-planning is promised.';
           if (input) {
             input.focus();
             input.placeholder = 'Revise your business idea or constraints to start a new research run…';
           }
+          announce('Plan rejected. Research has not started.');
         });
       }
 
-      var exportBtn = document.getElementById('export-btn');
-      if (exportBtn) {
-        exportBtn.addEventListener('click', function () {
-          if (exportStatus) exportStatus.textContent = 'Blueprint placeholder: Export PDF uses the existing PDF renderer; the action is keyboard-operable.';
-        });
-      }
-
-      var restartBtn = document.getElementById('restart-btn');
-      if (restartBtn) {
-        restartBtn.addEventListener('click', function () {
-          if (input) { input.focus(); input.placeholder = 'I want to start a new business...'; }
-          if (planStatus) { planStatus.textContent = 'Plan awaiting approval'; planStatus.className = 'tag warn'; }
-          if (runStatus) { runStatus.textContent = 'Researching'; runStatus.classList.add('live'); }
-          if (planActionStatus) planActionStatus.textContent = 'Research cannot start until you approve this plan.';
-          if (exportStatus) exportStatus.textContent = '';
-        });
-      }
-
-      var newBtn = document.getElementById('new-btn');
-      if (newBtn) {
-        newBtn.addEventListener('click', function () {
-          if (input) input.focus();
-        });
-      }
-
-      var composer = document.getElementById('composer');
-      if (composer) {
-        composer.addEventListener('submit', function (e) {
-          e.preventDefault();
-          if (input && input.value.trim()) {
-            input.value = '';
-            if (planStatus) planStatus.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          } else if (input) {
-            input.focus();
-            input.setAttribute('aria-invalid', 'true');
-            input.placeholder = 'Please enter a business idea, objectives, constraints and place before sending.';
+      async function streamToolSequence(container, seq, token) {
+        for (var i = 0; i < seq.length; i++) {
+          var item = seq[i];
+          var tool = createToolCard(container, item.opts);
+          tool.logEvent('event ' + (i + 1) + ': queued invocation_id=' + item.opts.id);
+          announce(item.opts.name + ' queued');
+          await wait(260, token);
+          tool.setState('running', 'Running');
+          tool.logEvent('event ' + (i + 1) + ': started invocation_id=' + item.opts.id);
+          announce(item.opts.name + ' running');
+          for (var s = 0; s < item.steps.length; s++) {
+            await wait(450, token);
+            tool.addStep(item.steps[s], s === item.steps.length - 1 ? 'done' : 'done');
           }
-        });
+          await wait(300, token);
+          tool.setState('completed', 'Completed');
+          tool.result.hidden = false;
+          tool.result.innerHTML = item.resultHtml;
+          tool.logEvent('event ' + (i + 1) + ': completed invocation_id=' + item.opts.id);
+          announce(item.opts.name + ' completed');
+          scrollToBottom();
+          await wait(280, token);
+        }
       }
+
+      async function resumeAfterApproval(planning, planStatus, token) {
+        playing = true;
+        try {
+          var divider = el('div', 'continue-divider', 'After approval · same conversation continues');
+          conversation.appendChild(divider);
+
+          // Research streaming turn
+          var research = el('section', 'ai-turn');
+          research.appendChild(makeAiHead('AI-SBDC', '<span class="live-dot" aria-hidden="true"></span> <span class="status-pill live">Researching</span>'));
+          var researchBody = el('div', 'ai-stream');
+          research.appendChild(researchBody);
+          var activity = el('ol', 'activity-steps');
+          activity.setAttribute('aria-label', 'Live research activity');
+          var r1 = makeActivityStep('<strong>Market Intelligence</strong> — searching market sources and extracting findings');
+          var r2 = makeActivityStep('<strong>Competitor Intelligence</strong> — comparing products, pricing and positioning');
+          var r3 = makeActivityStep('<strong>Evidence Auditor</strong> — will validate claims and request bounded rework');
+          activity.appendChild(r1); activity.appendChild(r2); activity.appendChild(r3);
+          research.appendChild(activity);
+          var toolHolder = el('div');
+          research.appendChild(toolHolder);
+          conversation.appendChild(research);
+          scrollToBottom(true);
+
+          await typeText(researchBody, "Plan approved. I'll start with market demand and competitor evidence, then have the Auditor challenge anything unsupported.", token, 12);
+          setActivityState(r1, 'active', '◌');
+          announce('Market Intelligence running');
+          await wait(420, token);
+
+          var researchTools = [
+            {
+              opts: { id: 'tool_web_1', name: 'Web Search', icon: '⌕', description: 'Searching for Indian protein snack brands and product pricing.' },
+              steps: ['Generated search query', 'Searching sources…', 'Retrieved 4 candidate results', 'Extracted 3 relevant sources'],
+              resultHtml: '<strong>3 relevant results extracted.</strong> Source URLs and retrieval dates added to the evidence registry. <span class="muted">(placeholder results)</span>'
+            },
+            {
+              opts: { id: 'tool_extract_1', name: 'Evidence Extraction', icon: '✦', description: 'Extracting claims, source URLs, retrieval dates and supporting excerpts.' },
+              steps: ['Fetching source pages', 'Extracting claims and supporting excerpts', 'Linking evidence records to findings'],
+              resultHtml: '<strong>3 evidence records created.</strong> Each record retains source URL, retrieval date and supporting excerpt. <span class="muted">(placeholder records)</span>'
+            }
+          ];
+          await streamToolSequence(toolHolder, researchTools, token);
+          setActivityState(r1, 'done', '✓');
+          announce('Market Intelligence completed');
+          setActivityState(r2, 'active', '◌');
+          announce('Competitor Intelligence running');
+          await wait(700, token);
+          setActivityState(r2, 'done', '✓');
+          announce('Competitor Intelligence completed');
+          setActivityState(r3, 'active', '◌');
+          await wait(600, token);
+          setActivityState(r3, 'done', '✓');
+          announce('Evidence Auditor started');
+
+          // Findings with citations
+          var findings = el('div', 'ai-turn');
+          findings.appendChild(makeAiHead('AI-SBDC', '<span class="tag">Evidence discovered</span>'));
+          var findingsText = el('div', 'ai-stream');
+          findings.appendChild(findingsText);
+          var p1 = await typeText(findingsText, 'Healthier snacking demand appears to be rising in metro India', token, 13);
+          p1.appendChild(el('a', 'cite', '1')).setAttribute('href', '#src-1');
+          var p1b = document.createTextNode(', while competitor pricing varies by pack size and positioning');
+          p1.appendChild(p1b);
+          p1.appendChild(el('a', 'cite', '2')).setAttribute('href', '#src-2');
+          p1.appendChild(document.createTextNode('.'));
+          await typeText(findingsText, 'Partial finding — final claims are still being validated by the Auditor.', token, 8);
+          renderSources(findings);
+          conversation.appendChild(findings);
+          scrollToBottom();
+          await wait(350, token);
+
+          // Auditor turn
+          var auditor = el('section', 'ai-turn');
+          auditor.appendChild(makeAiHead('Evidence Auditor', '<span class="tag warn">Rework cycle 1 of 2</span>'));
+          var auditorBox = el('div', 'auditor');
+          auditorBox.innerHTML =
+            '<div class="auditor-head">I found two claims that need stronger evidence before they can be reported as verified.</div>' +
+            '<div class="auditor-claim"><strong>“Demand is growing 18% per year.”</strong> — No traceable source attached. <span class="tag warn">Needs stronger evidence</span></div>' +
+            '<div class="auditor-claim"><strong>“Premium snack buyers will pay ₹X per pack.”</strong> — Only one weak listing found; independent source needed. <span class="tag warn">Second source requested</span></div>';
+          auditor.appendChild(auditorBox);
+          var auditorBody = el('div', 'ai-stream');
+          auditor.appendChild(auditorBody);
+          conversation.appendChild(auditor);
+          scrollToBottom();
+          await typeText(auditorBody, "I've sent this back for bounded rework. Maximum two rework cycles; if still unsupported after two cycles, it becomes an estimate, assumption, or unknown — or the run stops with explicit limitations.", token, 8);
+          var auditorDetails = el('details', 'details', '<summary>Auditor reasoning details (summary visible; details expandable)</summary><p>Placeholder reasoning: claim 1 lacks a traceable source; claim 2 needs an independent second source. Uses native expandable control with keyboard support and accessible label.</p>');
+          auditor.appendChild(auditorDetails);
+          scrollToBottom();
+          await wait(450, token);
+
+          // Final report turn
+          var report = el('section', 'ai-turn report');
+          report.appendChild(makeAiHead('AI-SBDC', '<span class="tag ok">Complete · 1 of 2 rework cycles used</span>'));
+          var reportBody = el('div', 'ai-stream');
+          report.appendChild(reportBody);
+          var reportSections = el('div');
+          reportSections.hidden = true;
+          reportSections.innerHTML =
+            '<h3>Verified findings</h3>' +
+            '<ul>' +
+              '<li>Placeholder verified finding tied to an evidence record.<a class="cite" href="#src-1">1</a></li>' +
+              '<li>Placeholder finding supported by two independent sources.<a class="cite" href="#src-1">1</a><a class="cite" href="#src-2">2</a></li>' +
+            '</ul>' +
+            '<h3>Estimates</h3>' +
+            '<ul><li>Placeholder estimate with stated basis and caveat. <span class="src muted">[estimate]</span></li></ul>' +
+            '<h3>Assumptions</h3>' +
+            '<ul><li>Placeholder assumption pending validation. <span class="src muted">[assumption]</span></li></ul>' +
+            '<h3>Unknowns &amp; limitations</h3>' +
+            '<ul><li class="limitation">Placeholder unknown; one source was unavailable and is reported as a limitation.<a class="cite" href="#src-1">1</a></li></ul>' +
+            '<details class="details"><summary>Technical source metadata (collapsed by default)</summary><p class="svc">S1 mime: text/html · fetched_ms: 000 · checksum: placeholder<br>S2 mime: text/html · fetched_ms: 000 · checksum: placeholder</p></details>' +
+            '<div class="actions report-actions">' +
+              '<button class="btn primary" type="button" id="export-btn">Export PDF</button>' +
+              '<button class="btn ghost" type="button" id="restart-btn">New research</button>' +
+            '</div>' +
+            '<p class="export-status" id="export-status" role="status" aria-live="polite"></p>' +
+            '<div id="export-tool-slot"></div>';
+          report.appendChild(reportSections);
+          conversation.appendChild(report);
+          scrollToBottom();
+          await typeText(reportBody, "Here's the evidence-backed report. Verified findings, estimates, assumptions, and unknowns are kept separate.", token, 10);
+          reportSections.hidden = false;
+          scrollToBottom();
+
+          var exportBtn = reportSections.querySelector('#export-btn');
+          var exportStatus = reportSections.querySelector('#export-status');
+          var exportSlot = reportSections.querySelector('#export-tool-slot');
+          var exportToolRunning = false;
+          exportBtn.addEventListener('click', async function () {
+            if (exportToolRunning) return;
+            exportToolRunning = true;
+            exportBtn.disabled = true;
+            exportStatus.textContent = 'PDF export requested — streaming tool activity below.';
+            announce('PDF Writing and Export queued');
+            var tool = createToolCard(exportSlot, { id: 'tool_pdf_1', name: 'PDF Writing & Export', icon: 'PDF', description: 'Preparing report sections, writing the PDF document and making the export ready.' });
+            tool.logEvent('event: queued invocation_id=tool_pdf_1');
+            await sleep(250);
+            tool.setState('running', 'Running');
+            tool.logEvent('event: started invocation_id=tool_pdf_1');
+            var stages = ['Preparing report sections', 'Writing PDF document', 'Finalizing export file'];
+            for (var s = 0; s < stages.length; s++) {
+              await sleep(700);
+              tool.addStep(stages[s], 'done');
+              scrollToBottom();
+            }
+            await sleep(450);
+            tool.setState('completed', 'Completed');
+            tool.result.hidden = false;
+            tool.result.innerHTML = '<strong>PDF export ready.</strong> Placeholder download action: <a class="source-link" href="#pdf-placeholder" onclick="return false">Download report.pdf</a> <span class="muted">(existing PDF renderer in product)</span>';
+            tool.logEvent('event: completed invocation_id=tool_pdf_1');
+            exportStatus.textContent = 'PDF export complete (blueprint placeholder).';
+            announce('PDF Writing and Export completed');
+            scrollToBottom();
+            exportBtn.disabled = false;
+            exportToolRunning = false;
+          });
+
+          var restartBtn = reportSections.querySelector('#restart-btn');
+          restartBtn.addEventListener('click', function () {
+            if (input) { input.focus(); input.placeholder = 'I want to start a new business...'; }
+            announce('Ready for a new research idea');
+          });
+
+          if (runStatus) { runStatus.textContent = 'Complete'; runStatus.className = 'status-pill'; }
+          announce('Research report complete');
+        } catch (e) {
+          if (e && e.message !== 'cancelled') console.error(e);
+        } finally {
+          playing = false;
+        }
+      }
+
+      composer.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (playing) return;
+        if (input && input.value.trim()) {
+          var idea = input.value.trim();
+          input.value = '';
+          startDemo(idea).catch(function () {});
+        } else if (input) {
+          input.focus();
+          input.setAttribute('aria-invalid', 'true');
+          announce('Please enter a business idea before sending');
+          input.placeholder = 'Please enter a business idea, objectives, constraints and place before sending.';
+        }
+      });
+
+      function replay() {
+        if (input) input.value = '';
+        startDemo().catch(function () {});
+      }
+      if (replayBtn) replayBtn.addEventListener('click', replay);
+      if (newBtn) newBtn.addEventListener('click', function () { replay(); if (input) input.focus(); });
+
+      // Auto-start the streaming blueprint demo
+      startDemo().catch(function () {});
     })();
   </script>
 </body>

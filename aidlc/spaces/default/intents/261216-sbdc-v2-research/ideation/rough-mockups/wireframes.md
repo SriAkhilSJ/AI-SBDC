@@ -19,6 +19,67 @@ AI-SBDC should visually feel like a **premium AI conversation platform**, not a 
 - **Visual style:** elegant dark theme with a refined light theme option, restrained accent, elegant typography, subtle borders, minimal clutter, responsive desktop/mobile, keyboard-first accessibility, reduced-motion support.
 - **Intelligence remains unchanged:** underneath, the workflow is still Director → Approval → Researchers → Auditor. Do not reopen approved scope or add a dashboard/design system.
 
+## 0. Streamable Conversation and Tool Activity
+
+Layout:
+- **Full-width, left-aligned conversation** beside the minimal sidebar; no centered narrow column and no symmetric left/right gaps. Use the available width with comfortable padding (e.g., 24–32px). Only individual prose blocks such as the hero paragraph may be capped for readability (e.g., ~760px) while staying left-aligned.
+- Hero is left-aligned (“Let's build your next business.”); composer spans the available width beneath the conversation.
+- Keep the minimal sidebar (navigation and research history only).
+
+Streaming rules:
+- Every AI response streams progressively; assistant text appears as it is generated.
+- Research activity and tool invocations stream inline in the same conversation as first-class conversation items — never a separate progress dashboard.
+- A reusable Tool Activity component serves web search, evidence extraction, PDF writing/export, and any future tool.
+- Tool cards update in place using a stable invocation ID; never create a new card for every event. Results stay visible after completion; errors preserve partial output and offer safe retry where appropriate.
+- PDF writing/export shows discrete preparation/writing/completion stages unless real progress events exist — never fake a percentage.
+
+Tool card lifecycle:
+- **Queued:** tool name and pending status appear in the conversation.
+- **Running:** live status and incremental output appear.
+- **Completed:** final result and available actions appear; results remain visible.
+- **Error:** plain-language failure, partial results preserved, safe retry offered.
+
+```text
++---------------------------------------------------------------+
+| [search icon] Web Search                             [Running] |
+| Searching for Indian protein snack brands and product pricing  |
+|   ✓ Generated search query                                     |
+|   ✓ Searching sources...                                      |
+|   ◌ Retrieving and extracting results...                      |
+|                                                               |
+| > Full technical execution details (collapsed by default)      |
++---------------------------------------------------------------+
+
++---------------------------------------------------------------+
+| [search icon] Web Search                           [Completed] |
+| Searching for Indian protein snack brands and product pricing  |
+|   ✓ Generated search query                                     |
+|   ✓ Searched sources                                           |
+|   ✓ Retrieved 4 candidate results                              |
+|   ✓ Extracted 3 relevant sources                               |
+|                                                               |
+| 3 relevant results extracted. Source URLs and retrieval dates  |
+| added to the evidence registry. (placeholder results)          |
+| > Full technical execution details (collapsed by default)      |
++---------------------------------------------------------------+
+
++---------------------------------------------------------------+
+| [PDF icon] PDF Writing & Export                      [Running] |
+| Preparing report sections, writing the PDF and export file     |
+|   ✓ Preparing report sections                                  |
+|   ◌ Writing PDF document...                                   |
+|   ○ Finalizing export file                                     |
+| > Full technical execution details (collapsed by default)      |
++---------------------------------------------------------------+
+```
+
+Streaming backend contract:
+- Backend publishes events as work happens (SSE for one-way run updates; the existing API handles actions such as approve/plan and retry).
+- Suggested envelope: `{ event_id, run_id, type, invocation_id, tool, status, message, timestamp }`.
+- Event types include `assistant.message.start`, `assistant.message.delta`, `assistant.message.complete`, `research.activity`, `tool.queued`, `tool.started`, `tool.output.delta`, `tool.completed`, `tool.failed`, `evidence.discovered`, `auditor.started`, `auditor.completed`, `report.section.delta`, `report.completed`, `run.completed`, `run.failed`.
+- Frontend finds the relevant conversation message/tool invocation, updates it in place, preserves partial output, ignores duplicate events, and reconnects from the last acknowledged event without duplicate tool cards/executions.
+- Meaningful statuses (queued, started, completed, error, approval pending) use a polite live region; never announce every streamed token.
+
 ## 1. New Research / Empty State (Desktop)
 
 ```text
@@ -41,6 +102,7 @@ AI-SBDC should visually feel like a **premium AI conversation platform**, not a 
 +------------------------+-------------------------------------------------------+
 ```
 
+- Full-width, left-aligned conversation beside the minimal sidebar; no centered narrow column and no symmetric side gaps. Hero text is left-aligned; composer spans the available width.
 - Sidebar is minimal: brand, **New research**, research history only.
 - Hero appears for a new research; no blank screen and no hardcoded template sector.
 - Composer label/helper names all expected inputs: business idea, objectives, constraints, and place when relevant.
@@ -107,6 +169,9 @@ AI-SBDC should visually feel like a **premium AI conversation platform**, not a 
 - Plan examples are P0 Market/Competitor/evidence tasks, not a fixed five-task template.
 
 ## 4. After Approval — Same Conversation Streams Research and Evidence
+
+- Assistant text streams progressively; inline tool cards (e.g., **Web Search**, **Evidence Extraction**) appear and update queued → running → completed in place; see Section 0.
+- Evidence records/citations appear inline in the same conversation; no separate dashboard.
 
 ```text
 +---------------------------------------------------------------+
@@ -365,6 +430,7 @@ Use native expandable controls (`<details>/<summary>` or buttons with `aria-expa
 | Conversation planning / loading | h2 "AI-SBDC" / conversation turn heading; h3 activity heading if present | main conversation region; live status `role="status" aria-live="polite"` | Activity items in DOM order; expandable planning log toggle via native control, Enter/Space | Announce meaningful status, not every token; respect reduced motion |
 | Plan and approval | h2 "Here's the research plan I'd run for this idea." | region `aria-labelledby`; status text "Plan awaiting approval" | Approve plan then Reject plan / Revise idea reachable by Tab; Enter/Space activates; on reject focus moves to composer | Native buttons; status announced; no research before approval |
 | Streaming research / activity | h2 AI-SBDC turn; h3 "Research activity" if structured | main conversation; live status `role="status" aria-live="polite"` | Expandable logs/details reachable by Tab with `aria-expanded`, Enter/Space | Announced politely, not every token; reduced motion stops cursor/shimmer |
+| Streamable tool cards | h3 tool name inside article/region `aria-label="<Tool> tool activity"` | inline within main conversation; status pill text queued/running/completed/error; polite live region for meaningful status only | Tool details reachable by Tab with native details/summary or button `aria-expanded`; Enter/Space toggles; focus remains visible | Updates in place by invocation ID; preserve partial output; error message text and safe retry; no fake percentage |
 | Evidence / citations | h3 "Evidence sources" | region/list `aria-label="Evidence sources"` | Tab to each citation marker and source link; descriptive accessible names | Citation labels ("Source 1"); link text descriptive; retrieval date as text; full excerpts collapsed via native control |
 | Auditor / rework and outcomes | h2/h3 Auditor or outcome heading | region `aria-labelledby`; live status `aria-live="polite"` | Outcome actions (View final report / Export PDF / Review collected evidence / New research) reachable by Tab | Announce cycle count and status changes; errors in text not color alone |
 | Final report | h2 AI-SBDC turn; h3 "Verified findings", "Estimates", "Assumptions", "Unknowns & limitations" | region `aria-labelledby="report-heading"` | Tab to Export PDF and New research; after completion move focus to report heading or announce | Heading hierarchy, readable contrast, accessible PDF action; technical metadata collapsed; completed-with-limitations shows prominent Limitations notice above Verified findings |
@@ -378,7 +444,9 @@ Global requirements:
 
 ## 11. Interaction Rules
 
-- Chat-first: one continuous conversation, not a dashboard card grid; minimal sidebar only navigation and history.
+- Chat-first: one continuous full-width, left-aligned conversation beside the minimal sidebar (navigation/history only); no centered narrow column or dashboard card grid.
+- Every AI response streams progressively; research activity and tool invocations stream inline as first-class conversation items (web search, evidence extraction, PDF writing/export, etc.) using a reusable tool card that updates in place by stable invocation ID through queued → running → completed/error. Results stay visible; errors preserve partial output.
+- Streaming backend publishes SSE events as work happens (message deltas, activity, tool queued/started/output/completed/failed, evidence discovered, auditor, report deltas, run completed/failed); reconnect resumes from last acknowledged event without duplicate runs/tool cards.
 - Research cannot begin before explicit human approval of the Director's plan.
 - The approval block clearly shows what will be researched; plan tasks are Director-generated for the idea, not a fixed template; optional P1 areas are not automatic tasks.
 - Reject plan / Revise idea marks the plan Rejected, returns focus to the composer, and starts a new research run only when the user submits again; no automatic same-run Director re-planning is promised.
