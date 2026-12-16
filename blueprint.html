@@ -1,537 +1,728 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI-SBDC V2 — Research Desk UI Blueprint</title>
+  <title>SBDC Research Desk V2 — UI Blueprint</title>
   <style>
     :root {
-      --bg: #f4f4f2;
-      --paper: #ffffff;
-      --ink: #171717;
-      --muted: #6b6b6b;
-      --line: #c9c9c5;
-      --soft: #f0f0ed;
-      --dark: #222222;
-      --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+      --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+    :root[data-theme="dark"] {
+      --bg: #090c0e;
+      --bg-glow: rgba(201, 169, 110, .10);
+      --surface: #0f1417;
+      --surface-2: #141b1f;
+      --surface-3: #182126;
+      --border: #263238;
+      --border-soft: #1c262b;
+      --border-strong: #35444c;
+      --ink: #f1ede4;
+      --ink-soft: #c9c5bb;
+      --muted: #929c9c;
+      --faint: #6d7a7d;
+      --accent: #cfb07a;
+      --accent-ink: #1b1509;
+      --accent-soft: rgba(207, 176, 122, .12);
+      --ok: #8ec9a6;
+      --ok-soft: rgba(142, 201, 166, .12);
+      --warn: #d9b36e;
+      --warn-soft: rgba(217, 179, 110, .12);
+      --bad: #e59b8f;
+      --bad-soft: rgba(229, 155, 143, .12);
+      --bubble: #1b272c;
+      --shadow: 0 30px 80px rgba(0, 0, 0, .45);
+      --skeleton: #1d2a30;
+      --shimmer: rgba(255, 255, 255, .055);
+    }
+    :root[data-theme="light"] {
+      --bg: #f3efe7;
+      --bg-glow: rgba(176, 132, 64, .10);
+      --surface: #fbf8f2;
+      --surface-2: #f6f1e7;
+      --surface-3: #fffdf8;
+      --border: #d9d1c2;
+      --border-soft: #e7e0d3;
+      --border-strong: #bfb5a3;
+      --ink: #1e2424;
+      --ink-soft: #3b4545;
+      --muted: #667171;
+      --faint: #8a9392;
+      --accent: #8a6729;
+      --accent-ink: #fffaf0;
+      --accent-soft: rgba(138, 103, 41, .10);
+      --ok: #2f6b4c;
+      --ok-soft: rgba(47, 107, 76, .10);
+      --warn: #7b5a1d;
+      --warn-soft: rgba(123, 90, 29, .10);
+      --bad: #8c3b31;
+      --bad-soft: rgba(140, 59, 49, .10);
+      --bubble: #253033;
+      --shadow: 0 24px 60px rgba(59, 45, 25, .12);
+      --skeleton: #e6dfd2;
+      --shimmer: rgba(255, 255, 255, .55);
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 480px at 82% -10%, var(--bg-glow), transparent 60%),
+        radial-gradient(700px 380px at 5% 105%, var(--bg-glow), transparent 60%),
+        var(--bg);
+      color: var(--ink);
+      font: 14px/1.5 var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
     button, textarea { font: inherit; color: inherit; }
     button { cursor: pointer; }
-    button:focus-visible, textarea:focus-visible { outline: 3px solid #111; outline-offset: 2px; }
+    button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    [hidden] { display: none !important; }
 
-    .blueprint-header { padding: 18px 20px 12px; max-width: 1240px; margin: 0 auto; }
+    /* Page frame and header */
+    .page { max-width: 1280px; margin: 0 auto; padding: 22px 20px 48px; }
+    .blueprint-header { display: flex; gap: 18px; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
     .eyebrow {
-      display: inline-block; border: 1px dashed #7a7a7a; border-radius: 999px;
-      padding: 3px 10px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
-      color: #444; background: #fff;
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px 11px;
+      font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent);
+      background: var(--accent-soft);
     }
-    h1 { margin: 10px 0 4px; font-size: 24px; line-height: 1.2; }
-    .subtitle { margin: 0; color: var(--muted); max-width: 880px; }
-    .disclaimer { margin-top: 8px; font-size: 12px; color: #555; }
+    .eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    h1 {
+      margin: 10px 0 5px; font: 400 32px/1.15 var(--font-serif); letter-spacing: -.01em;
+    }
+    .subtitle { margin: 0; color: var(--muted); max-width: 840px; font-size: 13.5px; }
+    .disclaimer { margin: 8px 0 0; color: var(--faint); font-size: 11.5px; }
+    .theme-toggle {
+      flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink-soft);
+      border-radius: 999px; padding: 8px 13px; font-size: 12px; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .theme-toggle:hover { border-color: var(--border-strong); color: var(--ink); }
 
-    /* App frame */
+    /* App shell */
     .app-frame {
-      max-width: 1200px; margin: 14px auto 0; background: var(--paper);
-      border: 1px solid #9e9e9a; border-radius: 10px; overflow: hidden;
-      display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 720px;
-      box-shadow: 0 8px 24px rgba(0,0,0,.06);
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow); overflow: hidden; display: grid; grid-template-columns: 268px minmax(0, 1fr);
+      min-height: 760px;
     }
 
     /* Sidebar */
-    .sidebar { border-right: 1px solid var(--line); background: #fafaf8; display: flex; flex-direction: column; min-height: 0; }
-    .sidebar-head { padding: 14px 14px 10px; border-bottom: 1px solid var(--line); }
-    .brand { font-weight: 700; font-size: 15px; margin: 0 0 10px; }
-    .brand small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; margin-top: 2px; }
-    .new-run { width: 100%; border: 1px dashed #777; background: #fff; border-radius: 8px; padding: 8px 10px; text-align: left; }
-    .sidebar-body { padding: 12px 10px; overflow: auto; }
-    .sidebar h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #666; margin: 0 6px 8px; }
-    .history { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-    .history button {
-      width: 100%; border: 1px solid transparent; background: transparent; border-radius: 8px;
-      padding: 8px; text-align: left; display: grid; gap: 2px;
+    .sidebar { background: var(--surface-2); border-right: 1px solid var(--border-soft); display: flex; flex-direction: column; min-height: 0; }
+    .sidebar-head { padding: 18px 16px 14px; border-bottom: 1px solid var(--border-soft); }
+    .brand { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+      background: linear-gradient(145deg, var(--accent), #8c6d37); color: var(--accent-ink);
+      font: 700 14px/1 var(--font-serif); letter-spacing: -.02em;
     }
-    .history button:hover { background: #efefec; }
-    .history .active { background: #ebebe7; border-color: #d2d2ce; }
-    .history .title { font-weight: 600; font-size: 12.5px; }
-    .history .meta { font-size: 11px; color: #777; }
-    .sidebar-note { margin: 12px 6px 0; padding-top: 10px; border-top: 1px dashed var(--line); color: #666; font-size: 11px; }
+    .brand-name { font: 400 19px/1.1 var(--font-serif); letter-spacing: -.01em; }
+    .brand-name small { display: block; margin-top: 3px; font: 10px/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: .12em; color: var(--faint); }
+    .new-run {
+      width: 100%; border: 1px solid var(--border-strong); background: var(--surface-3); border-radius: var(--radius-sm);
+      padding: 9px 11px; text-align: left; font-size: 12.5px; color: var(--ink); display: flex; align-items: center; gap: 8px;
+    }
+    .new-run:hover { border-color: var(--accent); color: var(--accent); }
+    .sidebar-body { padding: 14px 10px; overflow: auto; flex: 1; }
+    .sidebar-label { margin: 0 8px 8px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+    .history { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+    .history button {
+      width: 100%; border: 1px solid transparent; background: transparent; border-radius: 10px;
+      padding: 10px 10px; text-align: left; display: grid; gap: 3px; color: var(--ink-soft);
+    }
+    .history button:hover { background: var(--surface-3); }
+    .history .active { background: var(--surface-3); border-color: var(--border); }
+    .history .title { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+    .history .meta { font-size: 11px; color: var(--faint); display: flex; align-items: center; gap: 6px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); flex: 0 0 6px; }
+    .dot.live { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .sidebar-note { margin: 14px 8px 0; padding-top: 12px; border-top: 1px solid var(--border-soft); color: var(--faint); font-size: 10.5px; line-height: 1.45; }
 
     /* Main */
-    .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #fff; }
+    .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
     .main-top {
-      border-bottom: 1px solid var(--line); padding: 12px 18px; display: flex; flex-wrap: wrap;
-      gap: 8px 14px; align-items: center; justify-content: space-between; background: #fcfcfa;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap;
+      padding: 14px 22px; border-bottom: 1px solid var(--border-soft); background: linear-gradient(180deg, var(--surface-2), var(--surface));
     }
     .thread-title { min-width: 0; }
-    .thread-title strong { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 620px; }
-    .thread-title span { color: var(--muted); font-size: 11px; }
-    .status-pill { border: 1px solid #8d8d89; border-radius: 999px; padding: 4px 10px; font-size: 11px; white-space: nowrap; background: #fff; }
-    .thread { padding: 18px; overflow: auto; flex: 1; background: repeating-linear-gradient(0deg, transparent 0 27px, rgba(0,0,0,.025) 27px 28px); }
-    .thread-inner { max-width: 840px; margin: 0 auto; }
+    .thread-title .kicker { display: block; margin-bottom: 2px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+    .thread-title strong { display: block; font: 400 16px/1.25 var(--font-serif); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 600px; }
+    .status-pill {
+      border: 1px solid var(--border); background: var(--surface-3); color: var(--ink-soft);
+      border-radius: 999px; padding: 5px 11px; font-size: 11px; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .status-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    .thread { flex: 1; overflow: auto; padding: 24px 22px; background: radial-gradient(800px 300px at 50% 0%, var(--bg-glow), transparent 65%); }
+    .thread-inner { max-width: 860px; margin: 0 auto; }
 
+    /* Message bubbles and response */
     .user-bubble {
-      margin-left: auto; max-width: 78%; background: #262626; color: #fff;
-      border-radius: 14px 14px 4px 14px; padding: 10px 13px; margin-bottom: 14px; font-size: 13px;
+      margin-left: auto; max-width: 74%; background: var(--bubble); color: var(--ink); border: 1px solid var(--border);
+      border-radius: 16px 16px 5px 16px; padding: 12px 15px; margin-bottom: 18px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.1);
     }
-    .user-bubble small { display: block; opacity: .7; margin-top: 5px; font-size: 11px; }
-
-    /* One continuous assistant response */
+    .user-bubble small { display: block; margin-top: 6px; opacity: .62; font-size: 10.5px; letter-spacing: .02em; }
     .assistant-response {
-      border: 1px solid #a9a9a4; border-radius: 10px; background: #fff;
-      padding: 12px 13px 4px; margin-bottom: 8px;
+      border: 1px solid var(--border); border-radius: var(--radius-lg); background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
+      padding: 16px 16px 2px; box-shadow: 0 18px 50px rgba(0,0,0,.14);
     }
-    .response-head { display: flex; gap: 9px; align-items: flex-start; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px dashed #cfcfca; }
-    .avatar { width: 28px; height: 28px; border-radius: 50%; background: #e8e8e4; border: 1px solid #aaa; display: grid; place-items: center; font-size: 10px; font-weight: 700; flex: 0 0 28px; }
-    .response-head strong { display: block; font-size: 13px; }
-    .response-head span { font-size: 11px; color: var(--muted); }
+    .response-head { display: flex; align-items: flex-start; gap: 11px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border-soft); }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 9px; flex: 0 0 32px; display: grid; place-items: center;
+      background: var(--accent-soft); border: 1px solid var(--border-strong); color: var(--accent);
+      font: 700 11px/1 var(--font-sans); letter-spacing: .06em;
+    }
+    .response-head strong { display: block; font: 400 16px/1.2 var(--font-serif); }
+    .response-head span { display: block; margin-top: 3px; color: var(--muted); font-size: 11.5px; }
 
-    .wire-card { border: 1px solid #9f9f9b; background: #fff; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
-    .wire-card.dashed { border-style: dashed; background: #fcfcfa; }
-    .card-head { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
-    .card-head h2, .card-head h3 { margin: 0; font-size: 14px; }
-    .card-head p { margin: 2px 0 0; color: var(--muted); font-size: 11.5px; }
-    .tag { display: inline-block; border: 1px solid #b3b3ae; background: #f5f5f2; border-radius: 999px; padding: 2px 8px; font-size: 10.5px; color: #444; white-space: nowrap; }
-    .tag.dark { background: #292929; border-color: #292929; color: #fff; }
-    .tag.warn { background: #f3ead9; border-color: #baa984; color: #4b3b1e; }
-    .tag.ok { background: #e6efe6; border-color: #9bb59b; color: #244024; }
+    /* Cards */
+    .wire-card {
+      border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface);
+      padding: 16px; margin-bottom: 14px;
+    }
+    .wire-card.plan { border-color: var(--border-strong); background: linear-gradient(180deg, var(--surface-3), var(--surface)); }
+    .card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; margin-bottom: 12px; }
+    .card-head h2, .card-head h3 { margin: 0; font: 400 19px/1.25 var(--font-serif); letter-spacing: -.01em; }
+    .card-head h3 { font-size: 16px; }
+    .card-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .kicker { display: block; margin-bottom: 4px; font-size: 10px; letter-spacing: .13em; text-transform: uppercase; color: var(--faint); }
+    .tag {
+      display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: var(--surface-2);
+      border-radius: 999px; padding: 3px 9px; font-size: 10.5px; color: var(--ink-soft); white-space: nowrap;
+    }
+    .tag::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .8; }
+    .tag.warn { color: var(--warn); background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+    .tag.ok { color: var(--ok); background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+    .tag.live { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+    .tag.plain::before { display: none; }
     .muted { color: var(--muted); }
     .small { font-size: 11.5px; }
-    .stack { display: grid; gap: 8px; }
-    .task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
-    .task-list li { display: flex; gap: 8px; align-items: flex-start; border: 1px solid #d7d7d2; border-radius: 7px; padding: 8px 9px; background: #fbfbf9; font-size: 12.5px; }
-    .task-list .mark { width: 20px; height: 20px; flex: 0 0 20px; border-radius: 50%; border: 1px solid #999; background: #fff; display: grid; place-items: center; font-size: 11px; color: #333; margin-top: 1px; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
-    .btn { border: 1px solid #666; background: #fff; border-radius: 7px; padding: 8px 12px; font-size: 12px; }
-    .btn.primary { background: #242424; border-color: #242424; color: #fff; }
+    .stack { display: grid; gap: 10px; }
 
-    .continue-divider { position: relative; text-align: center; margin: 16px 0 12px; border-top: 1px dashed #b5b5b0; }
-    .continue-divider span { position: relative; top: -10px; background: #fff; padding: 0 10px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: #666; }
+    /* Plan tasks */
+    .task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .task-list li {
+      display: flex; align-items: flex-start; gap: 11px; border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm); padding: 10px 11px; background: var(--surface-2); font-size: 12.5px; color: var(--ink-soft);
+    }
+    .task-list .mark {
+      width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; border: 1px solid var(--border-strong);
+      background: var(--surface-3); display: grid; place-items: center; font-size: 10.5px; color: var(--accent); margin-top: 1px;
+    }
+    .task-list strong { color: var(--ink); font-weight: 600; }
 
-    .evidence-list { display: grid; gap: 8px; }
-    .evidence-item { border: 1px dashed #b5b5b0; border-radius: 7px; padding: 9px 10px; background: #fcfcfa; font-size: 12px; }
-    .evidence-item .ev-top { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: space-between; }
-    .evidence-item .url { color: #333; text-decoration: underline; }
-    .evidence-item .quote { margin: 5px 0 0; color: #444; font-size: 11.5px; }
-    .skeleton-row { display: grid; gap: 6px; margin-top: 8px; }
-    .skeleton { height: 9px; border-radius: 999px; background: #e5e5e1; }
+    .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 14px; }
+    .btn {
+      border: 1px solid var(--border-strong); background: var(--surface-2); border-radius: var(--radius-sm);
+      padding: 9px 13px; font-size: 12px; color: var(--ink-soft); transition: border-color .15s, color .15s, background .15s;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
+    .btn.primary:hover { filter: brightness(1.06); color: var(--accent-ink); }
+    .notice {
+      border-left: 2px solid var(--accent); padding: 9px 12px; background: var(--accent-soft);
+      border-radius: 0 8px 8px 0; font-size: 12px; color: var(--ink-soft); margin: 12px 0 0;
+    }
+    .continue-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0 16px; color: var(--faint); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+    .continue-divider::before, .continue-divider::after { content: ""; height: 1px; flex: 1; background: var(--border-soft); }
+
+    /* Streaming activity */
+    .activity-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+    .activity-list li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); font-size: 12.5px; align-items: flex-start; }
+    .activity-list li:last-child { border-bottom: 0; }
+    .activity-num { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; border: 1px solid var(--border-strong); display: grid; place-items: center; font-size: 10.5px; color: var(--muted); }
+    .activity-main { flex: 1; min-width: 0; }
+    .activity-main strong { display: block; color: var(--ink); font-weight: 600; }
+    .activity-main span { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+    .skeleton-row { display: grid; gap: 7px; margin: 12px 0 0; }
+    .skeleton { height: 9px; border-radius: 999px; background: linear-gradient(90deg, var(--skeleton), var(--shimmer), var(--skeleton)); background-size: 220% 100%; animation: shimmer 1.7s linear infinite; }
     .skeleton.w80 { width: 80%; } .skeleton.w65 { width: 65%; } .skeleton.w90 { width: 90%; }
-    .notice { border-left: 3px solid #555; padding: 8px 10px; background: #f4f4f1; font-size: 12px; margin: 10px 0 0; }
+    @keyframes shimmer { to { background-position: -220% 0; } }
 
+    /* Evidence */
+    .evidence-list { display: grid; gap: 9px; }
+    .evidence-item { border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: 11px 12px; background: var(--surface-2); font-size: 12px; }
+    .evidence-item .ev-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; align-items: flex-start; }
+    .evidence-item strong { color: var(--ink); font-weight: 600; }
+    .evidence-item .url { display: inline-block; margin-top: 5px; color: var(--accent); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); font-size: 11.5px; }
+    .evidence-item .quote { margin: 7px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+    .src { color: var(--faint); font-size: 10.5px; white-space: nowrap; }
+    .svc { font-family: var(--font-mono); font-size: 10px; color: var(--faint); }
+
+    /* Report */
     .report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .report-section { border: 1px solid #b8b8b3; border-radius: 7px; padding: 10px; background: #fbfbf9; }
-    .report-section h4 { margin: 0 0 6px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; }
-    .report-section ul { margin: 0; padding-left: 18px; font-size: 12px; display: grid; gap: 4px; }
-    .src { color: #555; font-size: 10.5px; white-space: nowrap; }
-    table.mini { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 8px; }
-    table.mini th, table.mini td { border: 1px solid #cfcfca; text-align: left; padding: 6px 7px; vertical-align: top; }
-    table.mini th { background: #f0f0ed; font-weight: 600; }
-    .export-status { margin-top: 8px; font-size: 11.5px; color: #444; min-height: 18px; }
+    .report-section { border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: 12px; background: var(--surface-2); }
+    .report-section h4 { margin: 0 0 8px; font-size: 10.5px; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+    .report-section ul { margin: 0; padding-left: 17px; font-size: 12px; display: grid; gap: 6px; color: var(--ink-soft); }
+    table.mini { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 10px; border: 1px solid var(--border-soft); border-radius: 10px; overflow: hidden; }
+    table.mini th, table.mini td { border-bottom: 1px solid var(--border-soft); text-align: left; padding: 8px 9px; vertical-align: top; }
+    table.mini th { background: var(--surface-2); color: var(--muted); font-weight: 600; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
+    table.mini tr:last-child td { border-bottom: 0; }
+    .export-status { margin-top: 9px; min-height: 18px; font-size: 11.5px; color: var(--muted); }
 
     /* Composer */
-    .composer { border-top: 1px solid var(--line); background: #fcfcfa; padding: 12px 18px 14px; }
-    .composer-inner { max-width: 840px; margin: 0 auto; }
-    .composer label.field-label { display: block; font-size: 11px; font-weight: 600; margin-bottom: 5px; }
-    .composer textarea { width: 100%; min-height: 56px; resize: vertical; border: 1px solid #8d8d89; border-radius: 8px; padding: 9px 10px; background: #fff; font-size: 13px; }
-    .composer-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; margin-top: 8px; flex-wrap: wrap; }
-    .composer-hint { font-size: 11px; color: #666; }
-    .composer .send { background: #242424; border-color: #242424; color: #fff; }
+    .composer { border-top: 1px solid var(--border-soft); background: linear-gradient(180deg, var(--surface-2), var(--surface)); padding: 14px 22px 18px; }
+    .composer-inner { max-width: 860px; margin: 0 auto; }
+    .composer-label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .composer label.field-label { font-size: 11px; font-weight: 600; color: var(--ink-soft); letter-spacing: .02em; }
+    .composer-hint { font-size: 10.5px; color: var(--faint); }
+    .composer-box { display: flex; align-items: flex-end; gap: 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-3); padding: 9px 9px 9px 13px; }
+    .composer-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .composer textarea { flex: 1; min-height: 48px; max-height: 150px; resize: vertical; border: 0; outline: 0; background: transparent; padding: 4px 0; font-size: 13px; color: var(--ink); }
+    .composer textarea::placeholder { color: var(--faint); }
+    .send-btn { flex: 0 0 auto; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); padding: 9px 14px; font-weight: 650; font-size: 12px; }
 
-    /* Notes and states below the app frame */
-    .below { max-width: 1200px; margin: 22px auto 40px; padding: 0 20px; }
-    .below h2 { font-size: 18px; margin: 0 0 10px; }
-    .notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .note-box { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-    .note-box h3 { margin: 0 0 8px; font-size: 15px; }
-    .note-box ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 12.5px; }
-    .note-box code { background: #f0f0ed; border-radius: 4px; padding: 1px 4px; font-size: 11.5px; }
-    .state-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
-    .state-card { border: 1px dashed #999; border-radius: 8px; padding: 10px; background: #fcfcfa; }
-    .state-card h4 { margin: 0 0 6px; font-size: 12.5px; }
-    .state-card p { margin: 0; font-size: 11.5px; color: #444; }
-    .state-card .fake-input { border: 1px solid #aaa; background: #fff; border-radius: 5px; padding: 6px 8px; color: #888; font-size: 11.5px; margin: 6px 0; }
-    .mini-phone { width: 150px; border: 2px solid #555; border-radius: 14px; padding: 8px; margin: 0 auto; background: #fff; }
-    .mini-phone .bar { height: 8px; background: #e6e6e2; border-radius: 999px; margin: 5px 0; }
-    .mini-phone .bar.short { width: 60%; }
-    .mini-phone .block { border: 1px dashed #aaa; border-radius: 5px; padding: 8px; margin: 5px 0; font-size: 9px; text-align: center; color: #666; }
-    .footer-note { max-width: 1200px; margin: 0 auto 30px; padding: 0 20px; color: #666; font-size: 11.5px; }
+    /* Sections below app */
+    .below { margin-top: 28px; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .below h2 { margin: 0; font: 400 22px/1.2 var(--font-serif); }
+    .below .section-note { color: var(--muted); font-size: 12px; max-width: 760px; }
+    .notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .note-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px 18px; }
+    .note-box h3 { margin: 0 0 10px; font: 400 16px/1.2 var(--font-serif); }
+    .note-box ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; font-size: 12px; color: var(--ink-soft); }
+    .note-box code { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 4px; padding: 1px 4px; font-size: 11px; }
+    .state-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .state-card { border: 1px dashed var(--border-strong); border-radius: var(--radius-md); padding: 13px; background: var(--surface); }
+    .state-card h4 { margin: 0 0 6px; font-size: 12.5px; color: var(--ink); }
+    .state-card p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+    .state-card .fake-input { border: 1px solid var(--border-strong); background: var(--surface-2); border-radius: 8px; padding: 7px 9px; color: var(--faint); font-size: 11.5px; margin: 7px 0; }
+    .mini-phone { width: 154px; border: 1.5px solid var(--border-strong); border-radius: 16px; padding: 9px; margin: 0 auto; background: var(--surface-2); }
+    .mini-phone .bar { height: 7px; background: var(--border); border-radius: 999px; margin: 5px 0; }
+    .mini-phone .bar.short { width: 58%; }
+    .mini-phone .block { border: 1px dashed var(--border-strong); border-radius: 6px; padding: 8px; margin: 5px 0; font-size: 9px; text-align: center; color: var(--muted); }
+    .footer-note { margin: 22px 0 0; color: var(--faint); font-size: 11px; }
 
-    @media (max-width: 900px) {
-      .app-frame { grid-template-columns: 1fr; margin-top: 12px; min-height: auto; }
-      .sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
-      .sidebar-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    @media (max-width: 920px) {
+      .page { padding: 16px 12px 34px; }
+      .blueprint-header { flex-wrap: wrap; }
+      .app-frame { grid-template-columns: 1fr; min-height: auto; border-radius: 16px; }
+      .sidebar { border-right: 0; border-bottom: 1px solid var(--border-soft); }
+      .sidebar-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; padding: 14px; }
       .brand { margin: 0; }
       .new-run { width: auto; }
       .sidebar-body { padding: 10px 12px; }
+      .sidebar-label { display: none; }
       .history { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 2px; }
-      .history button { min-width: 190px; border: 1px solid #d4d4cf; background: #fff; }
+      .history button { min-width: 195px; border: 1px solid var(--border-soft); background: var(--surface-3); }
       .sidebar-note { display: none; }
-      .thread { padding: 14px; }
+      .thread { padding: 16px 14px; }
       .report-grid, .state-grid, .notes-grid { grid-template-columns: 1fr; }
-      .thread-title strong { max-width: 70vw; }
+      .thread-title strong { max-width: 76vw; }
+      .composer { padding: 12px 14px 16px; }
     }
     @media (max-width: 560px) {
-      .blueprint-header { padding: 14px 12px 10px; }
-      h1 { font-size: 20px; }
-      .main-top, .composer { padding-left: 12px; padding-right: 12px; }
+      h1 { font-size: 26px; }
+      .subtitle { font-size: 12.5px; }
+      .main-top { padding: 12px 14px; }
       .user-bubble { max-width: 92%; }
+      .assistant-response { padding: 13px 11px 2px; border-radius: 15px; }
+      .composer-hint { display: none; }
+      .composer-box { flex-wrap: wrap; }
+      .send-btn { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
     }
   </style>
 </head>
 <body>
-  <header class="blueprint-header">
-    <span class="eyebrow">Low-fidelity UI blueprint</span>
-    <h1>AI-SBDC V2 — Research Desk</h1>
-    <p class="subtitle">A single continuous chat response inside the existing Research Desk. The Director's plan pauses the same response for approval, then research, evidence, the Auditor, and the final report continue in that same thread.</p>
-    <p class="disclaimer"><strong>Blueprint only:</strong> layout is intentionally low-fidelity. All source names, URLs, claims, and figures below are placeholders for illustration, not real evidence.</p>
-  </header>
-
-  <main class="app-frame" aria-label="Research Desk wireframe">
-    <aside class="sidebar" aria-label="Report history sidebar">
-      <div class="sidebar-head">
-        <p class="brand">SBDC Research Desk<small>AI-SBDC V2 · existing layout preserved</small></p>
-        <button class="new-run" type="button" id="new-run-btn">＋ New research</button>
+  <div class="page">
+    <header class="blueprint-header">
+      <div>
+        <span class="eyebrow">Low-fidelity blueprint · dark / light preview</span>
+        <h1>SBDC Research Desk</h1>
+        <p class="subtitle">A premium AI research workspace: one continuous chat response that pauses for plan approval, streams real research activity, exposes evidence cards, runs the Auditor, and ends with an evidence-backed report.</p>
+        <p class="disclaimer"><strong>Blueprint only:</strong> all source names, URLs, claims, and figures are placeholders for illustration, not real evidence. Status events in the real product come from the backend — not fake animated progress.</p>
       </div>
-      <div class="sidebar-body">
-        <h2>History</h2>
-        <ul class="history" aria-label="Previous research runs">
-          <li>
-            <button type="button" class="active" aria-current="true">
-              <span class="title">Protein snacks · Whitefield</span>
-              <span class="meta">In progress · Plan ready</span>
-            </button>
-          </li>
-          <li>
-            <button type="button">
-              <span class="title">EV charging · Mysuru</span>
-              <span class="meta">Completed · 12 sources</span>
-            </button>
-          </li>
-          <li>
-            <button type="button">
-              <span class="title">Tiffin service · Bengaluru</span>
-              <span class="meta">Completed · 10 sources</span>
-            </button>
-          </li>
-          <li>
-            <button type="button">
-              <span class="title">Pet grooming · Mangaluru</span>
-              <span class="meta">Stopped with limitations</span>
-            </button>
-          </li>
-        </ul>
-        <p class="sidebar-note">History stays in the left sidebar on desktop; it collapses to a horizontal strip on mobile.</p>
-      </div>
-    </aside>
+      <button class="theme-toggle" type="button" id="theme-toggle" aria-pressed="false">Light theme</button>
+    </header>
 
-    <section class="main" aria-label="Research thread">
-      <div class="main-top">
-        <div class="thread-title">
-          <strong>Protein-preserved healthy snacks in Whitefield, Bengaluru</strong>
-          <span>Run ID: run_7f3a9c2e… · Single chat response · Blueprint preview</span>
+    <main class="app-frame" aria-label="Research Desk wireframe">
+      <aside class="sidebar" aria-label="Report history sidebar">
+        <div class="sidebar-head">
+          <p class="brand">
+            <span class="brand-mark" aria-hidden="true">S</span>
+            <span class="brand-name">SBDC<small>Research Desk</small></span>
+          </p>
+          <button class="new-run" type="button" id="new-run-btn">＋ New research</button>
         </div>
-        <span class="status-pill" id="run-status">Plan awaiting approval</span>
-      </div>
+        <div class="sidebar-body">
+          <h2 class="sidebar-label">Research history</h2>
+          <ul class="history" aria-label="Previous research runs">
+            <li>
+              <button type="button" class="active" aria-current="true">
+                <span class="title">Protein snacks · India</span>
+                <span class="meta"><span class="dot live"></span>In progress · Plan ready</span>
+              </button>
+            </li>
+            <li>
+              <button type="button">
+                <span class="title">EV charging business</span>
+                <span class="meta"><span class="dot ok"></span>Completed · 12 sources</span>
+              </button>
+            </li>
+            <li>
+              <button type="button">
+                <span class="title">Cloud kitchen analysis</span>
+                <span class="meta"><span class="dot ok"></span>Completed · 10 sources</span>
+              </button>
+            </li>
+            <li>
+              <button type="button">
+                <span class="title">Pet grooming · Mangaluru</span>
+                <span class="meta"><span class="dot warn"></span>Stopped with limitations</span>
+              </button>
+            </li>
+          </ul>
+          <p class="sidebar-note">Existing product structure preserved: report history stays in the left sidebar on desktop and becomes a horizontal strip on mobile.</p>
+        </div>
+      </aside>
 
-      <div class="thread" id="thread" tabindex="-1">
-        <div class="thread-inner">
-          <div class="user-bubble">
-            Protein-preserved healthy snacks in Whitefield, Bengaluru. Focus on direct-to-consumer subscription and local retail. Budget-conscious launch.
-            <small>You · just now</small>
+      <section class="main" aria-label="Research thread">
+        <div class="main-top">
+          <div class="thread-title">
+            <span class="kicker">Research thread · single continuous response</span>
+            <strong>Protein-preserved healthy snacks in Whitefield, Bengaluru</strong>
           </div>
+          <span class="status-pill" id="run-status">Plan awaiting approval</span>
+        </div>
 
-          <article class="assistant-response" aria-label="Research Desk response — one continuous response">
-            <div class="response-head">
-              <span class="avatar" aria-hidden="true">AI</span>
-              <div>
-                <strong>Research Desk</strong>
-                <span>One continuous response · pauses for your approval, then resumes in this same thread</span>
-              </div>
+        <div class="thread" id="thread" tabindex="-1">
+          <div class="thread-inner">
+            <div class="user-bubble">
+              Protein-preserved healthy snacks in Whitefield, Bengaluru. Focus on direct-to-consumer subscription and local retail. Budget-conscious launch.
+              <small>You · just now</small>
             </div>
 
-            <!-- 1. Plan -->
-            <section class="wire-card" id="plan-card" aria-labelledby="plan-title">
-              <div class="card-head">
+            <article class="assistant-response" aria-label="Research Desk response — one continuous response">
+              <div class="response-head">
+                <span class="avatar" aria-hidden="true">AI</span>
                 <div>
-                  <h2 id="plan-title">Research plan — awaiting your approval</h2>
-                  <p>Director-generated for this idea · Nothing has been researched yet.</p>
+                  <strong>Research Desk</strong>
+                  <span>One continuous response · pauses for your approval, then resumes right here</span>
                 </div>
-                <span class="tag warn" id="plan-status">Awaiting approval</span>
               </div>
 
-              <p class="small muted" style="margin:0 0 8px">What will be researched:</p>
-              <ol class="task-list" style="list-style:none" aria-label="Dynamic research tasks">
-                <li><span class="mark">1</span><span><strong>Market demand</strong> — protein-preserved healthy snacks in Whitefield/Bengaluru; local demand signals and growth.</span></li>
-                <li><span class="mark">2</span><span><strong>Competitor landscape</strong> — direct and indirect competitors, products, pricing and positioning.</span></li>
-                <li><span class="mark">3</span><span><strong>Customers</strong> — target segments, buying behaviour, pain points and willingness to pay.</span></li>
-                <li><span class="mark">4</span><span><strong>Operations &amp; suppliers</strong> — sourcing, manufacturing/preservation options, packaging and logistics.</span></li>
-                <li><span class="mark">5</span><span><strong>Regulatory checks</strong> — food labelling, licensing and local compliance requirements.</span></li>
-              </ol>
-
-              <div class="btn-row">
-                <button class="btn primary" type="button" id="approve-plan-btn">Approve plan</button>
-                <button class="btn" type="button" id="request-changes-btn">Request changes</button>
-              </div>
-              <p class="notice" role="status" id="plan-action-status">Approval card shows exactly what will be researched before anything runs. Research cannot start without explicit approval.</p>
-              <p class="small muted" style="margin:8px 0 0">Blueprint note: task names are illustrative; in the product, the Director creates them dynamically from the business idea and confirmed objectives.</p>
-            </section>
-
-            <div class="continue-divider" aria-hidden="true">
-              <span>After approval — same chat response continues</span>
-            </div>
-
-            <div id="continuation">
-              <!-- 2. Streaming research -->
-              <section class="wire-card" aria-labelledby="stream-title">
+              <!-- Plan -->
+              <section class="wire-card plan" id="plan-card" aria-labelledby="plan-title">
                 <div class="card-head">
                   <div>
-                    <h2 id="stream-title">Researching…</h2>
-                    <p>Research streams into this same response; this is not a completed report yet.</p>
+                    <span class="kicker">Dynamic research plan</span>
+                    <h2 id="plan-title">Awaiting your approval</h2>
+                    <p>Director-generated for this idea · Nothing has been researched yet.</p>
                   </div>
-                  <span class="tag ok" id="stream-status">Plan approved</span>
-                </div>
-                <div class="btn-row" aria-live="polite">
-                  <span class="tag">Market Intelligence · in progress</span>
-                  <span class="tag">Competitor Intelligence · queued</span>
-                  <span class="tag">Evidence registry · 2 records so far</span>
-                </div>
-                <p class="notice" role="status" aria-live="polite">Live status (announced politely, not every token): “Researching 1 of 2 specialist areas. Report is not complete.”</p>
-              </section>
-
-              <section class="wire-card" aria-labelledby="workers-title">
-                <div class="card-head">
-                  <div>
-                    <h3 id="workers-title">Specialist research</h3>
-                    <p>Market Intelligence and Competitor Intelligence stream findings as sources are read and extracted.</p>
-                  </div>
-                  <span class="tag">Streaming</span>
-                </div>
-                <div class="stack">
-                  <div>
-                    <strong class="small">Market Intelligence</strong>
-                    <div class="skeleton-row" aria-hidden="true">
-                      <div class="skeleton w90"></div>
-                      <div class="skeleton w65"></div>
-                      <div class="skeleton w80"></div>
-                    </div>
-                    <div class="notice">Partial finding: healthy snacking demand signals exist in metro India; final claims are pending evidence validation. <span class="src">[placeholder]</span></div>
-                  </div>
-                  <div>
-                    <strong class="small">Competitor Intelligence</strong>
-                    <div class="skeleton-row" aria-hidden="true">
-                      <div class="skeleton w80"></div>
-                      <div class="skeleton w65"></div>
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              <section class="wire-card" aria-labelledby="evidence-title">
-                <div class="card-head">
-                  <div>
-                    <h3 id="evidence-title">Evidence sources</h3>
-                    <p>Every evidence record keeps source URL, retrieval date and supporting excerpt.</p>
-                  </div>
-                  <span class="tag">Evidence registry</span>
-                </div>
-                <div class="evidence-list">
-                  <article class="evidence-item">
-                    <div class="ev-top"><strong>Source S1 — placeholder industry article</strong><span class="src">Retrieved 16 Dec 2026</span></div>
-                    <span class="url">source.example/placeholder-market-note</span>
-                    <p class="quote">“Excerpt placeholder: a short supporting quote from the source would appear here.”</p>
-                  </article>
-                  <article class="evidence-item">
-                    <div class="ev-top"><strong>Source S2 — placeholder competitor listing</strong><span class="src">Retrieved 16 Dec 2026</span></div>
-                    <span class="url">source.example/placeholder-competitor-listing</span>
-                    <p class="quote">“Excerpt placeholder: pricing and positioning details would be quoted here.”</p>
-                  </article>
-                </div>
-              </section>
-
-              <!-- 3. Auditor -->
-              <section class="wire-card" aria-labelledby="auditor-title">
-                <div class="card-head">
-                  <div>
-                    <h2 id="auditor-title">Evidence Auditor</h2>
-                    <p>Checks claims against evidence before the report can finish.</p>
-                  </div>
-                  <span class="tag warn">Rework cycle 1 of 2</span>
-                </div>
-                <div class="stack">
-                  <div class="evidence-item">
-                    <div class="ev-top"><strong>Unsupported claim</strong><span class="tag warn">Needs stronger evidence</span></div>
-                    <p class="quote">“Demand is growing 18% per year.” — <strong>No traceable source attached.</strong> Placeholder claim for blueprint.</p>
-                  </div>
-                  <div class="evidence-item">
-                    <div class="ev-top"><strong>Weakly supported claim</strong><span class="tag warn">Second source requested</span></div>
-                    <p class="quote">“Premium snack buyers will pay ₹X per pack.” — only one weak listing found; independent source needed. Placeholder claim for blueprint.</p>
-                  </div>
-                </div>
-                <div class="notice" role="status" aria-live="polite">Auditor requested bounded rework: returned to research workers. Maximum two rework cycles; if still unsupported after two cycles, the claim becomes an estimate/assumption/unknown or the run stops with explicit limitations.</div>
-              </section>
-
-              <!-- 4. Final report -->
-              <section class="wire-card" aria-labelledby="report-title">
-                <div class="card-head">
-                  <div>
-                    <h2 id="report-title">Final research report</h2>
-                    <p>One complete workflow · rework cycles used: 1 of 2 max · source records verified, not guaranteed complete.</p>
-                  </div>
-                  <span class="tag ok">Complete</span>
+                  <span class="tag warn" id="plan-status">Awaiting approval</span>
                 </div>
 
-                <div class="report-grid">
-                  <section class="report-section" aria-labelledby="verified-heading">
-                    <h4 id="verified-heading">Verified findings</h4>
-                    <ul>
-                      <li>Placeholder verified finding tied to an evidence record. <span class="src">[S1]</span></li>
-                      <li>Placeholder finding supported by two independent sources. <span class="src">[S1][S3]</span></li>
-                    </ul>
-                  </section>
-                  <section class="report-section" aria-labelledby="estimates-heading">
-                    <h4 id="estimates-heading">Estimates</h4>
-                    <ul>
-                      <li>Placeholder estimate with stated basis and caveat. <span class="src">[estimate]</span></li>
-                    </ul>
-                  </section>
-                  <section class="report-section" aria-labelledby="assumptions-heading">
-                    <h4 id="assumptions-heading">Assumptions</h4>
-                    <ul>
-                      <li>Placeholder assumption pending validation. <span class="src">[assumption]</span></li>
-                    </ul>
-                  </section>
-                  <section class="report-section" aria-labelledby="unknowns-heading">
-                    <h4 id="unknowns-heading">Unknowns &amp; limitations</h4>
-                    <ul>
-                      <li>Placeholder unknown; one source was unavailable and is reported as a limitation. <span class="src">[limitation]</span></li>
-                    </ul>
-                  </section>
-                </div>
-
-                <h3 style="font-size:12.5px;margin:14px 0 4px">Evidence records</h3>
-                <table class="mini" aria-label="Evidence records">
-                  <thead>
-                    <tr><th scope="col">ID</th><th scope="col">Source URL</th><th scope="col">Retrieved</th><th scope="col">Supporting excerpt</th></tr>
-                  </thead>
-                  <tbody>
-                    <tr><td>S1</td><td>source.example/placeholder-market-note</td><td>16 Dec 2026</td><td>Placeholder excerpt text.</td></tr>
-                    <tr><td>S2</td><td>source.example/placeholder-competitor-listing</td><td>16 Dec 2026</td><td>Placeholder excerpt text.</td></tr>
-                    <tr><td>S3</td><td>source.example/placeholder-second-source</td><td>16 Dec 2026</td><td>Placeholder excerpt text.</td></tr>
-                  </tbody>
-                </table>
+                <p class="small muted" style="margin:0 0 9px">What will be researched for this idea:</p>
+                <ol class="task-list" style="list-style:none" aria-label="Dynamic research tasks">
+                  <li><span class="mark">1</span><span><strong>Market demand</strong> — protein-preserved healthy snacks in Whitefield/Bengaluru; local demand signals and growth.</span></li>
+                  <li><span class="mark">2</span><span><strong>Competitor landscape</strong> — direct and indirect competitors, products, pricing and positioning.</span></li>
+                  <li><span class="mark">3</span><span><strong>Customers</strong> — target segments, buying behaviour, pain points and willingness to pay.</span></li>
+                  <li><span class="mark">4</span><span><strong>Operations &amp; suppliers</strong> — sourcing, preservation/manufacturing options, packaging and logistics.</span></li>
+                  <li><span class="mark">5</span><span><strong>Regulatory checks</strong> — food labelling, licensing and local compliance requirements.</span></li>
+                </ol>
 
                 <div class="btn-row">
-                  <button class="btn primary" type="button" id="export-pdf-btn">Export PDF</button>
-                  <button class="btn" type="button" id="reset-btn">Start another research</button>
+                  <button class="btn primary" type="button" id="approve-plan-btn">Approve plan</button>
+                  <button class="btn" type="button" id="request-changes-btn">Request changes</button>
                 </div>
-                <p class="export-status" id="export-status" role="status" aria-live="polite"></p>
+                <p class="notice" role="status" id="plan-action-status">Approval card shows exactly what will be researched before anything runs. Research cannot start without explicit approval.</p>
+                <p class="small muted" style="margin:8px 0 0">Blueprint note: these task names are illustrative; the Director creates tasks dynamically from the business idea and confirmed objectives. Optional P1 areas must not become hidden dependencies.</p>
               </section>
-            </div>
-          </article>
-        </div>
-      </div>
 
-      <form class="composer" id="composer" onsubmit="return false;">
-        <div class="composer-inner">
-          <label class="field-label" for="idea-input">Business idea</label>
-          <textarea id="idea-input" placeholder="Describe your business idea, objectives and constraints…"></textarea>
-          <div class="composer-row">
-            <span class="composer-hint">Bottom composer stays available in every phase. The whole research flow streams in the thread above.</span>
-            <button class="btn send" type="submit" id="send-btn">Send</button>
+              <div class="continue-divider" aria-hidden="true">After approval · same chat response continues</div>
+
+              <div id="continuation">
+                <!-- Streaming activity -->
+                <section class="wire-card" aria-labelledby="activity-title">
+                  <div class="card-head">
+                    <div>
+                      <span class="kicker">Streaming experience</span>
+                      <h2 id="activity-title">Research activity</h2>
+                      <p>Meaningful live events from the backend stream into this response. This is not a completed report yet.</p>
+                    </div>
+                    <span class="tag live" id="stream-status">Live</span>
+                  </div>
+                  <ol class="activity-list" aria-label="Research activity">
+                    <li>
+                      <span class="activity-num">1</span>
+                      <div class="activity-main">
+                        <strong>Research Director — understanding business idea</strong>
+                        <span>Objectives and constraints identified.</span>
+                      </div>
+                      <span class="tag ok">Completed</span>
+                    </li>
+                    <li>
+                      <span class="activity-num">2</span>
+                      <div class="activity-main">
+                        <strong>Market Intelligence</strong>
+                        <span>Searching market sources and extracting findings.</span>
+                      </div>
+                      <span class="tag ok">Completed</span>
+                    </li>
+                    <li>
+                      <span class="activity-num">3</span>
+                      <div class="activity-main">
+                        <strong>Competitor Intelligence</strong>
+                        <span>Comparing competitor products, pricing and positioning.</span>
+                      </div>
+                      <span class="tag live">In progress</span>
+                    </li>
+                    <li>
+                      <span class="activity-num">4</span>
+                      <div class="activity-main">
+                        <strong>Evidence Auditor</strong>
+                        <span>Will validate claims and request bounded rework when needed.</span>
+                      </div>
+                      <span class="tag">Queued</span>
+                    </li>
+                  </ol>
+                  <p class="notice" role="status" aria-live="polite">Live status announced politely (not every token): “Researching 2 of 3 areas. Report is not complete.”</p>
+                  <div class="skeleton-row" aria-hidden="true">
+                    <div class="skeleton w90"></div>
+                    <div class="skeleton w65"></div>
+                    <div class="skeleton w80"></div>
+                  </div>
+                </section>
+
+                <!-- Evidence discovered -->
+                <section class="wire-card" aria-labelledby="evidence-title">
+                  <div class="card-head">
+                    <div>
+                      <span class="kicker">Evidence registry</span>
+                      <h3 id="evidence-title">Evidence discovered</h3>
+                      <p>Every record keeps source URL, retrieval date, and supporting excerpt.</p>
+                    </div>
+                    <span class="tag">2 records so far</span>
+                  </div>
+                  <div class="evidence-list">
+                    <article class="evidence-item">
+                      <div class="ev-top"><strong>Source S1 — placeholder industry article</strong><span class="src">Retrieved 16 Dec 2026</span></div>
+                      <a class="url" href="#source-s1-placeholder" onclick="return false">source.example/placeholder-market-note</a>
+                      <p class="quote">“Excerpt placeholder: a short supporting quote from the source would appear here.”</p>
+                    </article>
+                    <article class="evidence-item">
+                      <div class="ev-top"><strong>Source S2 — placeholder competitor listing</strong><span class="src">Retrieved 16 Dec 2026</span></div>
+                      <a class="url" href="#source-s2-placeholder" onclick="return false">source.example/placeholder-competitor-listing</a>
+                      <p class="quote">“Excerpt placeholder: pricing and positioning details would be quoted here.”</p>
+                    </article>
+                  </div>
+                </section>
+
+                <!-- Auditor -->
+                <section class="wire-card" aria-labelledby="auditor-title">
+                  <div class="card-head">
+                    <div>
+                      <span class="kicker">Evidence Auditor</span>
+                      <h2 id="auditor-title">Validation and bounded rework</h2>
+                      <p>Checks claims against evidence before the report can finish.</p>
+                    </div>
+                    <span class="tag warn">Rework cycle 1 of 2</span>
+                  </div>
+                  <div class="stack">
+                    <div class="evidence-item">
+                      <div class="ev-top"><strong>Unsupported claim</strong><span class="tag warn">Needs stronger evidence</span></div>
+                      <p class="quote">“Demand is growing 18% per year.” — <strong>No traceable source attached.</strong> Placeholder claim for blueprint.</p>
+                    </div>
+                    <div class="evidence-item">
+                      <div class="ev-top"><strong>Weakly supported claim</strong><span class="tag warn">Second source requested</span></div>
+                      <p class="quote">“Premium snack buyers will pay ₹X per pack.” — only one weak listing found; independent source needed. Placeholder claim for blueprint.</p>
+                    </div>
+                  </div>
+                  <p class="notice" role="status" aria-live="polite">Auditor requested bounded rework: returned to research workers. Maximum two rework cycles; if still unsupported after two cycles, classify as estimate/assumption/unknown or stop with explicit limitations.</p>
+                </section>
+
+                <!-- Final report -->
+                <section class="wire-card" aria-labelledby="report-title">
+                  <div class="card-head">
+                    <div>
+                      <span class="kicker">Final deliverable</span>
+                      <h2 id="report-title">Research report</h2>
+                      <p>Complete · rework cycles used: 1 of 2 max · evidence records are traceable, not guaranteed exhaustive.</p>
+                    </div>
+                    <span class="tag ok">Complete</span>
+                  </div>
+
+                  <div class="report-grid">
+                    <section class="report-section" aria-labelledby="verified-heading">
+                      <h4 id="verified-heading">Verified findings</h4>
+                      <ul>
+                        <li>Placeholder verified finding tied to an evidence record. <span class="src">[S1]</span></li>
+                        <li>Placeholder finding supported by two independent sources. <span class="src">[S1][S3]</span></li>
+                      </ul>
+                    </section>
+                    <section class="report-section" aria-labelledby="estimates-heading">
+                      <h4 id="estimates-heading">Estimates</h4>
+                      <ul>
+                        <li>Placeholder estimate with stated basis and caveat. <span class="src">[estimate]</span></li>
+                      </ul>
+                    </section>
+                    <section class="report-section" aria-labelledby="assumptions-heading">
+                      <h4 id="assumptions-heading">Assumptions</h4>
+                      <ul>
+                        <li>Placeholder assumption pending validation. <span class="src">[assumption]</span></li>
+                      </ul>
+                    </section>
+                    <section class="report-section" aria-labelledby="unknowns-heading">
+                      <h4 id="unknowns-heading">Unknowns &amp; limitations</h4>
+                      <ul>
+                        <li>Placeholder unknown; one source was unavailable and is reported as a limitation. <span class="src">[limitation]</span></li>
+                      </ul>
+                    </section>
+                  </div>
+
+                  <h3 style="font-size:13px;margin:16px 0 0;font-family:var(--font-serif);font-weight:400">Evidence records</h3>
+                  <table class="mini" aria-label="Evidence records">
+                    <thead>
+                      <tr><th scope="col">ID</th><th scope="col">Source URL</th><th scope="col">Retrieved</th><th scope="col">Supporting excerpt</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td>S1</td><td>source.example/placeholder-market-note</td><td>16 Dec 2026</td><td>Placeholder excerpt text.</td></tr>
+                      <tr><td>S2</td><td>source.example/placeholder-competitor-listing</td><td>16 Dec 2026</td><td>Placeholder excerpt text.</td></tr>
+                      <tr><td>S3</td><td>source.example/placeholder-second-source</td><td>16 Dec 2026</td><td>Placeholder excerpt text.</td></tr>
+                    </tbody>
+                  </table>
+
+                  <div class="btn-row">
+                    <button class="btn primary" type="button" id="export-pdf-btn">Export PDF</button>
+                    <button class="btn" type="button" id="reset-btn">Start another research</button>
+                  </div>
+                  <p class="export-status" id="export-status" role="status" aria-live="polite"></p>
+                </section>
+              </div>
+            </article>
           </div>
         </div>
-      </form>
+
+        <form class="composer" id="composer" onsubmit="return false;">
+          <div class="composer-inner">
+            <div class="composer-label">
+              <label class="field-label" for="idea-input">Describe the business idea you want to investigate…</label>
+              <span class="composer-hint">Objectives, constraints, and place can be included in your message</span>
+            </div>
+            <div class="composer-box">
+              <textarea id="idea-input" placeholder="e.g. Protein-preserved healthy snacks in Whitefield, Bengaluru — D2C subscription and local retail, budget-conscious launch."></textarea>
+              <button class="send-btn" type="submit" id="send-btn">Start research</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <section class="below" aria-labelledby="states-title">
+      <div class="section-head">
+        <h2 id="states-title">Required UI states</h2>
+        <p class="section-note">The preview shows the post-approval continuation inline so you can see the whole single-response flow. In the live UI, the continuation appears only after the human approves the plan.</p>
+      </div>
+      <div class="state-grid">
+        <section class="state-card" aria-labelledby="s-empty">
+          <h4 id="s-empty">Empty first-use</h4>
+          <p><strong>Let's research your next business.</strong> Your AI research team investigates, validates and prepares evidence-backed insights. Show examples and the composer — no blank screen, no hardcoded template sector.</p>
+          <div class="fake-input">Describe your business idea…</div>
+        </section>
+        <section class="state-card" aria-labelledby="s-loading">
+          <h4 id="s-loading">Loading / streaming</h4>
+          <p>Skeleton cards plus meaningful backend research activity. Status announced politely; never presented as a completed report.</p>
+          <div class="skeleton-row"><div class="skeleton w80"></div><div class="skeleton w65"></div><div class="skeleton w90"></div></div>
+        </section>
+        <section class="state-card" aria-labelledby="s-validation">
+          <h4 id="s-validation">Validation error</h4>
+          <p>Field-level message near the input: “Please enter a business idea before sending.” Keep what the user typed.</p>
+          <div class="fake-input">Business idea is required</div>
+        </section>
+        <section class="state-card" aria-labelledby="s-provider">
+          <h4 id="s-provider">Provider / network error</h4>
+          <p>Plain explanation and retry: “Research paused — could not reach the AI provider.” No fabricated fallback report or unapproved provider.</p>
+          <button class="btn" type="button">Try again</button>
+        </section>
+        <section class="state-card" aria-labelledby="s-partial">
+          <h4 id="s-partial">Blocked source / partial evidence</h4>
+          <p>“2 sources couldn't be retrieved. Results remain visible and the gap is reported as a limitation — not filled with invented evidence.”</p>
+        </section>
+        <section class="state-card" aria-labelledby="s-reconnect">
+          <h4 id="s-reconnect">Interrupted stream / reconnect</h4>
+          <p>Banner: “Connection lost. Reconnecting to run_7f3a9c2e… No duplicate run will be created.” Progress resumes from the saved checkpoint.</p>
+        </section>
+        <section class="state-card" aria-labelledby="s-approval">
+          <h4 id="s-approval">Approval pending</h4>
+          <p>Plan card with clear status: “Awaiting approval — research has not started.” Approve and Request changes are keyboard-operable.</p>
+        </section>
+        <section class="state-card" aria-labelledby="s-mobile">
+          <h4 id="s-mobile">Mobile stacked layout</h4>
+          <div class="mini-phone" aria-hidden="true">
+            <div class="bar"></div>
+            <div class="block">History strip</div>
+            <div class="block">Research thread</div>
+            <div class="block">Plan / evidence / report</div>
+            <div class="bar short"></div>
+            <div class="block">Composer</div>
+          </div>
+          <p style="margin-top:7px">Single column, history collapses, 44px touch targets, no horizontal overflow.</p>
+        </section>
+      </div>
     </section>
-  </main>
 
-  <section class="below" aria-labelledby="states-title">
-    <h2 id="states-title">Required UI states</h2>
-    <p class="small muted" style="margin:0 0 10px">Preview shows the full post-approval continuation inline so you can see the whole single-response flow. In the live UI, the continuation appears only after you approve the plan.</p>
-    <div class="state-grid">
-      <section class="state-card" aria-labelledby="s-empty">
-        <h4 id="s-empty">Empty first-use</h4>
-        <p>Short guidance + example chips + composer. No blank screen and no hardcoded template sector.</p>
-        <div class="fake-input">Describe your business idea…</div>
-      </section>
-      <section class="state-card" aria-labelledby="s-loading">
-        <h4 id="s-loading">Loading / streaming</h4>
-        <p>Skeletons in the research thread. Status announced politely; never presented as a completed report.</p>
-        <div class="skeleton-row"><div class="skeleton w80"></div><div class="skeleton w65"></div><div class="skeleton w90"></div></div>
-      </section>
-      <section class="state-card" aria-labelledby="s-validation">
-        <h4 id="s-validation">Validation error</h4>
-        <p>Field-level message near the input: “Please enter a business idea before sending.” Keep what the user typed.</p>
-        <div class="fake-input">Business idea is required</div>
-      </section>
-      <section class="state-card" aria-labelledby="s-provider">
-        <h4 id="s-provider">Provider / network error</h4>
-        <p>Plain explanation and retry: “Research paused — could not reach the AI provider.” No fabricated fallback report.</p>
-        <button class="btn" type="button">Try again</button>
-      </section>
-      <section class="state-card" aria-labelledby="s-partial">
-        <h4 id="s-partial">Blocked source / partial evidence</h4>
-        <p>“2 sources couldn't be retrieved. Results remain visible and the gap is reported as a limitation — not filled with invented evidence.”</p>
-      </section>
-      <section class="state-card" aria-labelledby="s-reconnect">
-        <h4 id="s-reconnect">Interrupted stream / reconnect</h4>
-        <p>Banner: “Connection lost. Reconnecting to run_7f3a9c2e… No duplicate run will be created.” Progress resumes from the saved checkpoint.</p>
-      </section>
-      <section class="state-card" aria-labelledby="s-approval">
-        <h4 id="s-approval">Approval pending</h4>
-        <p>Plan card with clear status: “Awaiting approval — research has not started.” Approve and Request changes are keyboard-operable.</p>
-      </section>
-      <section class="state-card" aria-labelledby="s-mobile">
-        <h4 id="s-mobile">Mobile stacked layout</h4>
-        <div class="mini-phone" aria-hidden="true">
-          <div class="bar"></div>
-          <div class="block">History strip</div>
-          <div class="block">Research thread</div>
-          <div class="block">Plan / evidence / report</div>
-          <div class="bar short"></div>
-          <div class="block">Composer</div>
+    <section class="below" aria-labelledby="notes-title">
+      <div class="section-head"><h2 id="notes-title">Blueprint notes</h2></div>
+      <div class="notes-grid">
+        <div class="note-box">
+          <h3>Interaction rules to implement</h3>
+          <ul>
+            <li>Research cannot begin until the human explicitly approves the Director's plan.</li>
+            <li>The approval card must clearly show what will be researched before approval.</li>
+            <li>Streaming research must never look like a finished report.</li>
+            <li>Show actual backend research events — not fake animated progress.</li>
+            <li>Evidence cards always show the source link and retrieval date.</li>
+            <li>Auditor shows the current rework cycle and the maximum of two cycles.</li>
+            <li>If a source fails, partial results stay visible and the gap is labelled as a limitation.</li>
+            <li>Reconnecting resumes the existing run — it never creates a duplicate run.</li>
+          </ul>
         </div>
-        <p style="margin-top:6px">Single column, history collapses, 44px touch targets, no horizontal overflow.</p>
-      </section>
-    </div>
-  </section>
-
-  <section class="below" aria-labelledby="notes-title">
-    <h2 id="notes-title">Blueprint notes</h2>
-    <div class="notes-grid">
-      <div class="note-box">
-        <h3>Interaction rules to implement</h3>
-        <ul>
-          <li>Research cannot begin until the human explicitly approves the Director's plan.</li>
-          <li>The approval card must clearly show what will be researched before approval.</li>
-          <li>Streaming research must never look like a finished report.</li>
-          <li>Evidence cards always show the source link and retrieval date.</li>
-          <li>Auditor shows the current rework cycle and the maximum of two cycles.</li>
-          <li>If a source fails, partial results stay visible and the gap is labelled as a limitation.</li>
-          <li>Reconnecting resumes the existing run — it never creates a duplicate run.</li>
-        </ul>
+        <div class="note-box">
+          <h3>Accessibility annotations</h3>
+          <ul>
+            <li><strong>Research Desk / composer:</strong> visible labels, keyboard access, focus indicator, logical landmarks.</li>
+            <li><strong>Plan &amp; approval:</strong> accessible approval controls, clear status, keyboard-operable actions.</li>
+            <li><strong>Streaming research:</strong> <code>aria-live</code> status announcements without announcing every token.</li>
+            <li><strong>Evidence cards:</strong> descriptive source-link text and text alternatives for non-text information.</li>
+            <li><strong>Auditor / rework:</strong> announce status changes; clearly identify errors and cycle count.</li>
+            <li><strong>Final report:</strong> heading hierarchy, readable contrast, accessible PDF action.</li>
+            <li><strong>Empty / loading / error:</strong> announce meaningful state changes and clear recovery instructions.</li>
+            <li><strong>Motion:</strong> respect <code>prefers-reduced-motion</code>; disable shimmer and smooth scrolling when requested.</li>
+            <li><strong>Mobile:</strong> 44px minimum touch targets, responsive stacking, no horizontal overflow.</li>
+          </ul>
+        </div>
       </div>
-      <div class="note-box">
-        <h3>Accessibility annotations</h3>
-        <ul>
-          <li><strong>Research Desk / composer:</strong> visible labels, keyboard access, visible focus indicators, logical landmarks.</li>
-          <li><strong>Plan &amp; approval:</strong> accessible approval controls, clear status, keyboard-operable actions.</li>
-          <li><strong>Streaming research:</strong> <code>aria-live</code> status announcements without announcing every token.</li>
-          <li><strong>Evidence cards:</strong> descriptive source-link text and text alternatives for non-text information.</li>
-          <li><strong>Auditor / rework:</strong> announce status changes; clearly identify errors and cycle count.</li>
-          <li><strong>Final report:</strong> heading hierarchy, readable contrast, accessible PDF export action.</li>
-          <li><strong>Empty / loading / error:</strong> announce meaningful state changes and clear recovery instructions.</li>
-          <li><strong>Mobile:</strong> 44px minimum touch targets, responsive stacking, no horizontal overflow.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <p class="footer-note">Low-fidelity HTML wireframe for review only. It does not introduce a new design system, dashboard, or extra features. When approved, the official artifacts <code>wireframes.md</code> and <code>user-flow.md</code> will be recorded under the Rough Mockups stage folder.</p>
+    <p class="footer-note">Low-fidelity HTML visual direction for review only. Preserves the existing product structure and navigation; no new dashboard, design system, or extra backend features. Official stage artifacts are <code>wireframes.md</code> and <code>user-flow.md</code>.</p>
+  </div>
 
   <script>
     (function () {
+      var root = document.documentElement;
+      var themeBtn = document.getElementById('theme-toggle');
+      function setTheme(theme) {
+        root.setAttribute('data-theme', theme);
+        if (themeBtn) {
+          themeBtn.textContent = theme === 'dark' ? 'Light theme' : 'Dark theme';
+          themeBtn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+        }
+      }
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        });
+      }
+
       var composerInput = document.getElementById('idea-input');
       var planStatus = document.getElementById('plan-status');
       var actionStatus = document.getElementById('plan-action-status');
@@ -542,8 +733,7 @@
       var approveBtn = document.getElementById('approve-plan-btn');
       if (approveBtn) {
         approveBtn.addEventListener('click', function () {
-          if (planStatus) planStatus.textContent = 'Approved';
-          if (planStatus) planStatus.className = 'tag ok';
+          if (planStatus) { planStatus.textContent = 'Approved'; planStatus.className = 'tag ok'; }
           if (runStatus) runStatus.textContent = 'Researching / report';
           if (actionStatus) actionStatus.textContent = 'Plan approved. Research continues in this same chat response below.';
           if (continuation) continuation.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -553,8 +743,8 @@
       var requestBtn = document.getElementById('request-changes-btn');
       if (requestBtn) {
         requestBtn.addEventListener('click', function () {
-          if (planStatus) planStatus.textContent = 'Changes requested';
-          if (actionStatus) actionStatus.textContent = 'Request changes: focus moves to the composer (or an inline field) so you can tell the Director what to change in the plan. Nothing has been researched.';
+          if (planStatus) { planStatus.textContent = 'Changes requested'; planStatus.className = 'tag warn'; }
+          if (actionStatus) actionStatus.textContent = 'Request changes: focus moves to the composer so you can tell the Director what to change in the plan. Nothing has been researched.';
           if (composerInput) {
             composerInput.focus();
             composerInput.placeholder = 'Tell the Director what to change in this research plan…';
