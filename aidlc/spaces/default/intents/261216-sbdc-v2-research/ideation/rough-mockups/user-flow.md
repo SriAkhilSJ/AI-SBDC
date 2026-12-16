@@ -4,6 +4,8 @@ Grounded in the intent statement (`ideation/intent-capture/intent-statement.md`)
 
 The flow is presented inside AI-SBDC as a chat-first premium AI conversation platform (not a traditional research dashboard): one continuous full-width, left-aligned conversation beside a minimal sidebar (navigation and research history only), hero prompt “Let's build your next business.” for new research, real progressive streaming text, inline research activity and streamable inline tool cards (web search, evidence extraction, PDF writing/export) backed by actual backend events, compact citations beside findings, expandable details collapsed until needed, an always-accessible bottom composer, elegant dark/light themes, refined typography, and reduced-motion support. Underneath, the workflow remains Director → Approval → Researchers → Auditor; approved project scope is not reopened.
 
+Scope boundary: keep the premium chat-first visual direction, but limit the UI work to styling refinements, dark/light themes, and responsive/interaction improvements within the existing Research Desk. Explicitly prohibited: structural UI redesign, a new design system or UI framework, any new dashboard, or additional product capabilities. The SSE streaming event contract is strictly runtime/frontend integration publishing existing runtime/tool events into the conversation — not a new research capability.
+
 ## Happy Path
 
 ```text
@@ -202,7 +204,7 @@ Bounded rework cycle 1 of 2
 - Header theme control on desktop and mobile is labelled "Switch to light theme" / "Switch to dark theme", keyboard accessible with visible focus; theme resolution: saved preference first, then system theme (`prefers-color-scheme`), falling back to dark if unavailable; user preference persists across sessions.
 - Progressive disclosure defaults: research activity summary visible with detailed logs collapsed; evidence source/date/short excerpt preview visible; full raw excerpts collapsed; technical metadata collapsed; Auditor reasoning/details summary visible and expandable — using native controls with `aria-expanded`, keyboard support, and accessible labels.
 - Rejecting a plan becomes Rejected and returns focus to the composer for a new research run; no automatic same-run Director re-planning is added.
-- Underlying intelligence remains the Director → Approval → Researchers → Auditor workflow; no new research capabilities, dashboard, or separate design system beyond approved scope. The SSE streaming event contract (publishing existing runtime/tool events into the conversation) is in scope as part of the runtime/frontend integration; approved scope is not reopened.
+- Underlying intelligence remains the Director → Approval → Researchers → Auditor workflow. Allowed: styling refinements, dark/light themes, responsive/interaction improvements within the existing Research Desk. Explicitly prohibited: structural UI redesign, new design system or UI framework, new dashboard, or additional product capabilities; approved scope is not reopened. The SSE streaming event contract is strictly runtime/frontend integration publishing existing runtime/tool events into the conversation — not a new research capability.
 
 ## State Summary
 

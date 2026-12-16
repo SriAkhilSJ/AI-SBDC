@@ -6,18 +6,20 @@ Low-fidelity layout and interaction wireframes only. All source names, URLs, cla
 
 ## Visual and Interaction Direction — Chat-First
 
-AI-SBDC should visually feel like a **premium AI conversation platform**, not a traditional research dashboard:
+AI-SBDC should visually feel like a **premium AI conversation platform**, not a traditional research dashboard, **within the existing Research Desk structure**. This is a styling and interaction-quality refinement, not a structural redesign.
 
-- **Chat-first:** one continuous conversation, not a dashboard card grid.
+- **Scope allowance:** styling refinements, dark/light themes, and responsive/interaction improvements inside the existing Research Desk only.
+- **Explicitly prohibited:** structural UI redesign, a new design system or UI framework, any new dashboard, or any additional product capabilities. Do not reopen approved project scope.
+- **SSE boundary:** the SSE streaming event contract is strictly runtime/frontend integration that publishes existing runtime/tool events into the conversation; it is not a new research capability.
+- **Chat-first:** one continuous conversation, not a dashboard card grid; full-width left-aligned conversation beside the minimal sidebar (no centered narrow column or symmetric gaps).
 - **New research hero:** “Let's build your next business.” — “Tell me your idea. I'll investigate the opportunity, gather evidence and challenge the assumptions.”
-- **Real streaming:** text appears progressively as the AI works; streaming must not imply completion.
-- **Inline research activity:** show what the Director/researchers/Auditor are doing naturally inside the conversation, backed by real backend events (not fake animated progress).
+- **Real streaming:** text appears progressively as the AI works; streaming must not imply completion; inline research activity and streamable inline tool cards are driven by real backend events (no fake animated progress).
 - **Minimal sidebar:** only navigation and research history.
 - **Compact citations:** sources appear alongside relevant findings as small citation markers; source details show URL, retrieval date, and excerpt.
 - **Expandable details:** detailed logs, raw excerpts, technical metadata, and Auditor reasoning stay hidden until needed.
 - **Bottom composer:** always accessible; captures idea, objectives, constraints, and place when relevant.
 - **Visual style:** elegant dark theme with a refined light theme option, restrained accent, elegant typography, subtle borders, minimal clutter, responsive desktop/mobile, keyboard-first accessibility, reduced-motion support.
-- **Intelligence remains unchanged:** underneath, the workflow is still Director → Approval → Researchers → Auditor. Do not reopen approved scope or add a dashboard/design system.
+- **Intelligence remains unchanged:** underneath, the workflow is still Director → Approval → Researchers → Auditor, using the approved MVP capabilities and scope.
 
 ## 0. Streamable Conversation and Tool Activity
 
@@ -73,7 +75,8 @@ Tool card lifecycle:
 +---------------------------------------------------------------+
 ```
 
-Streaming backend contract:
+Streaming backend contract (runtime/frontend integration only — not a new research capability):
+- Scope boundary: SSE publishes existing runtime/tool events into the conversation; it does not add new research capabilities or changes to the approved Director → Approval → Researchers → Auditor workflow.
 - Backend publishes events as work happens (SSE for one-way run updates; the existing API handles actions such as approve/plan and retry).
 - Suggested envelope: `{ event_id, run_id, type, invocation_id, tool, status, message, timestamp }`.
 - Event types include `assistant.message.start`, `assistant.message.delta`, `assistant.message.complete`, `research.activity`, `tool.queued`, `tool.started`, `tool.output.delta`, `tool.completed`, `tool.failed`, `evidence.discovered`, `auditor.started`, `auditor.completed`, `report.section.delta`, `report.completed`, `run.completed`, `run.failed`.
@@ -457,4 +460,4 @@ Global requirements:
 - Reconnecting resumes the interrupted run without creating a duplicate run.
 - Advanced/technical details follow Section 9 defaults using native expandable controls with `aria-expanded`, keyboard support, and accessible labels.
 - Header theme control is present on desktop and mobile, labels "Switch to light theme"/"Switch to dark theme"; theme resolution: saved preference first, then system theme (`prefers-color-scheme`), falling back to dark if system preference is unavailable; user preference persists across sessions.
-- Visually like a premium AI conversation platform; intelligence beneath remains Director → Approval → Researchers → Auditor. No new research capabilities, dashboard, or separate design system beyond approved scope; the SSE streaming event contract (publishing existing runtime/tool events to the conversation) is in scope as part of the runtime/frontend integration.
+- Visually like a premium AI conversation platform within the existing Research Desk; intelligence beneath remains Director → Approval → Researchers → Auditor. Allowed: styling refinements, dark/light themes, responsive/interaction improvements. Explicitly prohibited: structural UI redesign, new design system/framework, new dashboard, or additional product capabilities; do not reopen approved scope. The SSE streaming event contract is strictly runtime/frontend integration publishing existing runtime/tool events into the conversation — not a new research capability.
