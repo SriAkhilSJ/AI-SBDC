@@ -46,13 +46,13 @@ Bounded rework    Final report
 
 ## Happy Path Steps
 
-1. **Open Research Desk** — the existing chat-style page opens with the left report-history sidebar, main research thread, and bottom composer. On a fresh visit, show a short prompt and example ideas instead of a blank screen.
-2. **Submit business idea** — user enters a business idea, objectives, constraints, and place in the composer and selects **Start research**. The idea appears as a user message in the thread, and the run header displays the captured objectives, constraints, and place.
-3. **Director planning (loading)** — before the approval card, show a meaningful loading state: “Director is reading the idea and drafting a dynamic research plan…” with skeleton placeholders. Nothing has been researched yet.
-4. **Director generates a dynamic research plan** — the plan appears inside the same continuous response with an **Awaiting approval** status. The task list is generated for this specific idea (not a hardcoded sector template, and not a fixed five-task list). Optional P1 areas are not automatic tasks.
-5. **Human reviews and approves** — user reads the plan card showing what will be researched, then selects **Approve plan**. Research cannot start before this explicit approval. Approval is persisted and can resume after a restart.
-6. **Market + Competitor research** — approved plan tasks are assigned to Market Intelligence and Competitor Intelligence workers. Progress streams into the same chat response as meaningful backend activity events (completed / in progress / queued). Streaming is labelled as in progress, not complete.
-7. **Evidence collection** — each evidence record includes source URL, retrieval date, and supporting excerpt. Evidence cards appear in the thread with clickable source links and dates.
+1. **Open AI-SBDC** — the current research conversation opens with a minimal sidebar (navigation and research history), the chat thread, and the always-accessible bottom composer. On a fresh visit, show the hero “Let's build your next business.” and example prompts instead of a blank screen.
+2. **Submit business idea** — user enters a business idea, objectives, constraints, and place in the composer and selects **Send**. The idea appears as a user message in the conversation, and the conversation header shows the captured objectives, constraints, and place.
+3. **AI-SBDC understanding/planning (loading)** — before the plan appears inline, show streaming text and inline activity steps (“Understanding your business idea / Identifying relevant market research / Preparing research plan…”) with skeleton lines. Nothing has been researched yet.
+4. **Director generates a dynamic research plan** — the plan appears inline in the same continuous conversation with an **Plan awaiting approval** status. The task list is generated for this specific idea (not a hardcoded sector template, and not a fixed five-task list). Optional P1 areas are not automatic tasks.
+5. **Human reviews and approves** — user reads the inline plan showing what will be researched, then selects **Approve plan**. Research cannot start before this explicit approval. Approval is persisted and can resume after a restart.
+6. **Market + Competitor research** — approved plan tasks are assigned to Market Intelligence and Competitor Intelligence workers. Progress streams into the same conversation through text and inline research activity events (completed / in progress / queued). Streaming is labelled as in progress, not complete.
+7. **Evidence collection** — each evidence record includes source URL, retrieval date, and supporting excerpt. Compact citations appear beside findings in the conversation; source records show clickable links and retrieval dates.
 8. **Auditor validation** — the Auditor checks claims against evidence. If claims are unsupported, it requests bounded rework (maximum two cycles) and shows the current cycle count.
 9. **Final report** — the result is presented as four clearly separated sections: Verified findings, Estimates, Assumptions, and Unknowns & limitations, with references to evidence records.
 10. **PDF export** — user selects **Export PDF**; the existing PDF renderer generates the report. The action is keyboard-accessible.
@@ -82,7 +82,7 @@ New run starts with Director planning (no research on rejected plan)
 
 ### Invalid input
 ```text
-User selects Start research with empty/invalid idea
+User selects Send with empty/invalid idea
    |
    v
 Validation error near field ("Please enter a business idea before sending.")
@@ -178,14 +178,14 @@ Bounded rework cycle 1 of 2
    |                                    +--> Outcome B: STOPS EXPLICITLY WITH LIMITATIONS
    |                                         No completed report or PDF export;
    |                                         stopping reason and unresolved claims shown;
-   |                                         actions: Start new research / Review evidence.
+   |                                         actions: New research / Review collected evidence.
    |
    +-- supported --> Final report -> PDF export
 ```
 - Unsupported claims are never presented as verified facts.
 - Maximum two rework cycles per research run.
 - **Complete with limitations** when: both mandatory research capabilities returned usable evidence; the evidence registry contains at least 10 distinct traceable sources across relevant research areas; and remaining unsupported claims can be classified as estimates, assumptions, or unknowns without compromising report integrity. Result: `COMPLETED WITH LIMITATIONS`, final report generated with prominent limitations, PDF export allowed, history status `Completed with limitations`.
-- **Stop explicitly with limitations** when: one or both mandatory research capabilities cannot produce usable evidence; evidence is insufficient for a defensible report; or a critical research/evidence-integrity failure prevents responsible completion. Result: `STOPPED WITH LIMITATIONS`, no completed report or PDF, stopping reason and unresolved evidence gaps shown, actions `Review collected evidence` / `Start new research`, history status `Stopped with limitations`.
+- **Stop explicitly with limitations** when: one or both mandatory research capabilities cannot produce usable evidence; evidence is insufficient for a defensible report; or a critical research/evidence-integrity failure prevents responsible completion. Result: `STOPPED WITH LIMITATIONS`, no completed report or PDF, stopping reason and unresolved evidence gaps shown, actions `Review collected evidence` (opens a read-only evidence view listing collected records with source links, retrieval dates, excerpts, and unresolved gaps; no report/PDF is generated) and `New research`, history status `Stopped with limitations`.
 - Successful report history status: `Completed`. Never label a stopped run as Completed.
 
 ## Flow Presentation Rules
@@ -197,7 +197,7 @@ Bounded rework cycle 1 of 2
 - Compact citations appear beside relevant findings; source records show URL, retrieval date, excerpt preview. Evidence details always show clickable source links and retrieval dates.
 - Reconnecting resumes the existing run; never creates a duplicate run.
 - Visual direction: premium AI conversation platform inside existing structure; refined dark theme with light theme option; restrained accent; elegant typography; subtle borders; minimal clutter; keyboard-first accessibility; `prefers-reduced-motion` respected.
-- Header theme control on desktop and mobile is labelled "Switch to light theme" / "Switch to dark theme", keyboard accessible with visible focus; default theme is dark; user preference persists across sessions; respect system theme when no saved preference exists.
+- Header theme control on desktop and mobile is labelled "Switch to light theme" / "Switch to dark theme", keyboard accessible with visible focus; theme resolution: saved preference first, then system theme (`prefers-color-scheme`), falling back to dark if unavailable; user preference persists across sessions.
 - Progressive disclosure defaults: research activity summary visible with detailed logs collapsed; evidence source/date/short excerpt preview visible; full raw excerpts collapsed; technical metadata collapsed; Auditor reasoning/details summary visible and expandable — using native controls with `aria-expanded`, keyboard support, and accessible labels.
 - Rejecting a plan becomes Rejected and returns focus to the composer for a new research run; no automatic same-run Director re-planning is added.
 - Underlying intelligence remains the Director → Approval → Researchers → Auditor workflow; no new dashboard, backend features, or separate design system; approved scope is not reopened.
@@ -216,5 +216,5 @@ Bounded rework cycle 1 of 2
 | Blocked source / partial evidence | Partial results visible; gap labelled as limitation |
 | Interrupted stream / reconnect | Reconnect to existing run; no duplicate run |
 | Auditor cycle 2: completes with limitations | Final report generated/exportable; unresolved claims labelled and prominent limitation notice; history status Completed with limitations |
-| Auditor cycle 2: stops explicitly with limitations | No completed report/PDF; stopping reason and unresolved claims shown; Start new research / Review evidence; history status Stopped with limitations |
+| Auditor cycle 2: stops explicitly with limitations | No completed report/PDF; stopping reason and unresolved claims shown; New research / Review collected evidence (read-only evidence view); history status Stopped with limitations |
 | Final report | Verified / Estimates / Assumptions / Unknowns sections in conversation + citations + PDF export |

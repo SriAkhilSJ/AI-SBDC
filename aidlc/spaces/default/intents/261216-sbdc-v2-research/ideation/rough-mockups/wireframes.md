@@ -203,7 +203,7 @@ AI-SBDC should visually feel like a **premium AI conversation platform**, not a 
 |  - "Willingness to pay Rs X" - conflicting sources            |
 |                                                               |
 | No final report or PDF export is produced.                    |
-| [ Review collected evidence ]   [ Start new research ]       |
+| [ Review collected evidence ]   [ New research ]             |
 | History status: Stopped with limitations                      |
 +---------------------------------------------------------------+
 ```
@@ -218,7 +218,7 @@ Terminal outcome decision rule:
   1. One or both mandatory research capabilities cannot produce usable evidence.
   2. The evidence is insufficient to produce a defensible report.
   3. A critical research or evidence-integrity failure prevents responsible completion.
-  - Status `STOPPED WITH LIMITATIONS`; no completed report or PDF; show stopping reason and unresolved evidence gaps; actions `Review collected evidence` and `Start new research`; history status `Stopped with limitations`.
+  - Status `STOPPED WITH LIMITATIONS`; no completed report or PDF; show stopping reason and unresolved evidence gaps; actions `Review collected evidence` (opens a read-only evidence view listing collected records with source links, retrieval dates, excerpts, and unresolved gaps; does not generate a report or PDF) and `New research`; history status `Stopped with limitations`.
 
 Sidebar history status examples:
 
@@ -256,13 +256,14 @@ Never label a stopped run as Completed.
 |                                                               |
 | > Technical source metadata (collapsed by default)            |
 |                                                               |
-| [ Export PDF ]   [ Start another research ]                  |
+| [ Export PDF ]   [ New research ]                            |
 +---------------------------------------------------------------+
 ```
 
 - Report stays in the conversation; headings and prose, not a dashboard grid.
 - Citations are compact and tied to evidence details.
 - Export PDF uses the existing PDF renderer if feasible and is keyboard-operable.
+- The wireframe above shows the no-limitations `Complete` variant. When the Auditor ends in `COMPLETED WITH LIMITATIONS`, the status tag reads `Completed with limitations` and a prominent Limitations notice appears directly above Verified findings; unresolved claims remain labelled and PDF export is still available.
 
 ## 7. Mobile Layout (Chat-First)
 
@@ -360,13 +361,13 @@ Use native expandable controls (`<details>/<summary>` or buttons with `aria-expa
 | Screen / state | Heading levels | Named landmarks / regions | Keyboard entry point and focus order | Other annotations |
 |---|---|---|---|---|
 | New research / hero / composer | h1 hero "Let's build your next business."; h2 "Research history" in sidebar | banner header; complementary sidebar `aria-label="Research history sidebar"`; main `aria-label="AI-SBDC conversation"`; form `aria-label="Business idea, objectives, constraints, and place"` | Skip link to composer; Tab order: sidebar New research/History -> main conversation -> composer -> Send; visible focus | Visible labels/helper for idea/objectives/constraints/place; Enter submits via button |
-| Theme control (desktop and mobile header) | No heading; native button in header | Inside chat header region next to status | Reached by Tab in header; Enter/Space toggles; visible focus | Label "Switch to light theme" / "Switch to dark theme"; default dark; persist preference; respect system theme when no saved preference |
+| Theme control (desktop and mobile header) | No heading; native button in header | Inside chat header region next to status | Reached by Tab in header; Enter/Space toggles; visible focus | Label "Switch to light theme" / "Switch to dark theme"; theme resolution: saved preference first, then system theme (`prefers-color-scheme`), falling back to dark if unavailable; persist preference |
 | Conversation planning / loading | h2 "AI-SBDC" / conversation turn heading; h3 activity heading if present | main conversation region; live status `role="status" aria-live="polite"` | Activity items in DOM order; expandable planning log toggle via native control, Enter/Space | Announce meaningful status, not every token; respect reduced motion |
 | Plan and approval | h2 "Here's the research plan I'd run for this idea." | region `aria-labelledby`; status text "Plan awaiting approval" | Approve plan then Reject plan / Revise idea reachable by Tab; Enter/Space activates; on reject focus moves to composer | Native buttons; status announced; no research before approval |
 | Streaming research / activity | h2 AI-SBDC turn; h3 "Research activity" if structured | main conversation; live status `role="status" aria-live="polite"` | Expandable logs/details reachable by Tab with `aria-expanded`, Enter/Space | Announced politely, not every token; reduced motion stops cursor/shimmer |
 | Evidence / citations | h3 "Evidence sources" | region/list `aria-label="Evidence sources"` | Tab to each citation marker and source link; descriptive accessible names | Citation labels ("Source 1"); link text descriptive; retrieval date as text; full excerpts collapsed via native control |
-| Auditor / rework and outcomes | h2/h3 Auditor or outcome heading | region `aria-labelledby`; live status `aria-live="polite"` | Outcome actions (View final report / Export PDF / Review collected evidence / Start new research) reachable by Tab | Announce cycle count and status changes; errors in text not color alone |
-| Final report | h2 AI-SBDC turn; h3 "Verified findings", "Estimates", "Assumptions", "Unknowns & limitations" | region `aria-labelledby="report-heading"` | Tab to Export PDF and Start another research; after completion move focus to report heading or announce | Heading hierarchy, readable contrast, accessible PDF action; technical metadata collapsed |
+| Auditor / rework and outcomes | h2/h3 Auditor or outcome heading | region `aria-labelledby`; live status `aria-live="polite"` | Outcome actions (View final report / Export PDF / Review collected evidence / New research) reachable by Tab | Announce cycle count and status changes; errors in text not color alone |
+| Final report | h2 AI-SBDC turn; h3 "Verified findings", "Estimates", "Assumptions", "Unknowns & limitations" | region `aria-labelledby="report-heading"` | Tab to Export PDF and New research; after completion move focus to report heading or announce | Heading hierarchy, readable contrast, accessible PDF action; technical metadata collapsed; completed-with-limitations shows prominent Limitations notice above Verified findings |
 | Empty / loading / error | h2 state heading ("Director is reading...", "Could not generate...") inside main | main region; loading `role="status" aria-live="polite"`; error `role="alert"` | Retry/Try again is keyboard entry for error state; focus moves to error heading/alert | Clear recovery instructions; preserve user input on validation/plan-generation error |
 | Mobile layout | Same heading outline and landmarks as desktop | Same landmarks; history toggle native button with `aria-expanded`/`aria-controls` | History/menu toggle reachable first; logical Tab order; 44px minimum touch targets | Responsive stacking, no horizontal overflow; reduced-motion respected |
 
@@ -387,5 +388,5 @@ Global requirements:
 - Partial results stay visible when a source fails; gaps are reported as limitations.
 - Reconnecting resumes the interrupted run without creating a duplicate run.
 - Advanced/technical details follow Section 9 defaults using native expandable controls with `aria-expanded`, keyboard support, and accessible labels.
-- Header theme control is present on desktop and mobile, default dark, labels "Switch to light theme"/"Switch to dark theme", preference persisted, system theme respected when no saved preference exists.
+- Header theme control is present on desktop and mobile, labels "Switch to light theme"/"Switch to dark theme"; theme resolution: saved preference first, then system theme (`prefers-color-scheme`), falling back to dark if system preference is unavailable; user preference persists across sessions.
 - Visually like a premium AI conversation platform; intelligence beneath remains Director → Approval → Researchers → Auditor. No new dashboard, no new backend features, no separate design system.

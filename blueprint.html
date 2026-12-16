@@ -273,7 +273,7 @@
     .composer-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
     .composer textarea { flex: 1; min-height: 46px; max-height: 150px; resize: vertical; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; padding: 5px 0; }
     .composer textarea::placeholder { color: var(--faint); }
-    .send-btn { flex: 0 0 auto; width: 36px; height: 36px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 18px; line-height: 1; font-weight: 700; }
+    .send-btn { flex: 0 0 auto; height: 36px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 12px; line-height: 1; font-weight: 650; }
     .send-btn:hover { filter: brightness(1.06); }
     .export-status { margin-top: 6px; min-height: 17px; color: var(--muted); font-size: 11.5px; }
 
@@ -576,7 +576,7 @@
 
                 <div class="actions report-actions">
                   <button class="btn primary" type="button" id="export-btn">Export PDF</button>
-                  <button class="btn ghost" type="button" id="restart-btn">Start another research</button>
+                  <button class="btn ghost" type="button" id="restart-btn">New research</button>
                 </div>
                 <p class="export-status" id="export-status" role="status" aria-live="polite"></p>
               </section>
@@ -591,7 +591,7 @@
             <p class="composer-hint">Describe your idea — include objectives, constraints, and place when relevant.</p>
             <div class="composer-box">
               <textarea id="message-input" placeholder="I want to start a protein snacks business in India..."></textarea>
-              <button class="send-btn" type="submit" id="send-btn" aria-label="Send message">↑</button>
+              <button class="send-btn" type="submit" id="send-btn">Send</button>
             </div>
           </div>
         </form>
@@ -635,11 +635,11 @@
         </section>
         <section class="state-card" aria-labelledby="st-complete-limits">
           <h4 id="st-complete-limits">Auditor outcome: Completed with limitations</h4>
-          <p>Both mandatory capabilities returned usable evidence, ≥10 distinct traceable sources across relevant areas, unresolved claims classifiable without compromising integrity. Status COMPLETED WITH LIMITATIONS; report generated, prominent limitations, PDF export allowed; history status Completed with limitations.</p>
+          <p>Both mandatory capabilities returned usable evidence, ≥10 distinct traceable sources across relevant areas, unresolved claims classifiable without compromising integrity. Status COMPLETED WITH LIMITATIONS with a prominent Limitations notice above Verified findings; report generated, PDF export allowed; history status Completed with limitations.</p>
         </section>
         <section class="state-card" aria-labelledby="st-stop-limits">
           <h4 id="st-stop-limits">Auditor outcome: Stopped with limitations</h4>
-          <p>Mandatory capability cannot produce usable evidence, evidence insufficient for defensible report, or critical integrity failure. Status STOPPED WITH LIMITATIONS; no report/PDF; stopping reason + gaps; Review collected evidence / Start new research; history status Stopped with limitations. Never label Completed.</p>
+          <p>Mandatory capability cannot produce usable evidence, evidence insufficient for defensible report, or critical integrity failure. Status STOPPED WITH LIMITATIONS; no report/PDF; stopping reason + gaps; Review collected evidence (read-only evidence view listing records, source links, dates, excerpts, unresolved gaps — no report/PDF) / New research; history status Stopped with limitations. Never label Completed.</p>
         </section>
         <section class="state-card" aria-labelledby="st-mobile">
           <h4 id="st-mobile">Mobile chat-first layout</h4>
@@ -662,7 +662,7 @@
             <li>Research cannot start before explicit plan approval.</li>
             <li>Reject plan / Revise idea marks plan Rejected, returns focus to composer, no same-run automatic re-planning.</li>
             <li>Expanded/advanced details use native controls with keyboard support and accessible labels.</li>
-            <li>Theme toggle in header labelled “Switch to light theme” / “Switch to dark theme”; default dark; persist preference; respect system theme when no saved preference.</li>
+            <li>Theme toggle in header labelled “Switch to light theme” / “Switch to dark theme”; resolution: saved preference first, then system theme (<code>prefers-color-scheme</code>), falling back to dark if unavailable; persist preference.</li>
           </ul>
         </div>
         <div class="note-box">
