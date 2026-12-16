@@ -338,7 +338,7 @@ Never label a stopped run as Completed.
 ```text
 +---------------------------+
 | AI-SBDC          [Menu]   |
-| [Switch light]            |
+| [Switch to light theme]   |
 | [+ New research]          |
 |---------------------------|
 | History [expand]          |
