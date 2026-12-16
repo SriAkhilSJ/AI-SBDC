@@ -68,6 +68,10 @@
 
 - ALWAYS stream the research response back like an AI chat. (affirmed 2026-12-03)
 
+- ALWAYS use the ChatGPT architecture session as a mentor and validator for V2 work, and push branches/commits to GitHub so ChatGPT can read the repository. (affirmed 2026-12-16)
+
+- ALWAYS read the target place from the user's input text: if they specify a place, use it, and do not assume a default market for them. (affirmed 2026-12-16)
+
 ## Corrections
 
 <!-- Project-specific corrections from human feedback. -->
