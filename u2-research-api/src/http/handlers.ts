@@ -133,6 +133,7 @@ export async function streamRun(
 
   const encoder = new TextEncoder();
   let detach: (() => void) | null = null;
+  let cancelled = false;
 
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -146,9 +147,11 @@ export async function streamRun(
         }
       };
 
+      let revive: ReturnType<typeof setInterval> | null = null;
       const finish = (): void => {
         if (closed) return;
         closed = true;
+        if (revive) clearInterval(revive);
         detach?.();
         try {
           controller.close();
@@ -173,11 +176,19 @@ export async function streamRun(
       // frozen by a dropped connection, start/restart the pipeline from this
       // stream request, which pins this instance alive for the whole run.
       ensurePipeline(record);
+      // If a previous runner was frozen by a dropped connection, this stream
+      // connection can sit silent on the stale record. Re-check the heartbeat
+      // every few seconds and restart the stalled pipeline so the run completes.
+      revive = setInterval(() => {
+        if (closed || cancelled || isTerminal(record.state)) return;
+        ensurePipeline(record);
+      }, 5_000);
 
       if (isTerminal(record.state)) finish();
     },
     cancel() {
       // Listener gone: the run continues to terminal on its own (BR1.3).
+      cancelled = true;
       detach?.();
     },
   });
@@ -228,7 +239,7 @@ export async function eventsRun(
   if (!isTerminal(record.state)) {
     // Keep this invocation alive briefly so polling actually advances the
     // pipeline even when the original SSE connection is gone.
-    await Promise.race([pipeline, sleep(12_000)]);
+    await Promise.race([pipeline, sleep(90_000)]);
   }
   const events = record.events.filter((e) => (typeof e.seq === "number" ? e.seq : 0) > after);
   return NextResponse.json({ state: record.state, events });
