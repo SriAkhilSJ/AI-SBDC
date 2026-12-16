@@ -30,6 +30,7 @@ V1's hard-coded sector fallbacks, in-memory run storage, and template-driven rep
 - User-confirmed product boundary — the first V2 MVP leaves out: eight fully developed agents, production multi-user infrastructure, complete government data integrations, comprehensive industry coverage, autonomous supplier outreach, production security qualification, enterprise-scale deployment, and UI redesign. [Q7]
 - Minimum security controls remain in scope: secure secret and API-key handling, isolation between research runs, input validation and safe tool permissions, and protection of research data and approval state. [Q7]
 - The MVP needs a working set of specialist research capabilities, not eight fully developed agents. [Q7]
+- Technical constraints confirmed in Q5 and Q7, including the LangGraph-only framework constraint, are recorded in intent-capture-questions.md and will be carried forward into Feasibility & Constraints. [Q5][Q7]
 
 ## Assumptions & Open Questions
 
