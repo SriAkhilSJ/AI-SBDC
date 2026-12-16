@@ -9,7 +9,7 @@ D. No existing systems need to be preserved or integrated.
 E. Not yet defined.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Preserve the existing Next.js frontend and PDF renderer, and keep the existing Vercel deployment for the web app; the new Python research runtime integrates with the frontend over HTTP APIs and is deployed separately. [2026-12-16T18:12:25Z, **Mode:** chat]
 
 ## Q2. [compliance] Are there regulatory, compliance, or data-residency requirements for the MVP?
 
@@ -20,7 +20,7 @@ D. Yes — PCI/payment card data requirements apply.
 E. Not yet defined.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. No specific regulatory requirement has been identified for this MVP; minimum security controls remain mandatory (secret/API-key handling, run isolation, input validation and safe tool permissions, protection of research data and approval state). [2026-12-16T18:12:25Z, **Mode:** chat]
 
 ## Q3. [engineering] What is the team's current tech stack and skill profile for the MVP?
 
@@ -31,7 +31,7 @@ D. Not yet defined.
 E. None; no implementation team yet.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Existing TypeScript/Next.js/Vercel web stack plus a new Python/LangGraph/FastAPI/PostgreSQL runtime; one project owner working with AI coding agents. [2026-12-16T18:12:25Z, **Mode:** chat]
 
 ## Q4. [delivery] What budget and timeline constraints govern the MVP?
 
@@ -42,7 +42,7 @@ D. Not yet defined.
 E. No budget or timeline constraints.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Twelve-hour delivery target with no separate paid infrastructure budget approved; prefer free, local, or existing services. The 12-hour window is aggressive but achievable for a constrained demo if the MVP scope is not expanded. [2026-12-16T18:12:25Z, **Mode:** chat]
 
 ## Q5. [delivery] Are there organizational blockers or competing priorities?
 
@@ -53,7 +53,7 @@ D. Not yet defined.
 E. Not applicable; there is no organization beyond the owner.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. No known change freeze or competing priority blocks the MVP. [2026-12-16T18:12:25Z, **Mode:** chat]
 
 ## Q6. [engineering] What cloud services or accounts are currently in use for this MVP?
 
@@ -64,7 +64,7 @@ D. Not yet defined.
 E. None.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Preserve the existing Vercel deployment; no AWS dependency identified; separate hosting for the Python runtime and PostgreSQL still needs validation. Do not assume hosting is available until deployment options are tested. [2026-12-16T18:12:25Z, **Mode:** chat]
 
 ## Q7. [engineering] Which external services or data sources must the MVP depend on, and are credentials available?
 
@@ -74,5 +74,22 @@ C. Requires government API credentials that are not yet available.
 D. Not yet defined.
 E. No external dependencies.
 X. Other (please specify)
+
+[Answer]: A. LLM credentials are supplied through environment variables and real web research uses public web access; no mandatory paid data subscriptions or government API credentials. Clarifications: verify actual LLM credentials and provider connectivity before building the research workflow; do not silently fall back to an unapproved provider; handle blocked pages, rate limits and unavailable sources explicitly. [2026-12-16T18:12:25Z, **Mode:** chat]
+
+## Consolidated Summary Confirmation
+
+Does this all look correct before I generate the artifact?
+
+- Q1 Existing systems — Preserve the existing Next.js frontend, PDF renderer, and Vercel deployment; the new Python research runtime integrates over HTTP APIs and is deployed separately.
+- Q2 Compliance — No specific regulatory requirement identified for this MVP; minimum security controls remain mandatory (secret/API-key handling, run isolation, input validation and safe tool permissions, protection of research data and approval state).
+- Q3 Team and stack — Existing TypeScript/Next.js/Vercel plus a new Python/LangGraph/FastAPI/PostgreSQL runtime; single project owner working with AI coding agents.
+- Q4 Budget and timeline — 12-hour delivery target; no separate paid infrastructure budget approved; prefer free, local, or existing services. Aggressive but achievable for a constrained demo if MVP scope is not expanded.
+- Q5 Organizational blockers — None known; no change freeze or competing priority blocks the MVP.
+- Q6 Cloud services — Preserve Vercel; no AWS dependency identified; separate hosting for the Python runtime and PostgreSQL still needs validation and must not be assumed available.
+- Q7 External dependencies — LLM credentials through environment variables and public web research; no mandatory paid data subscriptions or government API credentials. Verify LLM credentials and provider connectivity early; do not silently fall back to an unapproved provider; handle blocked pages, rate limits, and unavailable sources explicitly.
+
+- Looks correct
+- Request changes
 
 [Answer]:
