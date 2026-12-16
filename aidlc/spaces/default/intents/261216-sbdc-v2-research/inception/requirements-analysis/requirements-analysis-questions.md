@@ -10,7 +10,7 @@ C. Multiple user accounts and roles with separate approvers are required in the 
 D. Not yet defined.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. The single project owner is the only user and plan approver; no user accounts or login in the MVP; opaque unguessable run IDs act as bearer access tokens and concurrent runs are isolated from each other. Run IDs must not contain idea text or personal/business data. [2026-12-16T22:07:48Z, **Mode:** chat]
 
 ## Q2. [operations] How long should research runs and evidence be kept, and what should the privacy notice say?
 
@@ -22,7 +22,7 @@ C. Automatically delete each run and its evidence 24 hours after creation; the p
 D. Keep research data indefinitely with no deletion path.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Keep runs and evidence in PostgreSQL while the demo environment exists or until the owner deletes them; provide a real owner deletion path that removes run data, evidence, approval state, checkpoints, and associated stored artifacts; update the UI privacy notice to disclose server-side storage and LLM/web-provider processing; no automatic expiry in the MVP. [2026-12-16T22:07:48Z, **Mode:** chat]
 
 ## Q3. [quality] What measurable runtime quality targets should the MVP commit to?
 
@@ -34,7 +34,7 @@ C. No timeout, retry, or performance requirements for the MVP.
 D. Not yet defined.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Demo-grade measurable baseline: every external call has an explicit timeout and bounded retry; the UI reports unavailable or blocked sources as limitations; no uptime or throughput SLO; end-to-end completion time is measured and reported but not guaranteed. Provider failures and rate limits must be handled explicitly with no silent fallback to an unapproved provider. [2026-12-16T22:07:48Z, **Mode:** chat]
 
 ## Q4. [product] How much of the approved rough mockups should the MVP requirements cover?
 
@@ -46,7 +46,7 @@ C. Include a structural UI redesign and a new dashboard in the MVP.
 D. Not yet defined.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Treat the approved chat-first states and interactions within the existing Research Desk as P0 frontend integration requirements, including frame-by-frame stream events, citations, Auditor outcomes, report separation, PDF export, themes, responsive layout, and accessibility; explicitly exclude structural redesign, a new design system or framework, a dashboard, or new capabilities. [2026-12-16T22:07:48Z, **Mode:** chat]
 
 ## Q5. [product] What source-quality rules should the evidence registry enforce for the MVP?
 
@@ -58,7 +58,7 @@ C. Accept any web result without source-quality preference or corroboration rule
 D. Not yet defined.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Register public web sources with URL, retrieval date, and excerpt; prefer authoritative or primary sources and independent corroboration for material claims; report blocked or unavailable sources and conflicting evidence as limitations; no categorical exclusion of public source types beyond inaccessible or unsafe content. Every evidence record needs a stable evidence ID and relationship to the claims it supports; define source deduplication and independent corroboration so repeated copies of one original claim do not count as independent evidence. [2026-12-16T22:07:48Z, **Mode:** chat]
 
 ## Q6. [engineering] Does the V2 runtime need to preserve the V1 HTTP/SSE API contract?
 
@@ -70,4 +70,21 @@ C. Maintain both V1 and V2 API contracts indefinitely in the MVP.
 D. Not yet defined.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Use a new versioned V2 HTTP and SSE contract for runtime/frontend integration; no requirement to preserve V1 research endpoint behaviour; adapt the existing PDF renderer input as needed while keeping PDF output. Define versioned event schemas, sequence IDs, run IDs, stable tool invocation IDs, event ordering, reconnect/event replay without duplicate display or execution, and duplicate start/approval handling. [2026-12-16T22:07:48Z, **Mode:** chat]
+
+## Consolidated Summary Confirmation
+
+Does this all look correct before I generate the artifact?
+
+- Q1 Plan approver and run access — Single project owner is the only user and plan approver; no accounts or login in the MVP; opaque unguessable run IDs act as bearer access tokens with strict isolation between concurrent runs and no idea or personal data inside IDs.
+- Q2 Retention and privacy — Keep runs and evidence in PostgreSQL while the demo environment exists or until the owner deletes them; provide owner deletion of run data, evidence, approval state, checkpoints, and stored artifacts; update the privacy notice to disclose server-side storage and LLM/web-provider processing; no automatic expiry in the MVP.
+- Q3 Runtime quality targets — Demo-grade measurable baseline: explicit timeout and bounded retry for every external call; blocked/unavailable sources shown as limitations; end-to-end completion time measured and reported; no uptime or throughput SLO; provider failure and rate-limit handling explicit with no silent fallback to an unapproved provider.
+- Q4 Frontend and PDF scope — Approved chat-first states and interactions within the existing Research Desk are P0 frontend integration requirements, including frame-by-frame stream events, citations, Auditor outcomes, report separation, PDF export, themes, responsive layout, and accessibility; structural redesign, a new design system or framework, a dashboard, and new capabilities are excluded.
+- Q5 Source quality and evidence integrity — Public web sources with URL, retrieval date, and excerpt; prefer authoritative or primary sources and independent corroboration; preserve contradictions and blocked/unavailable sources as limitations; no categorical exclusion beyond inaccessible or unsafe content; every evidence record has a stable evidence ID tied to the claims it supports; deduplication and independence rules prevent repeated copies of one original claim from counting as independent evidence.
+- Q6 V2 API and contract — Use a new versioned V2 HTTP and SSE contract for runtime/frontend integration; no requirement to preserve V1 research endpoint behavior; adapt existing PDF renderer input while keeping PDF output; define versioned event schemas, sequence IDs, run IDs, stable tool invocation IDs, event ordering, reconnect/replay without duplicates, and duplicate start/approval handling.
+- Additional requirements to make explicit — Define explicit run states (submitted, planning, awaiting approval, rejected, executing, auditing, reworking, completed, failed, stopped); rejected plans must not execute and revising the idea creates a new run; approval and resume survive process restart without duplicate execution; define safe retry, cancellation, partial completion and terminal failure; Auditor rework bounded to two cycles with completion or stop-with-limitations behavior; real progress distinguished from generated narration and no simulated execution; partial results and failures shown clearly; validate inputs and enforce safe tool permissions (especially URL fetching/extraction); protect credentials from responses, logs, and client storage; preserve run isolation across state, checkpoints, tools, evidence, and events; deterministic test doubles permit full workflow testing without external credentials or network; V2 report-to-PDF adapter removes dependence on fabricated template fields; deployment hosting for the Python runtime and PostgreSQL remains unvalidated; include end-to-end acceptance tests covering an unfamiliar idea, concurrent runs, restart/resume, approval enforcement, evidence provenance, Auditor rework, provider failures, report generation, and security.
+
+- Looks correct
+- Request changes
+
+[Answer]: Looks correct
