@@ -59,23 +59,26 @@ Bounded rework    Final report
 
 ## Alternative and Error Paths
 
-### Plan rejection / Request changes
+### Plan rejection — Reject plan / Revise idea
 ```text
 Plan awaiting approval
    |
-   | Request changes
+   | Reject plan / Revise idea
    v
-Focus moves to composer / inline field
+Plan status becomes Rejected
    |
    v
-User describes changes -> Director revises plan
+Focus returns to composer
    |
    v
-Awaiting approval again (research not started)
+User revises idea / constraints and submits a new research run
+   |
+   v
+New run starts with Director planning (no research on rejected plan)
 ```
-- Research does not begin.
-- The user's input is preserved.
-- The revised plan is shown before any research starts.
+- Research does not begin for the rejected plan.
+- Focus returns to the composer; the user can revise idea/constraints and submit a new research run.
+- No automatic same-run Director re-planning is promised or added as a new MVP capability.
 
 ### Invalid input
 ```text
@@ -181,7 +184,9 @@ Bounded rework cycle 1 of 2
 ```
 - Unsupported claims are never presented as verified facts.
 - Maximum two rework cycles per research run.
-- The UI distinguishes the two outcomes: a completed report with prominent limitations vs. an explicit stop without a completed report or PDF.
+- **Complete with limitations** when: both mandatory research capabilities returned usable evidence; the evidence registry contains at least 10 distinct traceable sources across relevant research areas; and remaining unsupported claims can be classified as estimates, assumptions, or unknowns without compromising report integrity. Result: `COMPLETED WITH LIMITATIONS`, final report generated with prominent limitations, PDF export allowed, history status `Completed with limitations`.
+- **Stop explicitly with limitations** when: one or both mandatory research capabilities cannot produce usable evidence; evidence is insufficient for a defensible report; or a critical research/evidence-integrity failure prevents responsible completion. Result: `STOPPED WITH LIMITATIONS`, no completed report or PDF, stopping reason and unresolved evidence gaps shown, actions `Review collected evidence` / `Start new research`, history status `Stopped with limitations`.
+- Successful report history status: `Completed`. Never label a stopped run as Completed.
 
 ## Flow Presentation Rules
 
@@ -191,6 +196,9 @@ Bounded rework cycle 1 of 2
 - Evidence cards always show clickable source links and retrieval dates.
 - Reconnecting resumes the existing run; never creates a duplicate run.
 - Visual direction: premium research workspace feel inside existing structure; refined dark theme with light theme option; restrained accent; elegant typography; subtle borders; minimal clutter; keyboard-first accessibility; `prefers-reduced-motion` respected.
+- Header theme control on desktop and mobile is labelled "Switch to light theme" / "Switch to dark theme", keyboard accessible with visible focus; default theme is dark; user preference persists across sessions; respect system theme when no saved preference exists.
+- Progressive disclosure defaults: research activity summary visible with detailed logs collapsed; evidence cards show source, date, and short excerpt preview; full raw excerpts collapsed; technical metadata collapsed; Auditor reasoning/details summary visible and expandable — using native controls with `aria-expanded`, keyboard support, and accessible labels.
+- Rejecting a plan becomes Rejected and returns focus to the composer for a new research run; no automatic same-run Director re-planning is added.
 
 ## State Summary
 
@@ -200,7 +208,7 @@ Bounded rework cycle 1 of 2
 | Director planning (loading) | Skeleton plan + “Director is reading the idea and drafting a dynamic research plan…”; nothing researched yet |
 | Plan generation failed | Error alert with plain explanation and Try again; input preserved; no approval card |
 | Loading / streaming | Skeleton cards + meaningful backend research activity; live status announced politely; not complete |
-| Approval pending | Plan card with clear status; Approve and Request changes controls |
+| Approval pending | Plan card with clear status; Approve and Reject plan / Revise idea controls |
 | Validation error | Field-level message near input; typed content kept; no run created |
 | Provider / network error | Plain-language explanation and retry; no fabricated fallback |
 | Blocked source / partial evidence | Partial results visible; gap labelled as limitation |

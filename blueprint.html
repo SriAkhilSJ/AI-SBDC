@@ -104,6 +104,11 @@
       border-radius: 999px; padding: 8px 13px; font-size: 12px; display: inline-flex; align-items: center; gap: 7px;
     }
     .theme-toggle:hover { border-color: var(--border-strong); color: var(--ink); }
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+    .details { margin-top: 10px; border-top: 1px dashed var(--border-soft); padding-top: 9px; }
+    .details summary { cursor: pointer; color: var(--accent); font-size: 11.5px; font-weight: 600; list-style-position: inside; }
+    .details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+    .details p { margin: 8px 0 0; }
 
     /* App shell */
     .app-frame {
@@ -341,7 +346,6 @@
         <p class="subtitle">A premium AI research workspace: one continuous chat response that pauses for plan approval, streams real research activity, exposes evidence cards, runs the Auditor, and ends with an evidence-backed report.</p>
         <p class="disclaimer"><strong>Blueprint only:</strong> all source names, URLs, claims, and figures are placeholders for illustration, not real evidence. Status events in the real product come from the backend — not fake animated progress.</p>
       </div>
-      <button class="theme-toggle" type="button" id="theme-toggle" aria-pressed="false">Light theme</button>
     </header>
 
     <main class="app-frame" aria-label="Research Desk wireframe">
@@ -376,6 +380,12 @@
             </li>
             <li>
               <button type="button">
+                <span class="title">Specialty coffee · Kochi</span>
+                <span class="meta"><span class="dot warn"></span>Completed with limitations</span>
+              </button>
+            </li>
+            <li>
+              <button type="button">
                 <span class="title">Pet grooming · Mangaluru</span>
                 <span class="meta"><span class="dot warn"></span>Stopped with limitations</span>
               </button>
@@ -391,7 +401,10 @@
             <span class="kicker">Research thread · single continuous response</span>
             <strong>Protein-preserved healthy snacks in Whitefield, Bengaluru</strong>
           </div>
-          <span class="status-pill" id="run-status">Plan awaiting approval</span>
+          <div class="top-actions">
+            <button class="theme-toggle" type="button" id="theme-toggle">Switch to light theme</button>
+            <span class="status-pill" id="run-status">Plan awaiting approval</span>
+          </div>
         </div>
 
         <div class="thread" id="thread" tabindex="-1">
@@ -432,7 +445,7 @@
 
                 <div class="btn-row">
                   <button class="btn primary" type="button" id="approve-plan-btn">Approve plan</button>
-                  <button class="btn" type="button" id="request-changes-btn">Request changes</button>
+                  <button class="btn" type="button" id="request-changes-btn">Reject plan / Revise idea</button>
                 </div>
                 <p class="notice" role="status" id="plan-action-status">Approval card shows exactly what will be researched before anything runs. Research cannot start without explicit approval.</p>
                 <p class="small muted" style="margin:8px 0 0">Blueprint note: these task names are illustrative; the Director creates tasks dynamically from the business idea and confirmed objectives. Optional P1 areas must not become hidden dependencies.</p>
@@ -491,6 +504,10 @@
                     <div class="skeleton w65"></div>
                     <div class="skeleton w80"></div>
                   </div>
+                  <details class="details">
+                    <summary>Detailed research logs (collapsed by default)</summary>
+                    <p class="small muted">Placeholder detailed event log: task started / source fetched / extraction result. Expandable with keyboard; announced accessibly.</p>
+                  </details>
                 </section>
 
                 <!-- Evidence discovered -->
@@ -508,11 +525,21 @@
                       <div class="ev-top"><strong>Source S1 — placeholder industry article</strong><span class="src">Retrieved 16 Dec 2026</span></div>
                       <a class="url" href="#source-s1-placeholder" onclick="return false">source.example/placeholder-market-note</a>
                       <p class="quote">“Excerpt placeholder: a short supporting quote from the source would appear here.”</p>
+                      <details class="details">
+                        <summary>Full raw excerpt and technical metadata</summary>
+                        <p class="quote">Placeholder full raw excerpt text. Visible only when expanded.</p>
+                        <p class="svc">mime: text/html · fetched_ms: 000 · checksum: placeholder</p>
+                      </details>
                     </article>
                     <article class="evidence-item">
                       <div class="ev-top"><strong>Source S2 — placeholder competitor listing</strong><span class="src">Retrieved 16 Dec 2026</span></div>
                       <a class="url" href="#source-s2-placeholder" onclick="return false">source.example/placeholder-competitor-listing</a>
                       <p class="quote">“Excerpt placeholder: pricing and positioning details would be quoted here.”</p>
+                      <details class="details">
+                        <summary>Full raw excerpt and technical metadata</summary>
+                        <p class="quote">Placeholder full raw excerpt text. Visible only when expanded.</p>
+                        <p class="svc">mime: text/html · fetched_ms: 000 · checksum: placeholder</p>
+                      </details>
                     </article>
                   </div>
                 </section>
@@ -538,6 +565,10 @@
                     </div>
                   </div>
                   <p class="notice" role="status" aria-live="polite">Auditor requested bounded rework: returned to research workers. Maximum two rework cycles; if still unsupported after two cycles, classify as estimate/assumption/unknown or stop with explicit limitations.</p>
+                  <details class="details">
+                    <summary>Auditor reasoning details (summary visible; details expandable)</summary>
+                    <p class="small muted">Placeholder reasoning: claim 1 lacks a traceable source; claim 2 needs an independent second source. Uses native expandable control with keyboard support and accessible label.</p>
+                  </details>
                 </section>
 
                 <!-- Final report -->
@@ -667,6 +698,14 @@
           </div>
           <p style="margin-top:7px">Single column, history collapses, 44px touch targets, no horizontal overflow.</p>
         </section>
+        <section class="state-card" aria-labelledby="s-complete-limitations">
+          <h4 id="s-complete-limitations">Auditor outcome: Completed with limitations</h4>
+          <p>When both mandatory capabilities returned usable evidence, the registry has at least 10 distinct traceable sources across relevant areas, and remaining unsupported claims can be classified as estimates/assumptions/unknowns without compromising report integrity. Status: <strong>COMPLETED WITH LIMITATIONS</strong>; final report generated, prominent limitations shown, PDF export allowed; history status: <strong>Completed with limitations</strong>.</p>
+        </section>
+        <section class="state-card" aria-labelledby="s-stop-limitations">
+          <h4 id="s-stop-limitations">Auditor outcome: Stopped with limitations</h4>
+          <p>When one or both mandatory capabilities cannot produce usable evidence, evidence is insufficient for a defensible report, or a critical research/evidence-integrity failure prevents responsible completion. Status: <strong>STOPPED WITH LIMITATIONS</strong>; no completed report or PDF; stopping reason and unresolved evidence gaps shown; actions: Review collected evidence / Start new research; history status: <strong>Stopped with limitations</strong>. Never label a stopped run Completed.</p>
+        </section>
       </div>
     </section>
 
@@ -678,6 +717,9 @@
           <ul>
             <li>Research cannot begin until the human explicitly approves the Director's plan.</li>
             <li>The approval card must clearly show what will be researched before approval.</li>
+            <li>Reject plan / Revise idea marks the plan Rejected, returns focus to the composer, and starts a new run only when the user submits again; no automatic same-run Director re-planning is promised.</li>
+            <li>Advanced/technical details (activity logs, full raw excerpts, technical metadata, Auditor reasoning) are collapsed by default and expandable with native controls, keyboard support, and accessible labels.</li>
+            <li>Header theme control is labelled "Switch to light theme" / "Switch to dark theme"; default dark; user preference persists across sessions; respects system theme when no saved preference exists.</li>
             <li>Streaming research must never look like a finished report.</li>
             <li>Show actual backend research events — not fake animated progress.</li>
             <li>Evidence cards always show the source link and retrieval date.</li>
@@ -710,16 +752,27 @@
     (function () {
       var root = document.documentElement;
       var themeBtn = document.getElementById('theme-toggle');
-      function setTheme(theme) {
+      var THEME_KEY = 'sbdc-theme';
+      function systemTheme() {
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      function savedTheme() {
+        try { return window.localStorage.getItem(THEME_KEY); } catch (e) { return null; }
+      }
+      function applyTheme(theme) {
         root.setAttribute('data-theme', theme);
         if (themeBtn) {
-          themeBtn.textContent = theme === 'dark' ? 'Light theme' : 'Dark theme';
-          themeBtn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+          var label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+          themeBtn.textContent = label;
+          themeBtn.setAttribute('aria-label', label);
         }
       }
+      applyTheme(savedTheme() || systemTheme());
       if (themeBtn) {
         themeBtn.addEventListener('click', function () {
-          setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+          var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          try { window.localStorage.setItem(THEME_KEY, next); } catch (e) {}
+          applyTheme(next);
         });
       }
 
@@ -743,11 +796,11 @@
       var requestBtn = document.getElementById('request-changes-btn');
       if (requestBtn) {
         requestBtn.addEventListener('click', function () {
-          if (planStatus) { planStatus.textContent = 'Changes requested'; planStatus.className = 'tag warn'; }
-          if (actionStatus) actionStatus.textContent = 'Request changes: focus moves to the composer so you can tell the Director what to change in the plan. Nothing has been researched.';
+          if (planStatus) { planStatus.textContent = 'Rejected'; planStatus.className = 'tag warn'; }
+          if (actionStatus) actionStatus.textContent = 'Plan rejected. Focus returns to the composer: revise the idea or constraints and submit a new research run. No research begins for the rejected plan and no automatic same-run re-planning is promised.';
           if (composerInput) {
             composerInput.focus();
-            composerInput.placeholder = 'Tell the Director what to change in this research plan…';
+            composerInput.placeholder = 'Revise your business idea or constraints to start a new research run…';
           }
         });
       }

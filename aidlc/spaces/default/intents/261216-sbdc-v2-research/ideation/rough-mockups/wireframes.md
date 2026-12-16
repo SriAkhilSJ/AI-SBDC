@@ -20,7 +20,7 @@ The earlier "no UI redesign" instruction is clarified:
 ```text
 +------------------------+------------------------------------------------------+
 | SBDC                   | Research thread - single continuous response         |
-| Research Desk          | Protein snacks - Whitefield   [Plan awaiting...]    |
+| Research Desk          | Protein snacks - Whitefield   [Plan awaiting][Light] |
 | [+ New research]       |------------------------------------------------------|
 |                        | Context: Objectives: D2C + local retail             |
 | RESEARCH HISTORY       |          Constraints: budget-conscious launch        |
@@ -48,7 +48,7 @@ The earlier "no UI redesign" instruction is clarified:
 |                        | | (+ evidence/Auditor). Optional P1 areas are not   | |
 |                        | | automatic tasks.                                  | |
 |                        | |                                                   | |
-|                        | | [ Approve plan ]   [ Request changes ]            | |
+|                        | | [ Approve plan ]  [ Reject plan / Revise idea ]   | |
 |                        | | Approval card shows exactly what will be studied. | |
 |                        | | Research cannot start without explicit approval.  | |
 |                        | +--------------------------------------------------+ |
@@ -68,6 +68,8 @@ Layout constraints:
 - The composer clearly captures the business idea, objectives, constraints, and place.
 - The plan card shows a dynamic task list for this idea; example labels above are illustrative only. The task list must not read as a fixed five-task template, and P1 areas (customer research, regulatory research, financial calculator, extra connectors, UI extras) must not be mandatory tasks.
 - Approval is an explicit human action before research begins.
+- Header includes a keyboard-accessible theme toggle labelled "Switch to light theme" or "Switch to dark theme" with visible focus. Default theme is dark; the user's preference persists across sessions; when no saved preference exists, respect the system theme.
+- **Reject plan / Revise idea:** the original plan becomes Rejected, focus returns to the composer, and the user can revise the idea/constraints and submit a new research run. No research begins for the rejected plan, and no automatic same-run Director re-planning is promised.
 
 ## 2. Same chat response after approval — streaming research and evidence
 
@@ -168,9 +170,23 @@ Auditor display rules:
 +--------------------------------------------------------------+
 ```
 
-Outcome difference:
-- **Completes with limitations:** a final report is produced and exportable; unresolved claims are classified as estimates, assumptions, or unknowns with a prominent limitations notice.
-- **Stops explicitly with limitations:** the run halts without a completed report or PDF; unresolved claims and stopping reason are shown explicitly, with an option to review collected evidence or start a new research run.
+Outcome difference and decision rule:
+- **Completes with limitations** when: both mandatory research capabilities have returned usable evidence; the evidence registry contains at least 10 distinct traceable sources across relevant research areas; and remaining unsupported claims can be classified as estimates, assumptions, or unknowns without compromising the report's integrity.
+  - Status: `COMPLETED WITH LIMITATIONS`
+  - Generate final report; show prominent limitations; allow PDF export; history status `Completed with limitations`.
+- **Stops explicitly with limitations** when: one or both mandatory research capabilities cannot produce usable evidence; the evidence is insufficient to produce a defensible report; or a critical research or evidence-integrity failure prevents responsible completion.
+  - Status: `STOPPED WITH LIMITATIONS`
+  - No completed report or PDF export; show the stopping reason and unresolved evidence gaps; allow `Review collected evidence` and `Start new research`; history status `Stopped with limitations`.
+
+Sidebar history status examples:
+
+| Outcome | History status |
+|---|---|
+| Successful report | Completed |
+| Report with unresolved claims | Completed with limitations |
+| No defensible report | Stopped with limitations |
+
+Never label a stopped run as Completed.
 
 ## 4. Final report and PDF export
 
@@ -208,8 +224,8 @@ Outcome difference:
 
 ```text
 +---------------------------+
-| SBDC Research Desk   [=]  |
-| [ History v ]             |
+| SBDC Research Desk        |
+| [History]  [Switch light] |
 |---------------------------|
 | Protein snacks - Whitefield|
 | [Plan awaiting approval]  |
@@ -219,7 +235,7 @@ Outcome difference:
 | [Research plan card]      |
 |  - dynamic tasks...       |
 |  [Approve plan]           |
-|  [Request changes]        |
+|  [Reject plan / Revise]   |
 |                           |
 | [Research activity]       |
 | [Evidence discovered]     |
@@ -267,7 +283,7 @@ Interrupted / reconnect      Approval pending
 +------------------------+   +------------------------+
 | Connection lost.       |   | Plan awaiting approval |
 | Reconnecting to run... |   | Research has not begun |
-| [Resume] no duplicate  |   | [Approve] [Request]    |
+| [Resume] no duplicate  |   | [Approve] [Reject]     |
 | run created            |   +------------------------+
 +------------------------+
 ```
@@ -278,11 +294,24 @@ State rules:
 - **Blocked/unavailable sources:** partial results stay visible and gaps are reported as limitations, never invented evidence.
 - **Reconnect:** resumes the existing run; never creates a duplicate run.
 
-## 7. Accessibility annotations per screen/state
+## 7. Progressive Disclosure — Default Collapsed/Expanded States
+
+| Content | Default |
+|---|---|
+| Research activity timeline | Summary visible; detailed logs collapsed |
+| Evidence cards | Source, date, and short excerpt preview visible |
+| Full raw excerpts | Collapsed |
+| Technical metadata | Collapsed |
+| Auditor reasoning/details | Summary visible; details expandable |
+
+Use native expandable controls (`<details>/<summary>` or buttons with `aria-expanded`), keyboard support (Enter/Space), and accessible labels. Expanded state must be reachable by keyboard and announced to assistive technology.
+
+## 8. Accessibility annotations per screen/state
 
 | Screen / state | Heading levels | Named landmarks / regions | Keyboard entry point and focus order | Other annotations |
 |---|---|---|---|---|
 | Research Desk / composer | h1 page title "SBDC Research Desk"; h2 "Research history" in sidebar; h2 thread title / current idea in main | banner header; complementary `aria-label="Research history sidebar"`; main `aria-label="Research thread"`; form `aria-label="Business idea"` | Skip link to composer; Tab order: sidebar New research/History -> main thread -> approval buttons -> composer fields -> Start research; visible focus on every control | Visible labels on all inputs; no placeholder-only labels; Enter submits or activates per native control |
+| Theme control (desktop and mobile header) | No heading; a native button in header | Inside header/main-top region next to status | Reached by Tab in header before thread actions; Enter/Space toggles; visible focus | Label is "Switch to light theme" in dark mode or "Switch to dark theme" in light mode; default dark; persist user preference across sessions; respect system theme when no saved preference |
 | Plan and approval | h2 "Research plan — awaiting your approval" inside main; task list is an ordered list | region `aria-labelledby` pointing to plan heading | Approval buttons reached by Tab; Enter/Space activates; after approval focus stays/moves to plan status or next continuation heading | Status announced politely; buttons native `<button>`; clear status text "Awaiting approval" |
 | Streaming research / activity | h2 "Research activity"; h3 per worker/activity section | region `aria-labelledby="activity-title"`; live status region `role="status" aria-live="polite"` | Activity items are readable in DOM order; expandable activity controls use native buttons with `aria-expanded`, Enter/Space toggles | Announce status changes, not every streamed token; respect reduced motion |
 | Evidence cards | h3 per evidence item or section heading with list | region/list `aria-label="Evidence discovered"` | Tab to each source link; links use descriptive text; focus visible | Descriptive link text; retrieval date as text; text alternatives for charts/non-text info |
@@ -296,7 +325,7 @@ Global requirements:
 - Respect `prefers-reduced-motion`: disable shimmer animations and smooth scrolling for users who request it.
 - Streaming status must use polite announcements and must not announce every token.
 
-## 8. Interaction rules
+## 9. Interaction rules
 
 - Research cannot begin before explicit human approval of the Director's plan.
 - The approval card must clearly show what will be researched.
@@ -304,6 +333,9 @@ Global requirements:
 - Streaming research must not imply the report is complete; activity reflects actual backend events.
 - Evidence cards always show clickable source links and retrieval dates.
 - Auditor rework shows the current cycle and maximum two cycles.
-- The two post-cycle-2 outcomes are distinct: **Completes with limitations** (report available and exportable with prominent limitations) versus **Stops explicitly with limitations** (no completed report/PDF; stopping reason and unresolved claims shown).
+- The two post-cycle-2 outcomes are distinct: **Completes with limitations** (report available and exportable with prominent limitations) versus **Stops explicitly with limitations** (no completed report/PDF; stopping reason and unresolved claims shown). Follow the decision rule in Section 3 and never label a stopped run Completed.
 - Partial results remain visible when a source fails, with the gap reported as a limitation.
 - Reconnecting resumes the interrupted run without creating a duplicate run.
+- **Reject plan / Revise idea:** rejecting the plan marks it Rejected, returns focus to the composer, and lets the user revise the idea/constraints and submit a new research run. No research begins for the rejected plan and no automatic same-run Director re-planning is promised.
+- Advanced/technical details follow the progressive-disclosure defaults in Section 7, using native expandable controls with `aria-expanded`, keyboard support, and accessible labels.
+- The header theme control is present on desktop and mobile; default dark; switch labels are "Switch to light theme" / "Switch to dark theme"; user preference persists; system theme is respected when no saved preference exists.
