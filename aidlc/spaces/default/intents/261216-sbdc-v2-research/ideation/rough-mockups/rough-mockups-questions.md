@@ -9,7 +9,7 @@ D. Not yet defined.
 E. Keep the existing UI unchanged; no V2 views.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Use the existing SBDC Research Desk as the entry point; add only the V2 workflow states (idea submission, dynamic plan and approval, streaming research/evidence, Auditor/rework, final evidence-backed report and PDF export). No dashboard redesign. [2026-12-16T19:02:27Z, **Mode:** chat]
 
 ## Q2. [design] What is the core user flow (happy path)?
 
@@ -20,7 +20,7 @@ D. Not yet defined.
 E. None.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Human approval must happen after the Director generates the plan and before research execution; streaming research shows progress without implying completion; final report separates verified findings, estimates, assumptions, and unknowns; PDF export uses the existing renderer. [2026-12-16T19:02:27Z, **Mode:** chat]
 
 ## Q3. [design] What should the information hierarchy look like?
 
@@ -31,7 +31,7 @@ D. Not yet defined.
 E. None.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Chat thread first, with structured cards for plan, research/evidence, Auditor, and report. Each run shows the idea header and objectives, plan and approval, streaming research by Market/Competitor and evidence sources, Auditor validation and rework status, final report sections, and Export PDF. Advanced/technical details collapse by default. [2026-12-16T19:02:27Z, **Mode:** chat]
 
 ## Q4. [design] Are there existing brand guidelines, design systems, or UI patterns to follow?
 
@@ -42,7 +42,7 @@ D. Not yet defined.
 E. None.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Preserve the existing SBDC Research Desk sidebar, bottom composer, chat streaming, and existing styles; no new design system or UI redesign. [2026-12-16T19:02:27Z, **Mode:** chat]
 
 ## Q5. [design] What device/form factors must be supported?
 
@@ -53,7 +53,7 @@ D. Not yet defined.
 E. Not applicable.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Responsive desktop and mobile web only; no native mobile apps. Mobile uses stacked layout, at least 44px touch targets, and no horizontal overflow. [2026-12-16T19:02:27Z, **Mode:** chat]
 
 ## Q6. [design] What accessibility requirements apply?
 
@@ -64,7 +64,7 @@ D. Not yet defined.
 E. Basic only; not specified.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. WCAG 2.1 AA baseline. Annotations per screen/state: Research Desk/composer (visible labels, keyboard access, focus indicator, logical landmarks); plan/approval (accessible controls, clear status, keyboard-operable actions); streaming research (aria-live status announcements without announcing every token); evidence cards (descriptive link text, text alternatives for non-text information); Auditor/rework (announce status changes, identify errors and cycle count); final report (heading hierarchy, readable contrast, accessible PDF action); empty/loading/error (announce meaningful state changes, clear recovery instructions); mobile (44px minimum touch targets, responsive stacking, no horizontal overflow). [2026-12-16T19:02:27Z, **Mode:** chat]
 
 ## Q7. [design] Which empty, loading, error, and partial states must the UI handle?
 
@@ -73,5 +73,22 @@ B. Happy path only; errors can be generic.
 C. Not yet defined.
 D. None.
 X. Other (please specify)
+
+[Answer]: A. Include all listed empty, loading, error, partial, and reconnect states. Critical interaction rules: approval card must clearly show what will be researched before approval; streaming research must not imply report completion; evidence cards show source links and retrieval dates; Auditor rework shows current cycle and maximum of two cycles; partial results remain visible when a source fails; reconnecting resumes an interrupted run without creating a duplicate run. [2026-12-16T19:02:27Z, **Mode:** chat]
+
+## Consolidated Summary Confirmation
+
+Does this all look correct before I generate the artifact?
+
+- Q1 Entry points and screens — Existing SBDC Research Desk; add only the V2 workflow states, no dashboard redesign.
+- Q2 Core user flow — Idea submission → Director dynamic plan → human approval before execution → Market/Competitor research + evidence → Auditor bounded rework (max two cycles) → final report separating verified findings, estimates, assumptions, unknowns → PDF export.
+- Q3 Information hierarchy — Chat thread first with structured cards for plan, research/evidence, Auditor, and report; advanced details collapsed.
+- Q4 Existing UI patterns — Preserve left history sidebar, bottom composer, chat streaming, existing styles; no new design system or UI redesign.
+- Q5 Device support — Responsive desktop and mobile web only; no native apps; 44px touch targets; no horizontal overflow.
+- Q6 Accessibility — WCAG 2.1 AA baseline with screen/state accessibility annotations.
+- Q7 UI states — Empty, loading/streaming, validation, provider/network error, blocked/unavailable sources as limitations, partial/unknown evidence, interrupted stream with resume, approval-pending; no duplicate run on reconnect.
+
+- Looks correct
+- Request changes
 
 [Answer]:
