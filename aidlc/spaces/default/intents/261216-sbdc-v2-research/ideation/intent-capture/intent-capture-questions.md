@@ -4,6 +4,7 @@
 
 - [desc] Initial description: "bro use aidlc"
 - [scope] Workflow-selected scope: `mvp`.
+- [memory:M1] `aidlc/spaces/default/memory/project.md#Corrections`: "ALWAYS use the ChatGPT architecture session as a mentor and validator for V2 work, and push branches/commits to GitHub so ChatGPT can read the repository. (learned 2026-12-16)"
 
 ## Q1. [product] What business problem should AI-SBDC V2 solve?
 
