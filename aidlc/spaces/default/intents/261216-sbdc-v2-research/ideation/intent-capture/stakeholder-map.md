@@ -4,16 +4,17 @@
 
 | Stakeholder | Interest | Source |
 |---|---|---|
-| Project owner (the person building this) | Serves as sole decision-maker and first user; evaluates the MVP at each approval gate and each pushed branch/commit. | [Q6][Q8][Q2] |
-| Founder/entrepreneur (target customer) | Receives an evidence-driven research report for an unfamiliar business idea that separates verified findings from unknowns. | [Q2][Q3] |
-| Advisors, including the ChatGPT architecture session | Provide architecture review and validation advice; inform decisions without making them. | [Q6] |
+| Project owner (the person building this) | Serves as sole governance decision-maker and first user; reviews each approval gate and each pushed branch/commit. | [Q6][Q8][Q2] |
+| Founder/entrepreneur (target customer) | Evaluate unfamiliar business opportunities by investigating relevant markets, competitors, customers, marketing, finances, operations and risks using traceable evidence. | [Q2][Q12] |
+| Advisors (outside AI sessions or agents) | Inform decisions only; do not decide. | [Q6] |
 
 ## Decision-makers vs. influencers
 
 | Role | Who | Authority | Source |
 |---|---|---|---|
-| Decision-maker | Project owner | Sole decision-maker for scope and priority; approves the research plan after planning and before research execution. | [Q6][Q3] |
-| Influencers | Advisors, including the ChatGPT architecture session | Advise and validate; do not make decisions. | [Q6] |
+| Governance decision-maker | Project owner | Sole decision-maker for scope and priority. | [Q6] |
+| Research-plan approver (in-product human role) | Unknown (open question) | Human approval required after planning and before research execution; identity not yet confirmed. | [Q3][Q10] |
+| Influencers | Advisors (outside AI sessions or agents) | Inform decisions only; do not decide. | [Q6] |
 
 ## Communication requirements
 
@@ -24,4 +25,4 @@
 
 ## Assumptions & Open Questions
 
-None.
+- The identity of the in-product research-plan approver is not yet confirmed. [Q10] [assumption]

@@ -7,14 +7,22 @@ V1's hard-coded sector fallbacks, in-memory run storage, and template-driven rep
 ## Target Customer
 
 - A founder or entrepreneur evaluating an unfamiliar business idea; the project owner is the first user. [Q2]
+- The system helps founders evaluate unfamiliar business opportunities by investigating relevant markets, competitors, customers, marketing, finances, operations and risks using traceable evidence. [Q12]
 
 ## Success Metrics
 
-- One unfamiliar business idea completes the full cycle: the Research Director dynamically plans research, specialist agents gather real sources, the Evidence Auditor challenges unsupported claims and sends them back for bounded rework, a human approves the plan after planning and before research execution, and the report separates verified findings from unknowns. [Q3]
+- One unfamiliar business idea completes the entire workflow. [Q3][Q9]
+- The workflow includes Director dynamic research planning, specialist agents gathering real sources, the Auditor challenging unsupported claims and sending them back for bounded rework, a human approving the plan after planning and before research execution, and a report separating verified findings from unknowns. [Q3]
+- At least 10 distinct, traceable sources across relevant research areas. [Q9]
+- Material verified claims have supporting evidence, using two independent sources where feasible. [Q9]
+- Every evidence record includes source URL, retrieval date, and supporting excerpt. [Q9]
+- Maximum two Auditor rework cycles per research run. [Q9]
+- Unsupported claims are classified as estimates, assumptions, or unknowns, never presented as verified facts. [Q9]
 
 ## Initiative Trigger
 
 - V1's hard-coded sector fallbacks, in-memory run storage, and template-driven output make it unsuitable for SBDC-grade research, and a 12-hour delivery window makes the rebuild urgent. [Q4]
+- The 12-hour target is an MVP delivery constraint for a working end-to-end demonstration, not a claim of production readiness or complete industry coverage. [Q13]
 
 ## Initial Scope Signal
 
@@ -26,4 +34,4 @@ V1's hard-coded sector fallbacks, in-memory run storage, and template-driven rep
 
 ## Assumptions & Open Questions
 
-None.
+- The in-product research-plan approver is a human role whose identity is not yet confirmed; the project owner is the separate governance decision-maker. [Q3][Q10] [assumption]

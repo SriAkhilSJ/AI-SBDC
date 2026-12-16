@@ -118,11 +118,81 @@ Does this all look correct before I generate the artifact?
 - Q3: Success — One unfamiliar business idea completes the full cycle: Director dynamically plans research, specialist agents gather real sources, the Auditor challenges unsupported claims and sends them back for bounded rework, a human approves the plan after planning and before research execution, and the report separates verified findings from unknowns.
 - Q4: Trigger — V1's hard-coded sector fallbacks, in-memory run storage, and template-driven output make it unsuitable for SBDC-grade research; a 12-hour delivery window makes the rebuild urgent.
 - Q5: Technical direction — LangGraph (Python) + FastAPI research runtime with durable PostgreSQL persistence; preserve the existing Next.js frontend and PDF renderer; deploy the research runtime separately from the Vercel functions.
-- Q6: Stakeholders — The project owner is the sole decision-maker; advisors (including the ChatGPT architecture session) only inform decisions; no separate external stakeholders in this sprint.
+- Q6: Stakeholders — The project owner is the sole decision-maker; advisors (outside AI sessions or agents) only inform decisions; no separate external stakeholders in this sprint.
 - Q7: MVP exclusions — Eight fully developed agents, production multi-user infrastructure, complete government data integrations, comprehensive industry coverage, autonomous supplier outreach, production security qualification, enterprise-scale deployment, UI redesign, and frameworks beyond LangGraph. Clarified: minimum security controls stay in scope (secure secret and API-key handling, isolation between research runs, input validation and safe tool permissions, protection of research data and approval state), and the MVP needs a working set of specialist research capabilities, not eight fully developed agents.
 - Q8: Communication — No formal cadence; the project owner reviews each AI-DLC approval gate and each pushed branch or commit.
+- Q9: MVP acceptance thresholds — One unfamiliar business idea completes the entire workflow; at least 10 distinct, traceable sources across relevant research areas; material verified claims have supporting evidence, using two independent sources where feasible; every evidence record includes source URL, retrieval date, and supporting excerpt; maximum two Auditor rework cycles per research run; unsupported claims are classified as estimates, assumptions, or unknowns and never presented as verified facts. These are proposed acceptance thresholds, not existing confirmed capabilities.
+- Q10: Research-plan approver — The project owner is the governance decision-maker; the in-product research-plan approver is a human role whose identity is not yet confirmed (open question/assumption).
+- Q11: Role names — Use Director and Auditor consistently.
+- Q12: Customer benefit — The system helps founders evaluate unfamiliar business opportunities by investigating relevant markets, competitors, customers, marketing, finances, operations and risks using traceable evidence.
+- Q13: Deadline meaning — The 12-hour target is an MVP delivery constraint for a working end-to-end demonstration, not a claim of production readiness or complete industry coverage.
 
 - Looks correct
 - Request changes
 
 [Answer]: Looks correct
+
+## Q9. [product] What measurable acceptance thresholds define MVP success?
+
+The reviewer asked for measurable finish-line thresholds rather than a purely qualitative success narrative. This question records the proposed thresholds for the MVP.
+
+A. Proposed MVP thresholds: one unfamiliar business idea completes the entire workflow; at least 10 distinct, traceable sources across relevant research areas; material verified claims have supporting evidence, using two independent sources where feasible; every evidence record includes source URL, retrieval date, and supporting excerpt; maximum two Auditor rework cycles per research run; unsupported claims are classified as estimates, assumptions, or unknowns and never presented as verified facts. These are proposed acceptance thresholds, not existing confirmed capabilities.
+B. Keep only qualitative success criteria; no numeric thresholds.
+C. Use completion of any V1 report as the threshold.
+D. Not yet defined.
+E. None; no additional success threshold is needed.
+X. Other (please specify)
+
+[Answer]: A. Proposed MVP thresholds: one unfamiliar business idea completes the entire workflow; at least 10 distinct, traceable sources across relevant research areas; material verified claims have supporting evidence, using two independent sources where feasible; every evidence record includes source URL, retrieval date, and supporting excerpt; maximum two Auditor rework cycles per research run; unsupported claims are classified as estimates, assumptions, or unknowns and never presented as verified facts. These are proposed acceptance thresholds, not existing confirmed capabilities [2026-12-16T17:23:42Z, **Mode:** chat]
+
+## Q10. [product] Who approves the research plan inside the product?
+
+The reviewer asked to separate project-governance authority from the in-product research-plan approver. This question resolves how to record that role.
+
+A. The project owner is the governance decision-maker; the in-product research-plan approver is a human role whose identity is not yet confirmed and is recorded as an assumption/open question.
+B. The project owner personally approves every research plan inside the product.
+C. No human approval is required; agents decide.
+D. Not yet defined.
+E. Not applicable.
+X. Other (please specify)
+
+[Answer]: A. The project owner is the governance decision-maker; the in-product research-plan approver is a human role whose identity is not yet confirmed and is recorded as an assumption/open question [2026-12-16T17:23:42Z, **Mode:** chat]
+
+## Q11. [product] What names should the intent artifacts use for the planning and auditing roles?
+
+The reviewer found the role names were drifting between the answers and the artifacts.
+
+A. Use Director and Auditor consistently.
+B. Use Research Director and Evidence Auditor consistently.
+C. No preference.
+D. Not yet defined.
+E. None.
+X. Other (please specify)
+
+[Answer]: A. Use Director and Auditor consistently [2026-12-16T17:23:42Z, **Mode:** chat]
+
+## Q12. [product] What customer benefit should the Intent Statement state?
+
+The reviewer asked the Target Customer section to say how the customer benefits, not only who they are.
+
+A. The system helps founders evaluate unfamiliar business opportunities by investigating relevant markets, competitors, customers, marketing, finances, operations and risks using traceable evidence.
+B. Only faster report generation.
+C. No customer benefit statement is needed.
+D. Not yet defined.
+E. None.
+X. Other (please specify)
+
+[Answer]: A. The system helps founders evaluate unfamiliar business opportunities by investigating relevant markets, competitors, customers, marketing, finances, operations and risks using traceable evidence [2026-12-16T17:23:42Z, **Mode:** chat]
+
+## Q13. [product] What does the 12-hour deadline mean for the MVP scope?
+
+The reviewer asked how the 12-hour delivery window relates to the MVP scope.
+
+A. The 12-hour target is an MVP delivery constraint for a working end-to-end demonstration, not a claim of production readiness or complete industry coverage.
+B. The 12-hour target requires all eight fully developed agents and enterprise readiness.
+C. The deadline is no longer a constraint.
+D. Not yet defined.
+E. Not applicable.
+X. Other (please specify)
+
+[Answer]: A. The 12-hour target is an MVP delivery constraint for a working end-to-end demonstration, not a claim of production readiness or complete industry coverage [2026-12-16T17:23:42Z, **Mode:** chat]
