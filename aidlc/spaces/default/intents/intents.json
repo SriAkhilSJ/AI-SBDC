@@ -6,5 +6,13 @@
     "scope": "mvp",
     "status": "complete",
     "request": "5feef69b"
+  },
+  {
+    "uuid": "01a27fb7-ff00-7292-a845-f255aa0ba56f",
+    "slug": "sbdc-v2-research",
+    "dirName": "261216-sbdc-v2-research",
+    "scope": "mvp",
+    "status": "in-flight",
+    "request": "ddf0bbbb"
   }
 ]

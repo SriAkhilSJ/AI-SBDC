@@ -73,3 +73,4 @@
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
 - Read the target place from the user's input text: if they specify a place, use it, and do not assume a default market for them (learned 2026-12-02) <!-- cid:261202-sbdc-research-ai:intent-capture:887b73fe791ea5d6042ff48f4ab3b8e57753b56b5a7c0fe3ed7feb6eb0839a04 -->
+- ALWAYS use the ChatGPT architecture session as a mentor and validator for V2 work, and push branches/commits to GitHub so ChatGPT can read the repository. (learned 2026-12-16) <!-- cid:261216-sbdc-v2-research:intent-capture:2321d987820d74cf6dd05c1f8c60c8ad2b063e8ba92f10e38591a7b863cf9716 -->
