@@ -42,7 +42,7 @@ D. Not yet defined.
 E. None.
 X. Other (please specify)
 
-[Answer]: A. Preserve the existing SBDC Research Desk sidebar, bottom composer, chat streaming, and existing styles; no new design system or UI redesign. [2026-12-16T19:02:27Z, **Mode:** chat]
+[Answer]: A. Preserve the existing SBDC Research Desk structure and familiar navigation (left report-history sidebar, chat-style research thread, bottom composer, existing streaming behavior), but allow a substantial visual and interaction-quality upgrade inside that structure: premium AI research workspace feel inspired by polished AI research/developer tools, refined dark theme with a light theme option, restrained accent color, elegant typography, subtle borders, minimal clutter, smooth streaming text and expandable research activity driven by real backend events, polished evidence cards with clickable sources, clear approval interactions, responsive desktop/mobile, keyboard-first accessibility, and reduced-motion support. No new dashboard, no new backend features, and no separate design system. [2026-12-16T19:02:27Z, **Mode:** chat]
 
 ## Q5. [design] What device/form factors must be supported?
 
@@ -64,7 +64,7 @@ D. Not yet defined.
 E. Basic only; not specified.
 X. Other (please specify)
 
-[Answer]: A. WCAG 2.1 AA baseline. Annotations per screen/state: Research Desk/composer (visible labels, keyboard access, focus indicator, logical landmarks); plan/approval (accessible controls, clear status, keyboard-operable actions); streaming research (aria-live status announcements without announcing every token); evidence cards (descriptive link text, text alternatives for non-text information); Auditor/rework (announce status changes, identify errors and cycle count); final report (heading hierarchy, readable contrast, accessible PDF action); empty/loading/error (announce meaningful state changes, clear recovery instructions); mobile (44px minimum touch targets, responsive stacking, no horizontal overflow). [2026-12-16T19:02:27Z, **Mode:** chat]
+[Answer]: A. WCAG 2.1 AA baseline. Per-screen/state annotations: Research Desk/composer (visible labels, keyboard access, focus indicator, logical landmarks); plan/approval (accessible controls, clear status, keyboard-operable actions); streaming research (aria-live status announcements without announcing every token); evidence cards (descriptive link text, text alternatives for non-text information); Auditor/rework (announce status changes, identify errors and cycle count); final report (heading hierarchy, readable contrast, accessible PDF action); empty/loading/error (announce meaningful state changes, clear recovery instructions); mobile (44px minimum touch targets, responsive stacking, no horizontal overflow). Motion: respect prefers-reduced-motion and disable shimmer/smooth scrolling for users who request it. [2026-12-16T19:02:27Z, **Mode:** chat]
 
 ## Q7. [design] Which empty, loading, error, and partial states must the UI handle?
 
@@ -83,9 +83,9 @@ Does this all look correct before I generate the artifact?
 - Q1 Entry points and screens — Existing SBDC Research Desk; add only the V2 workflow states, no dashboard redesign.
 - Q2 Core user flow — Idea submission → Director dynamic plan → human approval before execution → Market/Competitor research + evidence → Auditor bounded rework (max two cycles) → final report separating verified findings, estimates, assumptions, unknowns → PDF export.
 - Q3 Information hierarchy — Chat thread first with structured cards for plan, research/evidence, Auditor, and report; advanced details collapsed.
-- Q4 Existing UI patterns — Preserve left history sidebar, bottom composer, chat streaming, existing styles; no new design system or UI redesign.
+- Q4 Existing UI patterns — Preserve the SBDC Research Desk structure and familiar navigation (left history sidebar, chat thread, bottom composer, streaming) while allowing a substantial premium visual and interaction upgrade inside that structure: refined dark theme with light theme option, restrained accent, elegant typography, subtle borders, minimal clutter, smooth streaming text, expandable research activity driven by real backend events, polished evidence cards with clickable sources, clear approval interactions; no new dashboard, no new backend features, no separate design system.
 - Q5 Device support — Responsive desktop and mobile web only; no native apps; 44px touch targets; no horizontal overflow.
-- Q6 Accessibility — WCAG 2.1 AA baseline with screen/state accessibility annotations.
+- Q6 Accessibility — WCAG 2.1 AA baseline with per-screen accessibility annotations and prefers-reduced-motion support.
 - Q7 UI states — Empty, loading/streaming, validation, provider/network error, blocked/unavailable sources as limitations, partial/unknown evidence, interrupted stream with resume, approval-pending; no duplicate run on reconnect.
 
 - Looks correct

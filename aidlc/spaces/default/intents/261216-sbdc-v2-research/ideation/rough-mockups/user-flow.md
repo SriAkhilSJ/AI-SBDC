@@ -2,13 +2,18 @@
 
 Grounded in the intent statement (`ideation/intent-capture/intent-statement.md`), the scope document (`ideation/scope-definition/scope-document.md`), the intent backlog (`ideation/scope-definition/intent-backlog.md`), and the confirmed answers in `rough-mockups-questions.md` (Q1–Q7).
 
+The flow is presented inside the existing SBDC Research Desk as one continuous chat response, with a premium visual/interaction direction: refined dark theme (light theme option), restrained accent, elegant typography, subtle borders, smooth streaming, expandable research activity backed by real events, polished evidence cards, clear approval interactions, and reduced-motion support.
+
 ## Happy Path
 
 ```text
 Open Research Desk
         |
         v
-Submit business idea
+Submit business idea + objectives + constraints + place
+        |
+        v
+Director planning (loading: nothing researched yet)
         |
         v
 Director generates dynamic plan
@@ -41,15 +46,16 @@ Bounded rework    Final report
 
 ## Happy Path Steps
 
-1. **Open Research Desk** — the existing chat-style page opens with the left report-history sidebar, main research thread, and bottom composer.
-2. **Submit a business idea** — user enters an idea, objectives, and constraints in the composer and selects **Send**. The idea appears as a user message in the thread.
-3. **Director generates a dynamic research plan** — the Director produces a plan for this specific idea (not a hardcoded sector list). The plan appears inside the same continuous response with a clear **Awaiting approval** status.
-4. **Human reviews and approves** — user reads the plan card showing what will be researched, then selects **Approve plan**. Research cannot start before this explicit approval. Approval is persisted and can resume after a restart.
-5. **Market + Competitor research** — approved plan tasks are assigned to Market Intelligence and Competitor Intelligence workers. Progress streams into the same chat response. Market and Competitor findings appear as they are gathered; streaming is labelled as in progress, not complete.
-6. **Evidence collection** — each evidence record includes source URL, retrieval date, and supporting excerpt. Evidence cards appear in the thread with links and dates.
-7. **Auditor validation** — the Auditor checks claims against evidence. If claims are unsupported, it requests bounded rework (maximum two cycles) and shows the current cycle count.
-8. **Final report** — the Auditor-approved result is presented as four clearly separated sections: Verified findings, Estimates, Assumptions, and Unknowns & limitations, with references to evidence records.
-9. **PDF export** — user selects **Export PDF**; the existing PDF renderer generates the report. The action is keyboard-accessible.
+1. **Open Research Desk** — the existing chat-style page opens with the left report-history sidebar, main research thread, and bottom composer. On a fresh visit, show a short prompt and example ideas instead of a blank screen.
+2. **Submit business idea** — user enters a business idea, objectives, constraints, and place in the composer and selects **Start research**. The idea appears as a user message in the thread, and the run header displays the captured objectives, constraints, and place.
+3. **Director planning (loading)** — before the approval card, show a meaningful loading state: “Director is reading the idea and drafting a dynamic research plan…” with skeleton placeholders. Nothing has been researched yet.
+4. **Director generates a dynamic research plan** — the plan appears inside the same continuous response with an **Awaiting approval** status. The task list is generated for this specific idea (not a hardcoded sector template, and not a fixed five-task list). Optional P1 areas are not automatic tasks.
+5. **Human reviews and approves** — user reads the plan card showing what will be researched, then selects **Approve plan**. Research cannot start before this explicit approval. Approval is persisted and can resume after a restart.
+6. **Market + Competitor research** — approved plan tasks are assigned to Market Intelligence and Competitor Intelligence workers. Progress streams into the same chat response as meaningful backend activity events (completed / in progress / queued). Streaming is labelled as in progress, not complete.
+7. **Evidence collection** — each evidence record includes source URL, retrieval date, and supporting excerpt. Evidence cards appear in the thread with clickable source links and dates.
+8. **Auditor validation** — the Auditor checks claims against evidence. If claims are unsupported, it requests bounded rework (maximum two cycles) and shows the current cycle count.
+9. **Final report** — the result is presented as four clearly separated sections: Verified findings, Estimates, Assumptions, and Unknowns & limitations, with references to evidence records.
+10. **PDF export** — user selects **Export PDF**; the existing PDF renderer generates the report. The action is keyboard-accessible.
 
 ## Alternative and Error Paths
 
@@ -73,7 +79,7 @@ Awaiting approval again (research not started)
 
 ### Invalid input
 ```text
-User selects Send with empty/invalid idea
+User selects Start research with empty/invalid idea
    |
    v
 Validation error near field ("Please enter a business idea before sending.")
@@ -82,7 +88,25 @@ Validation error near field ("Please enter a business idea before sending.")
 User's typed content is kept; no run is created
 ```
 
-### Provider / network failure
+### Director planning failure
+```text
+User submits idea
+   |
+   v
+Director planning (loading)
+   |
+   | plan generation fails (provider/network error)
+   v
+Alert: "Could not generate a research plan - provider unavailable."
+   |
+   v
+[ Try again ] preserves the idea, objectives, constraints and place
+   |
+   v
+No approval card and no research run are created
+```
+
+### Provider / network failure during research
 ```text
 Research in progress
    |
@@ -130,7 +154,7 @@ Run and approval state persist (durable PostgreSQL checkpoint)
 User returns, sees same plan awaiting approval, approves, and workflow resumes
 ```
 
-### Auditor stop conditions
+### Auditor stop conditions and distinct outcomes
 ```text
 Auditor finds unsupported claims
    |
@@ -139,26 +163,48 @@ Bounded rework cycle 1 of 2
    |
    |-- still unsupported --> cycle 2 of 2
    |                            |
-   |                            |-- supported --> final report
+   |                            |-- supported --> Final report -> PDF export
    |                            |
-   |                            +-- still unsupported --> classify as estimate/assumption/unknown,
-   |                                                      or stop with explicit limitations
+   |                            +-- still unsupported after cycle 2
+   |                                    |
+   |                                    +--> Outcome A: COMPLETES WITH LIMITATIONS
+   |                                    |    Final report generated and exportable;
+   |                                    |    unresolved claims shown as estimate/
+   |                                    |    assumption/unknown with prominent notice.
+   |                                    |
+   |                                    +--> Outcome B: STOPS EXPLICITLY WITH LIMITATIONS
+   |                                         No completed report or PDF export;
+   |                                         stopping reason and unresolved claims shown;
+   |                                         actions: Start new research / Review evidence.
    |
-   +-- supported --> final report
+   +-- supported --> Final report -> PDF export
 ```
 - Unsupported claims are never presented as verified facts.
 - Maximum two rework cycles per research run.
-- After two cycles, the run completes with limitations or stops explicitly with limitations.
+- The UI distinguishes the two outcomes: a completed report with prominent limitations vs. an explicit stop without a completed report or PDF.
+
+## Flow Presentation Rules
+
+- Single continuous chat response; the plan card pauses the same response for approval, then research/evidence/Auditor/report continue in that same thread.
+- Streaming shows actual backend research activity events — not fake animated progress.
+- Research must never look complete while streaming.
+- Evidence cards always show clickable source links and retrieval dates.
+- Reconnecting resumes the existing run; never creates a duplicate run.
+- Visual direction: premium research workspace feel inside existing structure; refined dark theme with light theme option; restrained accent; elegant typography; subtle borders; minimal clutter; keyboard-first accessibility; `prefers-reduced-motion` respected.
 
 ## State Summary
 
 | State | UI behavior |
 |---|---|
-| Empty first use | Guidance, example ideas, composer; no blank screen and no template fallback |
-| Loading / streaming | Skeleton cards and live status; clearly not a completed report |
+| Empty first use | “Let's research your next business.” + guidance, example ideas, composer; no blank screen and no template fallback |
+| Director planning (loading) | Skeleton plan + “Director is reading the idea and drafting a dynamic research plan…”; nothing researched yet |
+| Plan generation failed | Error alert with plain explanation and Try again; input preserved; no approval card |
+| Loading / streaming | Skeleton cards + meaningful backend research activity; live status announced politely; not complete |
 | Approval pending | Plan card with clear status; Approve and Request changes controls |
 | Validation error | Field-level message near input; typed content kept; no run created |
 | Provider / network error | Plain-language explanation and retry; no fabricated fallback |
 | Blocked source / partial evidence | Partial results visible; gap labelled as limitation |
 | Interrupted stream / reconnect | Reconnect to existing run; no duplicate run |
-| Final report | Verified / Estimates / Assumptions / Unknowns sections plus evidence table and PDF export |
+| Auditor cycle 2: completes with limitations | Final report generated/exportable; unresolved claims labelled and prominent limitation notice |
+| Auditor cycle 2: stops explicitly with limitations | No completed report/PDF; stopping reason and unresolved claims shown; Start new research / Review evidence |
+| Final report | Verified / Estimates / Assumptions / Unknowns sections + evidence table + PDF export |
