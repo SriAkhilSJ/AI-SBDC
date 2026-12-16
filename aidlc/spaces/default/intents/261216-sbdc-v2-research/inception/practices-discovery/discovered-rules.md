@@ -1,6 +1,6 @@
 # Discovered Rules
 
-> Draft for the `practices-discovery` stage. Only human-stated hard constraints already present in `aidlc/spaces/default/memory/project.md` and `team.md` are carried forward; no new hard constraints have been inferred from repository/code evidence. The interview may add further hard constraints.
+Only human-stated hard constraints are listed below. Infrastructure, security, provider, scope, and 12-hour constraints recorded in the approved intent, feasibility, and scope artifacts remain traceable to those artifacts unless the human explicitly promotes them to stamped project rules.
 
 ## Mandated
 

@@ -10,7 +10,7 @@ C. Keep `main` as the integration branch; rebase or fast-forward merge for linea
 D. Work directly on `main` without pull requests.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Keep `main` as the integration branch and squash-merge short-lived V2 branches through pull requests. [2026-12-16T21:44:14Z, **Mode:** chat]
 
 ## Q2. [engineering] What should happen to the current `v2-architecture-baseline` branch?
 
@@ -22,7 +22,7 @@ C. Keep committing directly on `v2-architecture-baseline` for the whole V2 build
 D. Create a fresh short-lived branch now and leave `v2-architecture-baseline` unmerged.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Keep using `v2-architecture-baseline` as the V2 working branch and push commits there for ChatGPT review; merge it into `main` by pull request once the V2 architecture and contracts are approved. [2026-12-16T21:44:14Z, **Mode:** chat]
 
 ## Q3. [product] Walking skeleton for V2
 
@@ -33,7 +33,7 @@ B. Yes, but only design and contract the slice first; verify it end-to-end after
 C. No: build V2 in layers without a walking-skeleton checkpoint.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Yes: build the thin end-to-end V2 slice first and verify it with a recorded end-to-end command before later Units start. [2026-12-16T21:44:14Z, **Mode:** chat]
 
 ## Q4. [quality] Testing approach and Python tooling for V2
 
@@ -45,7 +45,7 @@ C. Use test-after (write tests after code) with pytest and 80 percent coverage.
 D. Keep BDD and 80 percent coverage; apply one combined coverage floor across the repo rather than per package.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Keep BDD scenario-first and an 80 percent line-coverage floor for each package; use pytest for the Python runtime and keep Vitest for TypeScript. [2026-12-16T21:44:14Z, **Mode:** chat]
 
 ## Q5. [quality] Merge checks and CI enforcement
 
@@ -57,7 +57,7 @@ C. Keep all checks local for now and document a manual pre-merge checklist.
 D. Require only tests in CI for now; run typecheck and lint locally.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Add CI that runs typecheck, tests with the 80 percent coverage floor, and lint for changed packages before merge. [2026-12-16T21:44:14Z, **Mode:** chat]
 
 ## Q6. [operations] Deployment approach for the Python runtime and PostgreSQL
 
@@ -69,7 +69,7 @@ C. Defer deployment choices to the Environment Provisioning stage; keep only the
 D. Deploy everything directly to production after tests pass; skip the staging tier and manual production gate.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Keep the existing Next.js frontend and PDF renderer on Vercel; choose a free-tier or local/available host for the Python runtime and PostgreSQL during environment provisioning; stage first and promote to production only after manual approval and a healthy check. [2026-12-16T21:44:14Z, **Mode:** chat]
 
 ## Q7. [developer] Code formatting and linting tools
 
@@ -81,4 +81,22 @@ C. Keep only the existing TypeScript compiler and typecheck checks; add no forma
 D. Keep TypeScript as it is; use Ruff for Python lint and formatting.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Add default-config Prettier and ESLint for TypeScript, and Ruff plus Black for Python; run them before merge and in CI where practical. [2026-12-16T21:44:14Z, **Mode:** chat]
+
+## Consolidated Summary Confirmation
+
+Does this all look correct before I generate the artifact?
+
+- Q1 Way of working — Keep `main` as the integration branch and squash-merge short-lived V2 branches through pull requests.
+- Q2 V2 working branch — Keep using `v2-architecture-baseline` as the V2 working branch and push commits there for ChatGPT review; merge into `main` by pull request once the V2 architecture and contracts are approved.
+- Q3 Walking skeleton — Build the thin end-to-end V2 slice first and verify it with a recorded end-to-end command before later Units start.
+- Q4 Testing approach — Keep BDD scenario-first and the 80 percent line-coverage MVP floor per package; add pytest for the Python runtime and keep Vitest for TypeScript.
+- Q5 Merge checks and CI — Add CI that runs typecheck, tests with the 80 percent coverage floor, and lint for changed packages before merge.
+- Q6 Deployment — Keep the existing Next.js frontend and PDF renderer on Vercel; choose a free-tier or local/available host for the Python runtime and PostgreSQL during environment provisioning; stage first and promote to production only after manual approval and a healthy check.
+- Q7 Formatting and linting — Add default-config Prettier and ESLint for TypeScript, and Ruff plus Black for Python; run them before merge and in CI where practical.
+- Draft corrections — Mark the walking skeleton, BDD, 80 percent coverage, and staging/manual-production gate as existing affirmed practices; present pytest/Vitest and CI/lint checks as V2 implementation choices; note hosting is still undecided; keep infrastructure/security constraints traceable without inventing new permanent ALWAYS or NEVER rules.
+
+- Looks correct
+- Request changes
+
+[Answer]: Looks correct
