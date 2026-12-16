@@ -6,6 +6,8 @@
 - 2026-12-16T22:11:22Z — Applied all six A answers plus the accepted mentor requirement details: single-owner bearer run IDs without accounts, PostgreSQL retention until owner deletion with updated privacy notice, demo-grade timeout/retry targets without uptime SLO, P0 coverage of the approved chat-first Research Desk states within scope boundaries, public-web source-quality and independence rules, and a new versioned V2 HTTP/SSE contract.
 - 2026-12-16T22:11:22Z — Derived 22 traceable functional requirements and 8 non-functional requirements with stable FR/NFR IDs and recorded them in traceability.json; excluded same-run re-planning and mid-execution cancellation UI as approved scope boundaries.
 
+- 2026-12-16T22:17:33Z — Aligned FR10, FR21, and FR22 on lifecycle states `completed_with_limitations` and `stopped_with_limitations`, and clarified per-run bearer-ID owner deletion in FR20 after mentor validation.
+
 ## Deviations
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 
