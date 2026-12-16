@@ -86,19 +86,19 @@ Streaming backend contract:
 +------------------------+-------------------------------------------------------+
 | AI-SBDC                |  Conversation                  [Switch to light theme]  |
 | Research Desk          |                                                       |
-| [+ New research]       |                                                       |
-|                        |                                                       |
-| HISTORY                |           Let's build your next business.             |
-| > Protein snacks India |      Tell me your idea. I'll investigate the          |
-|   EV charging Mysuru   |      opportunity, gather evidence and challenge       |
-|   Cloud kitchen        |      the assumptions.                                |
+| [+ New research]       | Let's build your next business.                       |
+|                        | Tell me your idea. I'll investigate the opportunity,  |
+| HISTORY                | gather evidence and challenge the assumptions.        |
+| > Protein snacks India |                                                       |
+|   EV charging Mysuru   |                                                       |
+|   Cloud kitchen        |                                                       |
 |   Specialty coffee     |                                                       |
 |   Pet grooming         |                                                       |
-|                        |  +-------------------------------------------------+  |
-|                        |  | Idea, objectives, constraints, place (hint)     |  |
-|                        |  | [ Describe your idea...                       ]  |  |
-|                        |  |                                             [ ↑ ] |  |
-|                        |  +-------------------------------------------------+  |
+|                        | +---------------------------------------------------+ |
+|                        | | Idea, objectives, constraints, place (helper)     | |
+|                        | | [ Describe your idea...                        ]  | |
+|                        | |                                            [ Send ]| |
+|                        | +---------------------------------------------------+ |
 +------------------------+-------------------------------------------------------+
 ```
 
@@ -130,11 +130,11 @@ Streaming backend contract:
 |                                                               |
 | > Detailed planning log (collapsed by default)                |
 |                                                               |
-| [ composer pinned at bottom: Message AI-SBDC...        [ ↑ ] ]|
+| [ composer pinned at bottom: Message...   [ Send ] ]          |
 +---------------------------------------------------------------+
 ```
 
-- Show this loading state between Send and the approval plan card.
+- Show this loading state between Send and the inline plan.
 - Context (idea, objectives, constraints, place) is captured and displayed in the conversation/run header.
 - No research has started yet.
 
@@ -457,4 +457,4 @@ Global requirements:
 - Reconnecting resumes the interrupted run without creating a duplicate run.
 - Advanced/technical details follow Section 9 defaults using native expandable controls with `aria-expanded`, keyboard support, and accessible labels.
 - Header theme control is present on desktop and mobile, labels "Switch to light theme"/"Switch to dark theme"; theme resolution: saved preference first, then system theme (`prefers-color-scheme`), falling back to dark if system preference is unavailable; user preference persists across sessions.
-- Visually like a premium AI conversation platform; intelligence beneath remains Director → Approval → Researchers → Auditor. No new dashboard, no new backend features, no separate design system.
+- Visually like a premium AI conversation platform; intelligence beneath remains Director → Approval → Researchers → Auditor. No new research capabilities, dashboard, or separate design system beyond approved scope; the SSE streaming event contract (publishing existing runtime/tool events to the conversation) is in scope as part of the runtime/frontend integration.

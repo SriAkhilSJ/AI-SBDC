@@ -489,7 +489,23 @@
         <div class="tool-state"><strong>Error</strong><span>Explain failure, preserve partial results, offer safe retry.</span></div>
       </div>
 
-      <p class="footer-note">Low-fidelity interactive HTML UI blueprint for review only. The streaming simulation uses mock events labelled as a demo; real product events come from the backend. Placeholder sources/claims are illustrative, not real evidence. No new dashboard, design system, or backend features beyond approved scope.</p>
+      <article class="tool-card" id="error-tool-demo" data-state="error" aria-label="Web Search tool error and retry demo" style="margin-top:12px">
+        <div class="tool-head">
+          <span class="tool-icon" aria-hidden="true">⌕</span>
+          <h3>Web Search — error / retry demo</h3>
+          <span class="tool-pill">Error</span>
+        </div>
+        <p class="tool-desc" id="error-tool-desc">Search failed — provider rate-limited. Collected sources are preserved; retry is safe and reuses the same invocation ID.</p>
+        <ul class="tool-steps" id="error-tool-steps">
+          <li class="done">Generated search query</li>
+          <li class="running">Searching sources — failed (rate limited)</li>
+        </ul>
+        <div class="actions">
+          <button class="btn" type="button" id="retry-demo-btn">Retry</button>
+        </div>
+      </article>
+
+      <p class="footer-note">Low-fidelity interactive HTML UI blueprint for review only. The streaming simulation uses mock events labelled as a demo; real product events come from the backend. Placeholder sources/claims are illustrative, not real evidence. No new research capabilities, dashboard, design system, or backend features beyond approved scope; the SSE streaming event contract (publishing existing runtime/tool events into the conversation) is in scope as runtime/frontend integration.</p>
     </section>
   </div>
 
@@ -522,6 +538,7 @@
       }
 
       var conversation = document.getElementById('conversation');
+      var hero = document.querySelector('.hero');
       var chatScroll = document.getElementById('chat-scroll');
       var liveStatus = document.getElementById('live-status');
       var runStatus = document.getElementById('run-status');
@@ -682,6 +699,7 @@
         var token = ++demoRun;
         playing = true;
         conversation.innerHTML = '';
+        if (hero) hero.hidden = true;
         announce('Conversation started');
         if (runStatus) { runStatus.textContent = 'Researching'; runStatus.className = 'status-pill live'; }
         var idea = ideaText || 'I want to start a protein snacks business in India — direct-to-consumer subscription and local retail, budget-conscious launch in Whitefield, Bengaluru.';
@@ -787,8 +805,11 @@
           tool.logEvent('event ' + (i + 1) + ': started invocation_id=' + item.opts.id);
           announce(item.opts.name + ' running');
           for (var s = 0; s < item.steps.length; s++) {
-            await wait(450, token);
-            tool.addStep(item.steps[s], s === item.steps.length - 1 ? 'done' : 'done');
+            var stepEl = tool.addStep(item.steps[s], 'running');
+            announce(item.opts.name + ': ' + item.steps[s]);
+            await wait(520, token);
+            stepEl.className = 'done';
+            scrollToBottom();
           }
           await wait(300, token);
           tool.setState('completed', 'Completed');
@@ -940,8 +961,11 @@
             tool.logEvent('event: started invocation_id=tool_pdf_1');
             var stages = ['Preparing report sections', 'Writing PDF document', 'Finalizing export file'];
             for (var s = 0; s < stages.length; s++) {
+              var stageEl = tool.addStep(stages[s], 'running');
+              announce('PDF Writing & Export: ' + stages[s]);
+              scrollToBottom();
               await sleep(700);
-              tool.addStep(stages[s], 'done');
+              stageEl.className = 'done';
               scrollToBottom();
             }
             await sleep(450);
@@ -993,8 +1017,35 @@
       if (replayBtn) replayBtn.addEventListener('click', replay);
       if (newBtn) newBtn.addEventListener('click', function () { replay(); if (input) input.focus(); });
 
-      // Auto-start the streaming blueprint demo
-      startDemo().catch(function () {});
+      var retryDemoBtn = document.getElementById('retry-demo-btn');
+      if (retryDemoBtn) {
+        retryDemoBtn.addEventListener('click', function () {
+          var card = document.getElementById('error-tool-demo');
+          if (!card || card.getAttribute('data-state') === 'running' || card.getAttribute('data-state') === 'completed') return;
+          retryDemoBtn.disabled = true;
+          card.setAttribute('data-state', 'running');
+          var pill = card.querySelector('.tool-pill');
+          if (pill) pill.textContent = 'Running';
+          var desc = document.getElementById('error-tool-desc');
+          if (desc) desc.textContent = 'Retrying web search with the same invocation ID — collected sources preserved.';
+          var steps = document.getElementById('error-tool-steps');
+          var running = steps ? steps.querySelector('li.running') : null;
+          if (running) { running.textContent = 'Retrying search…'; running.className = 'running'; }
+          setTimeout(function () {
+            if (running) { running.textContent = 'Search completed after safe retry'; running.className = 'done'; }
+            card.setAttribute('data-state', 'completed');
+            if (pill) pill.textContent = 'Completed';
+            var res = document.createElement('div');
+            res.className = 'tool-result';
+            res.innerHTML = '<strong>Retry succeeded.</strong> 3 relevant results extracted; tool invocation ID unchanged.';
+            card.appendChild(res);
+            retryDemoBtn.textContent = 'Retried';
+          }, reduceMotion ? 50 : 900);
+        });
+      }
+
+      // Auto-start the streaming blueprint demo after briefly showing the empty hero state
+      setTimeout(function () { startDemo().catch(function () {}); }, 900);
     })();
   </script>
 </body>

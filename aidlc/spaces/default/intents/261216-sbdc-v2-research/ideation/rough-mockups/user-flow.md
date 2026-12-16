@@ -46,7 +46,7 @@ Bounded rework    Final report
 
 ## Happy Path Steps
 
-1. **Open AI-SBDC** — the current research conversation opens with a minimal sidebar (navigation and research history), the chat thread, and the always-accessible bottom composer. On a fresh visit, show the hero “Let's build your next business.” and example prompts instead of a blank screen.
+1. **Open AI-SBDC** — the current research conversation opens with a minimal sidebar (navigation and research history), the chat thread, and the always-accessible bottom composer. On a fresh visit, show the hero “Let's build your next business.” instead of a blank screen.
 2. **Submit business idea** — user enters a business idea, objectives, constraints, and place in the composer and selects **Send**. The idea appears as a user message in the conversation, and the conversation header shows the captured objectives, constraints, and place.
 3. **AI-SBDC understanding/planning (loading)** — before the plan appears inline, show streaming text and inline activity steps (“Understanding your business idea / Identifying relevant market research / Preparing research plan…”) with skeleton lines. Nothing has been researched yet.
 4. **Director generates a dynamic research plan** — the plan appears inline in the same continuous conversation with an **Plan awaiting approval** status. The task list is generated for this specific idea (not a hardcoded sector template, and not a fixed five-task list). Optional P1 areas are not automatic tasks.
@@ -202,7 +202,7 @@ Bounded rework cycle 1 of 2
 - Header theme control on desktop and mobile is labelled "Switch to light theme" / "Switch to dark theme", keyboard accessible with visible focus; theme resolution: saved preference first, then system theme (`prefers-color-scheme`), falling back to dark if unavailable; user preference persists across sessions.
 - Progressive disclosure defaults: research activity summary visible with detailed logs collapsed; evidence source/date/short excerpt preview visible; full raw excerpts collapsed; technical metadata collapsed; Auditor reasoning/details summary visible and expandable — using native controls with `aria-expanded`, keyboard support, and accessible labels.
 - Rejecting a plan becomes Rejected and returns focus to the composer for a new research run; no automatic same-run Director re-planning is added.
-- Underlying intelligence remains the Director → Approval → Researchers → Auditor workflow; no new dashboard, backend features, or separate design system; approved scope is not reopened.
+- Underlying intelligence remains the Director → Approval → Researchers → Auditor workflow; no new research capabilities, dashboard, or separate design system beyond approved scope. The SSE streaming event contract (publishing existing runtime/tool events into the conversation) is in scope as part of the runtime/frontend integration; approved scope is not reopened.
 
 ## State Summary
 
