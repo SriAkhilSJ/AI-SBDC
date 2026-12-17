@@ -5,6 +5,7 @@
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 - 2026-12-17T16:08:35Z — Derived U1 NFRs from inception NFR1–NFR8; marked NFR6 N/A for backend-only U1 and handed accessibility/themes/responsive behavior to U6, while preserving semantic/safe event text and retaining NFR6 in the project-wide requirement map.
 - 2026-12-17T16:08:35Z — Treated performance latency/streaming numbers as local/demo verification targets with stated measurement method, explicitly not production SLAs; demo RTO ≤30s is best-effort only.
+- 2026-12-17T16:17:53Z — Revision after adversarial review 1: narrowed NFR1.5 redaction to logs/telemetry/errors/non-public metadata while allowing contract-required authenticated SSE envelope/payload fields and U6's approved browser-storage capability history index; renumbered scalability requirements NFR4.6/NFR4.7 to remove duplicate NFR4.5; scoped completion duration exposure to RunState/RunOutcomePayload; required paged/streaming RunRepository access for bounded replay; pinned strict mypy config.
 
 ## Deviations
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->

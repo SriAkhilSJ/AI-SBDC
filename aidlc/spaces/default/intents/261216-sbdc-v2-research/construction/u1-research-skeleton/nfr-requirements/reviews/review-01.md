@@ -1,0 +1,30 @@
+**Reviewer:** aidlc-architecture-reviewer-agent
+
+### Review
+
+**Verdict:** NOT-READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-17T16:09:21Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u1-research-skeleton/nfr-requirements/security-requirements.md > Security Requirements > NFR1.5 | NFR1.5 and its verification require event payloads to exclude full run IDs, prompts/completions, and evidence excerpts, but the pinned SSE contract requires `RunEvent.run_id` and payload fields including `EvidencePayload.excerpt`, `MessagePayload.delta` and `MessagePayload.text`, and `ReportSectionPayload.content_delta`, which are the progressive evidence/report stream. Implemented literally, NFR1.5 would break the required SSE schemas and progressive delivery. | Limit this prohibition to logs, telemetry, error responses, and non-public event metadata; explicitly permit the contract-required SSE event identity and progressive evidence/report/message content, while keeping credentials, Authorization headers, SSE cursors, and raw user input out of logs and errors. Update the verification to scan logs/errors for the forbidden material rather than event payloads for contract-required content. | New |
+| R-02 | Major | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u1-research-skeleton/nfr-requirements/security-requirements.md > Security Requirements > NFR1.5 | NFR1.5 also requires browser storage to exclude full run IDs, but the shared contract states that U6 stores a local history index of opaque run capabilities in browser storage for reopening and reconciling history. This makes U1's security target incompatible with the U6 boundary. | Narrow the browser-storage prohibition to provider credentials and Authorization headers/secrets, and explicitly allow the contract-approved U6 local capability history index under its existing constraints (never URLs, DOM, logs, or sample data); align the upstream rule if it repeats this prohibition. | New |
+| R-03 | Major | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u1-research-skeleton/nfr-requirements/performance-requirements.md > Performance Requirements > NFR4.5; aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u1-research-skeleton/nfr-requirements/scalability-requirements.md > Scalability Requirements > NFR4.5 | The derived ID `NFR4.5` is assigned to two different requirements: completion duration measurement/reporting in `performance-requirements.md` and demo-scale concurrency/resource envelope in `scalability-requirements.md`. The scalability traceability line even says performance covers NFR4.1–NFR4.4, leaving the collision unresolved. Tests or references to NFR4.5 are ambiguous and `traceability.json` can only mean one of them. | Assign unique derived IDs across the artifacts (for example renumber the scalability rows to NFR4.6/NFR4.7, or renumber the performance duration row), then update each artifact's traceability section and the coverage targets in `traceability.json`. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u1-research-skeleton/nfr-requirements/performance-requirements.md > Performance Requirements > NFR4.5 | NFR4.5 requires exposing `completion_duration_ms` in RunState/report metadata, but the pinned Report and ReportView schemas do not contain that field; only RunState and RunOutcomePayload do. This leaves an ambiguous exposure requirement across U1 and U5. | Reword NFR4.5 to expose `completion_duration_ms` through RunState and the terminal RunOutcomePayload, matching the contract, or add the field to the Report/ReportView contract with U5 before relying on report metadata. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u1-research-skeleton/nfr-requirements/scalability-requirements.md > Scalability Requirements > NFR4.5 | NFR4.5 requires bounded-memory incremental SSE replay for long histories, but the pinned RunRepository contract exposes only `listRunEventsAfter(run_id, sequence) -> RunEvent[]` with no limit, page, or iterator; using it would materialize all remaining RunEvents in memory. | Specify a paged or streaming repository access (for example a limit/after-sequence query or iterator) in the RunRepository contract or the NFR verification so replay remains bounded. | New |
+| R-06 | Minor | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u1-research-skeleton/nfr-requirements/tech-stack-decisions.md > Selected Stack for U1 > Python typecheck | The Python typecheck decision says only "Strict-enough project config pinned in repo" and names no strictness level or flags, so a developer cannot tell which mypy configuration satisfies NFR8.3. | Name the concrete mypy configuration/strictness level to enforce in CI (or state that default-config mypy is the intended gate) and keep it aligned with NFR8.3. | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| sensor-traceability | PASS: `{"pass":true,"gaps":[],"orphans":[],"missing_from_table":[],"missing_from_upstream_ids":[],"invalid_entries":[],"invalid_targets":[],"findings_count":0}` | All eight inception NFRs are declared and map to syntactically valid targets; the sensor does not detect the duplicate NFR4.5 ID because both entries resolve to existing IDs, so the manual finding stands. |
+
+### Summary
+
+U1's security requirements over-broaden redaction beyond the pinned SSE and browser-storage contracts, and the derived ID NFR4.5 is duplicated across two unrelated requirements; these conflicts must be resolved before implementation can align with the shared contracts. Performance, timeout/retry, durability, observability, and technology-stack choices otherwise match the settled Q1–Q7 decisions and upstream constraints.
