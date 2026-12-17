@@ -84,6 +84,9 @@ components:
       - component: PdfExportAdapter
         interaction: Produce PDF export for Completed/Completed with limitations outcomes
         style: sync
+      - component: ResearchTooling
+        interaction: Request deletion of run-scoped ToolInvocation records during run deletion and retention cleanup; ResearchTooling remains their sole owner and performs the deletion
+        style: sync
     dependents:
       - component: RunGateway
         interaction: Delegates all run commands/reads and event/report/evidence access
@@ -95,7 +98,11 @@ components:
     entities:
       - name: ResearchRun
         identifier: runId
-        attributes: [ideaText, objectives, constraints, place, lifecycleState, historyStatus, createdAt, updatedAt, completedAt, failureReason, outcome, completionDurationMs]
+        attributes: [ideaText, objectives, constraints, place, lifecycleState, historyStatus, createdAt, updatedAt, completedAt, failureReason, outcome, completionDurationMs, retryOfRunId]
+        references:
+          - entity: ResearchRun
+            owned_by: ResearchOrchestrator
+            relationship: nullable retryOfRunId links a new planning attempt to the failed prior research run without mutating it
       - name: ApprovalDecision
         identifier: approvalId
         attributes: [decision, decidedAt, planVersion]
@@ -108,7 +115,7 @@ components:
         attributes: [runId, threadId, checkpointSequence, step, createdAt]
       - name: RunEvent
         identifier: eventId
-        attributes: [runId, sequence, eventType, timestamp, payloadSummary]
+        attributes: [runId, sequence, eventType, timestamp, payloadSummary, toolInvocationId]
 
   - name: ResearchPlanner
     summary: Director component that dynamically converts an idea and context into a non-template research plan and tasks.
@@ -180,7 +187,7 @@ components:
     entities:
       - name: MarketIntelligenceExecution
         identifier: executionId
-        attributes: [runId, planTaskId, status, attempt, error, evidenceOutputs, retryState, startedAt, finishedAt]
+        attributes: [runId, planTaskId, status, attempt, error, evidenceRecordIds, retryState, startedAt, finishedAt]
         references:
           - entity: ResearchRun
             owned_by: ResearchOrchestrator
@@ -188,6 +195,9 @@ components:
           - entity: PlanTask
             owned_by: ResearchPlanner
             relationship: each market execution realizes one approved plan task
+          - entity: EvidenceRecord
+            owned_by: EvidenceRegistry
+            relationship: evidenceRecordIds reference evidence records owned by EvidenceRegistry; workers never duplicate evidence content
 
   - name: CompetitorIntelligenceWorker
     summary: Mandatory Competitor Intelligence specialist that executes assigned competitor research tasks and records competitor evidence.
@@ -221,7 +231,7 @@ components:
     entities:
       - name: CompetitorIntelligenceExecution
         identifier: executionId
-        attributes: [runId, planTaskId, status, attempt, error, evidenceOutputs, retryState, startedAt, finishedAt]
+        attributes: [runId, planTaskId, status, attempt, error, evidenceRecordIds, retryState, startedAt, finishedAt]
         references:
           - entity: ResearchRun
             owned_by: ResearchOrchestrator
@@ -229,6 +239,9 @@ components:
           - entity: PlanTask
             owned_by: ResearchPlanner
             relationship: each competitor execution realizes one approved plan task
+          - entity: EvidenceRecord
+            owned_by: EvidenceRegistry
+            relationship: evidenceRecordIds reference evidence records owned by EvidenceRegistry; workers never duplicate evidence content
 
   - name: ResearchTooling
     summary: Safe read-only public-web research tool adapter recording tool invocation lifecycle.
@@ -245,6 +258,9 @@ components:
         interaction: Use LLM extraction/parsing assistance where needed under provider timeout/credential rules
         style: sync
     dependents:
+      - component: ResearchOrchestrator
+        interaction: Requests deletion of run-scoped ToolInvocation records during run deletion/retention cleanup while ResearchTooling owns and performs deletion
+        style: sync
       - component: MarketIntelligenceWorker
         interaction: Uses safe web research tools for market tasks
         style: sync
@@ -506,6 +522,7 @@ flowchart LR
   ORCH -->|requests audit/rework| AUD["EvidenceAuditor"]
   ORCH -->|requests report| RC["ReportComposer"]
   ORCH -->|requests PDF export| PDF["PdfExportAdapter"]
+  ORCH -->|requests run-scoped tool data deletion| RT
   PLAN -->|completions| PG["ProviderGateway"]
   MI -->|web tools| RT["ResearchTooling"]
   MI -->|register evidence/claims| ER
@@ -521,7 +538,7 @@ flowchart LR
   PDF -->|reads report| RC
 ```
 
-<!-- Text fallback: ResearchDeskUI calls RunGateway (commands + SSE). RunGateway delegates to ResearchOrchestrator. ResearchOrchestrator calls ResearchPlanner, MarketIntelligenceWorker, CompetitorIntelligenceWorker, EvidenceRegistry, EvidenceAuditor, ReportComposer, and PdfExportAdapter. Both worker components depend on ResearchTooling, EvidenceRegistry, and ProviderGateway. ResearchTooling depends on ProviderGateway. EvidenceAuditor and ReportComposer depend on EvidenceRegistry and ProviderGateway. PdfExportAdapter depends on ReportComposer. ResearchPlanner depends on ProviderGateway. ProviderGateway has no component dependencies. -->
+<!-- Text fallback: ResearchDeskUI calls RunGateway (commands + SSE). RunGateway delegates to ResearchOrchestrator. ResearchOrchestrator calls ResearchPlanner, MarketIntelligenceWorker, CompetitorIntelligenceWorker, EvidenceRegistry, EvidenceAuditor, ReportComposer, PdfExportAdapter, and ResearchTooling (run-scoped ToolInvocation deletion). Both worker components depend on ResearchTooling, EvidenceRegistry, and ProviderGateway. ResearchTooling depends on ProviderGateway. EvidenceAuditor and ReportComposer depend on EvidenceRegistry and ProviderGateway. PdfExportAdapter depends on ReportComposer. ResearchPlanner depends on ProviderGateway. ProviderGateway has no component dependencies. -->
 
 ### Component Summary
 
@@ -529,11 +546,11 @@ flowchart LR
 |---|---|---|---|---|
 | ResearchDeskUI | Chat-first Research Desk UI state/rendering | RunGateway | — | None |
 | RunGateway | Validated V2 HTTP/SSE boundary with opaque run-ID access and replay | ResearchOrchestrator | ResearchDeskUI | None |
-| ResearchOrchestrator | LangGraph lifecycle, approval, checkpoints, durable ordered events, outcome routing | ResearchPlanner, MarketIntelligenceWorker, CompetitorIntelligenceWorker, EvidenceRegistry, EvidenceAuditor, ReportComposer, PdfExportAdapter | RunGateway | ResearchRun, ApprovalDecision, WorkflowCheckpoint, RunEvent |
+| ResearchOrchestrator | LangGraph lifecycle, approval, checkpoints, durable ordered events, outcome routing | ResearchPlanner, MarketIntelligenceWorker, CompetitorIntelligenceWorker, EvidenceRegistry, EvidenceAuditor, ReportComposer, PdfExportAdapter, ResearchTooling | RunGateway | ResearchRun, ApprovalDecision, WorkflowCheckpoint, RunEvent |
 | ResearchPlanner | Dynamic Director plan/task generation | ProviderGateway | ResearchOrchestrator | ResearchPlan, PlanTask |
 | MarketIntelligenceWorker | Mandatory market specialist execution | ResearchTooling, EvidenceRegistry, ProviderGateway | ResearchOrchestrator | MarketIntelligenceExecution |
 | CompetitorIntelligenceWorker | Mandatory competitor specialist execution | ResearchTooling, EvidenceRegistry, ProviderGateway | ResearchOrchestrator | CompetitorIntelligenceExecution |
-| ResearchTooling | Safe read-only public-web tools + tool invocation lifecycle | ProviderGateway | MarketIntelligenceWorker, CompetitorIntelligenceWorker | ToolInvocation |
+| ResearchTooling | Safe read-only public-web tools + tool invocation lifecycle | ProviderGateway | ResearchOrchestrator, MarketIntelligenceWorker, CompetitorIntelligenceWorker | ToolInvocation |
 | EvidenceRegistry | Evidence provenance, claim and claim-evidence-link registry | — | ResearchOrchestrator, MarketIntelligenceWorker, CompetitorIntelligenceWorker, EvidenceAuditor, ReportComposer | EvidenceRecord, Claim, ClaimEvidenceLink |
 | EvidenceAuditor | Bounded claim audit and max-two rework cycles | EvidenceRegistry, ProviderGateway | ResearchOrchestrator | AuditFinding, ReworkCycle |
 | ReportComposer | Four-section evidence-backed report composition | EvidenceRegistry, ProviderGateway | ResearchOrchestrator, PdfExportAdapter | Report, ReportSection |
@@ -544,14 +561,14 @@ flowchart LR
 
 | Entity | Owning Component | Identifier | Attributes | References |
 |---|---|---|---|---|
-| ResearchRun | ResearchOrchestrator | runId | ideaText, objectives, constraints, place, lifecycleState, historyStatus, createdAt, updatedAt, completedAt, failureReason, outcome, completionDurationMs | — |
+| ResearchRun | ResearchOrchestrator | runId | ideaText, objectives, constraints, place, lifecycleState, historyStatus, createdAt, updatedAt, completedAt, failureReason, outcome, completionDurationMs, retryOfRunId | ResearchRun (ResearchOrchestrator, retryOfRunId points to failed prior run) |
 | ApprovalDecision | ResearchOrchestrator | approvalId | decision, decidedAt, planVersion | ResearchPlan (ResearchPlanner) |
 | WorkflowCheckpoint | ResearchOrchestrator | checkpointId | runId, threadId, checkpointSequence, step, createdAt | — |
-| RunEvent | ResearchOrchestrator | eventId | runId, sequence, eventType, timestamp, payloadSummary | — |
+| RunEvent | ResearchOrchestrator | eventId | runId, sequence, eventType, timestamp, payloadSummary, toolInvocationId | — |
 | ResearchPlan | ResearchPlanner | planId | runId, status, createdAt | ResearchRun (ResearchOrchestrator) |
 | PlanTask | ResearchPlanner | planTaskId | planId, title, description, capability, sequence, status | ResearchPlan (ResearchPlanner) |
-| MarketIntelligenceExecution | MarketIntelligenceWorker | executionId | runId, planTaskId, status, attempt, error, evidenceOutputs, retryState, startedAt, finishedAt | ResearchRun (ResearchOrchestrator), PlanTask (ResearchPlanner) |
-| CompetitorIntelligenceExecution | CompetitorIntelligenceWorker | executionId | runId, planTaskId, status, attempt, error, evidenceOutputs, retryState, startedAt, finishedAt | ResearchRun (ResearchOrchestrator), PlanTask (ResearchPlanner) |
+| MarketIntelligenceExecution | MarketIntelligenceWorker | executionId | runId, planTaskId, status, attempt, error, evidenceRecordIds, retryState, startedAt, finishedAt | ResearchRun (ResearchOrchestrator), PlanTask (ResearchPlanner), EvidenceRecord (EvidenceRegistry) |
+| CompetitorIntelligenceExecution | CompetitorIntelligenceWorker | executionId | runId, planTaskId, status, attempt, error, evidenceRecordIds, retryState, startedAt, finishedAt | ResearchRun (ResearchOrchestrator), PlanTask (ResearchPlanner), EvidenceRecord (EvidenceRegistry) |
 | ToolInvocation | ResearchTooling | invocationId | runId, toolName, status, startedAt, finishedAt, summary, error | ResearchRun (ResearchOrchestrator) |
 | EvidenceRecord | EvidenceRegistry | evidenceId | runId, sourceUrl, sourceTitle, retrievedAt, excerpt, rawExcerpt, metadata, dedupKey, independenceKey, conflictStatus | ResearchRun (ResearchOrchestrator) |
 | Claim | EvidenceRegistry | claimId | runId, text, classification, verificationStatus | ResearchRun (ResearchOrchestrator) |

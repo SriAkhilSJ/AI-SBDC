@@ -43,7 +43,7 @@
     { "id": "US4.1", "status": "OK", "target": "ResearchOrchestrator, WorkflowCheckpoint, ResearchRun, RunEvent" },
     { "id": "US4.2", "status": "OK", "target": "RunGateway, ResearchOrchestrator, RunEvent" },
     { "id": "US4.3", "status": "OK", "target": "RunGateway, ResearchTooling, ProviderGateway" },
-    { "id": "US4.4", "status": "OK", "target": "ResearchDeskUI, RunGateway, ResearchOrchestrator, ResearchRun" },
+    { "id": "US4.4", "status": "OK", "target": "ResearchDeskUI, RunGateway, ResearchOrchestrator, ResearchRun, ResearchTooling, ToolInvocation" },
     { "id": "US4.5", "status": "OK", "target": "ResearchDeskUI" },
     { "id": "US4.6", "status": "OK", "target": "ProviderGateway, ResearchTooling, ResearchOrchestrator" },
     { "id": "US4.7", "status": "OK", "target": "ResearchDeskUI, ResearchOrchestrator, ResearchRun, RunEvent" }
