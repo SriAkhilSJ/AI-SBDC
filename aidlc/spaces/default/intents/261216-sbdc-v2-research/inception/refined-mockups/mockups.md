@@ -17,6 +17,7 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 |---|---|---|---|
 | S1 | New research / empty hero (desktop + mobile) | US1.1, US4.5 | FR1, FR12, NFR6 |
 | S2 | Composer validation error | US1.1 | FR1 |
+| S2A | Place required prompt | US1.1 | FR1, FR12 |
 | S3 | Director planning / loading | US1.3, US2.2 | FR3, FR12, FR13 |
 | S4 | Planning failed | US1.4 | FR3, FR22 |
 | S5 | Plan awaiting approval | US1.3, US1.5, US1.6 | FR3, FR4, FR5, FR12 |
@@ -67,6 +68,14 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 - Inline field error appears directly below the relevant field: empty/whitespace idea → "Please enter a business idea before sending."; over-limit field → "Business idea must be 4,000 characters or fewer." / "Objectives must be 1,000 characters or fewer." / "Constraints must be 2,000 characters or fewer." / "Place must be 200 characters or fewer."
 - Error text uses text + icon (never color alone), `aria-invalid` and `aria-describedby` connect it to the field; focus moves to the first invalid field; all typed text is preserved; no run, conversation message, or history row is created.
 - `Send` remains keyboard-operable; client-side error is also enforced by the trusted API.
+
+## S2A — Place Required Prompt
+
+**Stories:** US1.1.
+
+- When the idea needs geographic context and no place was supplied in the text or Place field, the conversation does not create a research run and does not assume a default market. Instead an inline place-required prompt appears in/above the composer: **"Which place is this idea for? Add a place so no default market is assumed."**
+- The `Place` field (visible label, max 200 chars) receives focus, with helper copy "e.g. Mysuru, India"; all typed idea, objectives, and constraints remain preserved. The composer stays in a `place-required` state until a non-blank place is supplied; selecting Send with the place continues the request, while clearing it re-shows the prompt. No error styling implies the user's idea was invalid; the prompt is a required context question, not a fabricated default.
+- This state is announced via polite status and is keyboard-operable; on mobile it stacks within the bottom composer without overflow.
 
 ## S3 — Director Planning / Loading
 
@@ -351,7 +360,7 @@ No final report or PDF export is produced.
 +--------------------------------------------------------------+
 ```
 
-- First-run acknowledgment is required before starting research; modal focus trapped with labelled `dialog`, Escape/close returns to composer (acknowledgment state remains unset until acknowledged). Discloses server-side PostgreSQL storage, external LLM/web-provider processing, and owner deletion path. No preselected/auto-accepted consent, no hidden third-party transmission; no raw credentials/secrets ever shown.
+- First-run acknowledgment is required before starting research; modal focus is trapped with labelled `dialog`. Escape, close, or `[X]` may hide the dialog and return focus to the composer, but acknowledgment remains unset: any `Send` or start-research attempt reopens the notice instead of creating a run, so research cannot start without explicit acknowledgment. Selecting `I understand` records acknowledgment, closes the dialog, and returns focus to the composer. Discloses server-side PostgreSQL storage, external LLM/web-provider processing, and the owner deletion path. No preselected/auto-accepted consent, no hidden third-party transmission; no raw credentials/secrets ever shown.
 
 ## S17 — Global Header, Theme Toggle, and Shell
 
@@ -363,7 +372,7 @@ No final report or PDF export is produced.
 
 | Story | Primary screens/states |
 |---|---|
-| US1.1 | S1, S2 |
+| US1.1 | S1, S2, S2A |
 | US1.2 | S5, S14, S15 (bearer ID never displayed; run label uses idea summary) |
 | US1.3 | S3, S5 |
 | US1.4 | S4, S13 |

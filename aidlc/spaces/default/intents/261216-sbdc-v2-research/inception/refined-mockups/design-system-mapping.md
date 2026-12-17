@@ -10,7 +10,7 @@ Grounded in the approved `wireframes.md`, `user-flow.md`, `stories.md`, `require
 | `--accent-ring` | `#1e5c3a` | Keep as light focus ring; add dark-theme ring |
 | `--accent-soft` | `#e8f3ec` | Light soft accent backgrounds / selected states |
 | `--bg` / `--bg-soft` | `#ffffff` / `#f7f9f7` | Light page and sidebar/surface-muted backgrounds |
-| `--border` | `#dfe3df` | Light borders and dividers |
+| `--border` | `#dfe3df` | Light decorative dividers; refined control boundaries use `--border-strong` |
 | `--text` / `--text-soft` | `#1a1f1c` / `#5a6560` | Light primary and secondary text |
 | `--warn` / `--danger` | `#9a6700` / `#a4262c` | Light warning / destructive text and icons |
 | `--shadow-sm/md/lg` | Existing three shadows | Keep light shadows; use lighter dark elevation tokens |
@@ -29,8 +29,8 @@ All tokens live as CSS custom properties in the existing stylesheet approach (e.
 | `--bg-soft` | `#f7f9f7` | `#151b17` | Sidebar / muted surface |
 | `--surface` | `#ffffff` | `#1a211c` | Inline cards, tool cards, dialogs |
 | `--surface-raised` | `#ffffff` | `#202922` | Elevated dialog / menu surface |
-| `--border` | `#dfe3df` | `#2f3b33` | Borders, dividers, inputs |
-| `--border-strong` | `#bcc8bf` | `#46564b` | Hover/active control borders |
+| `--border` | `#dfe3df` | `#2f3b33` | Decorative dividers only; never the sole boundary identifying an interactive control |
+| `--border-strong` | `#5a6560` | `#7c9284` | Control boundary for inputs, buttons, menus, toggles, plan/evidence cards (must meet ≥3:1 against adjacent background/surface) |
 | `--text` | `#1a1f1c` | `#f2f6f3` | Primary text |
 | `--text-soft` | `#5a6560` | `#b8c7be` | Secondary text, dates, metadata |
 | `--text-inverse` | `#ffffff` | `#07130c` | Text on accent/primary buttons |
@@ -49,7 +49,7 @@ All tokens live as CSS custom properties in the existing stylesheet approach (e.
 | `--radius` | `14px` | `14px` | Cards, composer, plan block |
 | `--radius-pill` | `999px` | `999px` | Status pills, citation markers |
 
-**Contrast gates:** normal text at least `4.5:1`, large text at least `3:1`, UI components and graphical objects at least `3:1`, and the 2px focus outline at least `3:1` against adjacent colors. Status is always conveyed by text + icon/shape, never color alone.
+**Contrast validation gate (must be tested and pass before implementation sign-off):** the listed token pairs are design targets, not claimed verified results. Before implementation sign-off, measure and pass: normal text ≥ `4.5:1`, large text ≥ `3:1`, UI components/control boundaries and graphical objects ≥ `3:1` (use `--border-strong`, not decorative `--border`, for input/button/menu/toggle/card control boundaries), and the 2px focus outline ≥ `3:1` against adjacent colors. Test at minimum these foreground/background pairs in both themes: `--text`/`--bg`, `--text`/`--surface`, `--text-soft`/`--bg`, `--text-soft`/`--surface`, `--text-inverse`/`--accent`, `--accent`/`--bg`, `--accent-ring`/`--bg`, `--accent-ring`/`--surface`, `--border-strong`/`--bg`, `--border-strong`/`--surface`, `--warn`/`--warn-soft`, `--danger`/`--danger-soft`, and `--success`/`--bg`. Status is always conveyed by text + icon/shape, never color alone. Record measured ratios in implementation sign-off and accessibility verification; any pair below threshold must be corrected before sign-off.
 
 ## 3. Typography Scale
 

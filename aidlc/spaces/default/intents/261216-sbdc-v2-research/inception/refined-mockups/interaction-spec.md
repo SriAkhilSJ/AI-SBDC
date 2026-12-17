@@ -288,6 +288,7 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 |---|---|---|
 | default | Empty fields/placeholders, Send enabled when idea valid | new/idle |
 | typing | Preserves all input; no hero changes until Send | user input |
+| place-required | Inline prompt "Which place is this idea for? Add a place so no default market is assumed."; Place field focused; idea/objectives/constraints preserved; no run created | submit when place is needed and missing |
 | invalid | Field-level error text, `aria-invalid`, content preserved, no run created | empty/whitespace/over-limit submit |
 | submitting | Send disabled/busy indicator; duplicate disabled | valid Send in flight |
 | planning | User message persisted; composer still available for context? Show planning in conversation | after Send |
@@ -716,8 +717,9 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 
 | State | Description | Trigger |
 |---|---|---|
-| open | Modal visible, focus trapped, heading + disclosure + `I understand` | first use, unacknowledged |
-| acknowledged | Closes and returns focus to composer; never auto-accepts | `I understand` |
+| open | Modal visible, focus trapped, heading + disclosure + `I understand` | first use, unacknowledged, or blocked start attempt |
+| dismissed-unacknowledged | Dialog hidden and focus returned to composer, but acknowledgment remains unset; Send/start reopens the notice and creates no run | Escape, close, or `[X]` |
+| acknowledged | Explicit `I understand` records acknowledgment, closes dialog, returns focus to composer; never auto-accepts | `I understand` |
 | error | Inline error if acknowledgment cannot be saved | storage/API failure |
 
 ### Props / Inputs
@@ -744,7 +746,7 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 | Label / aria-label | Heading "Before you start"; action `I understand` |
 | Contrast ratio | AA text/surface/buttons in both themes |
 | Screen reader | Modal name/description announced; disclosure read before acknowledgment |
-| Focus management | Initial focus in dialog; returns to composer on close; background inert |
+| Focus management | Initial focus in dialog; Escape/close returns focus to composer but does not acknowledge or allow research start; Send/start reopens notice; explicit `I understand` closes and returns focus to composer; background inert |
 
 ### Usage Example
 
@@ -828,7 +830,7 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 
 ## 5. Story-to-Interaction Notes
 
-- **US1.1–US1.2:** Composer enforces validation; sends context; run capability stored but never rendered as a visible ID; history rows use idea summary/date.
+- **US1.1–US1.2:** Composer enforces validation and, when a place is needed but missing, shows the inline place-required prompt while preserving inputs and assuming no default market; sends context; run capability stored but never rendered as a visible ID; history rows use idea summary/date.
 - **US1.3–US1.5:** Planning → inline plan approval → persisted approval/restart restore → execution only after approve; duplicate send/approve idempotent.
 - **US1.6:** Reject plan returns focus to composer; no cancel UI or cancelled state.
 - **US2.1–US2.3:** Real streaming events, stable tool cards, reconnect/replay without duplicate run/cards/tools, explicit bounded timeout/retry errors and blocked-source limitations.

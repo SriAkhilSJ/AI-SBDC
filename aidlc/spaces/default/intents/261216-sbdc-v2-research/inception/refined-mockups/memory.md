@@ -4,6 +4,7 @@
 ## Interpretations
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 - 2026-12-17T06:14:45Z — Followed the seven confirmed A answers: refined specs extend the existing Research Desk in place, reuse u1-shell CSS/structure/tokens, allow only styling/dark-light/responsive/interaction refinements, add a minimal accessible per-run Delete dialog with explicit irreversibility/failure handling, and keep all 22 stories mapped to screens.
+- 2026-12-17T06:18:19Z — Applied pre-review mentor corrections: added stronger `--border-strong` control boundaries (keeping `--border` decorative only) and a measured-contrast sign-off gate; clarified that privacy notice dismissal leaves acknowledgment unset and Send/start reopens it; added S2A place-required prompt; marked accessibility checklist checks as future verification gates, not claimed passes.
 
 ## Deviations
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
