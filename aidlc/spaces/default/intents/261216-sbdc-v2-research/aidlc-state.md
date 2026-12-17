@@ -56,9 +56,12 @@
 
 
 
+
+
+
 - **Active Unit**: u1-research-skeleton
 
-- **Unit Stage**: nfr-design
+- **Unit Stage**: infrastructure-design
 
 - **Unit State**: in-progress
 
@@ -102,7 +105,7 @@
 ### CONSTRUCTION PHASE
 - [-] functional-design — EXECUTE
 - [-] nfr-requirements — EXECUTE
-- [ ] nfr-design — EXECUTE
+- [-] nfr-design — EXECUTE
 - [ ] infrastructure-design — EXECUTE
 - [ ] code-generation — EXECUTE
 - [ ] build-and-test — EXECUTE
@@ -121,7 +124,7 @@
 <!-- Derived, engine-owned projection; routing ignores hand edits. -->
 | unit | owner | functional-design | nfr-requirements | nfr-design | infrastructure-design | code-generation | gate |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| u1-research-skeleton | - | [x] | [x] | [ ] | [ ] | [ ] | [-] |
+| u1-research-skeleton | - | [x] | [x] | [x] | [ ] | [ ] | [-] |
 | u2-director-approval | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u3-research-workers-evidence | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u4-evidence-auditor | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
@@ -134,7 +137,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-17T16:30:54Z
+- **Last Updated**: 2026-12-17T17:17:05Z
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning
