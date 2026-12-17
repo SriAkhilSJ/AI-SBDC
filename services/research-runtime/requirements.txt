@@ -1,0 +1,10 @@
+# Pinned runtime dependency manifest for services/research-runtime (U1).
+fastapi==0.133.1
+uvicorn==0.41.0
+langgraph==1.2.11
+langgraph-checkpoint==4.4.1
+langgraph-checkpoint-postgres==3.3.0
+pydantic==2.13.4
+psycopg[binary,pool]==3.3.10
+psycopg-pool==3.3.4
+httpx==0.28.1
