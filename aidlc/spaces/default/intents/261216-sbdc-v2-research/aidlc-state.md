@@ -75,7 +75,7 @@
 - [x] practices-discovery — EXECUTE
 - [x] requirements-analysis — EXECUTE
 - [x] user-stories — EXECUTE
-- [-] refined-mockups — EXECUTE
+- [?] refined-mockups — EXECUTE
 - [ ] domain-design — EXECUTE
 - [ ] units-generation — EXECUTE
 - [ ] contract-design — EXECUTE
@@ -104,7 +104,7 @@
 - **Current Stage**: refined-mockups
 - **Next Stage**: domain-design
 - **Status**: Running
-- **Last Updated**: 2026-12-17T05:33:26Z
+- **Last Updated**: 2026-12-17T06:24:21Z
 
 ## Session Resume Point
 - **Last Completed Stage**: user-stories
