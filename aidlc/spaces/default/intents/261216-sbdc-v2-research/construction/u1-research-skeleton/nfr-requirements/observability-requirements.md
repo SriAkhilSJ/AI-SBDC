@@ -8,6 +8,8 @@ U1 uses privacy-safe, structured, allowlisted logs and simple in-process metrics
 
 ## Observability Requirements
 
+NFR7.1–NFR7.4 below are the single authoritative definitions for the Unit; `security-requirements.md` cross-references them without duplicating any NFR7 rows.
+
 | ID | Requirement | Target / Constraint | Verification |
 |---|---|---|---|
 | NFR7.1 | Structured allowlisted log fields | JSON logs carry only allowlisted fields: timestamp, level, event name, keyed/hashed run reference (never raw full run ID), stage/step, state transition from→to, error_code, duration_ms, event_count, non-secret tool_invocation_id, method, route template, status. Never log request/response bodies, idea/objectives/constraints/place text, prompts/completions, evidence excerpts/raw content, Authorization headers, SSE cursors, provider credentials, or stack traces. | Log capture tests seed sentinel idea/evidence/run-ID/cursor/credential values and assert allowlisted-only output with no sentinel leakage; static grep/check for banned fields. |

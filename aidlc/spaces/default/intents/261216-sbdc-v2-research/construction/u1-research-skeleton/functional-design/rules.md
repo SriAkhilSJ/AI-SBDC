@@ -55,16 +55,18 @@ rules:
     trigger: A run-scoped request arrives.
     logic: >-
       Identify the target run only from Authorization: Bearer <run_id>. IF the header is missing,
-      malformed, unknown, deleted/revoked, or belongs to another run, THEN return 401
-      unauthorized_run without revealing whether the run exists and return no run
-      data/events/evidence. Every read and write is scoped by run_id, so concurrent runs cannot
-      read or overwrite each other's state, checkpoints, approvals, evidence, events, or reports.
+      malformed, unknown, belongs to another run, or carries a capability after completed deletion/tombstone
+      purge, THEN return 401 unauthorized_run without revealing whether the run existed and return no run
+      data/events/evidence. A valid capability whose RunDeletionRecord state is in_progress/incomplete is
+      not a 401 case for non-delete operations: per BR6.1 those return 409 invalid_state and perform no work
+      (only the allowed delete retry may proceed). Every read and write is scoped by run_id, so concurrent
+      runs cannot read or overwrite each other's state, checkpoints, approvals, evidence, events, or reports.
       Isolation is verified through API authorization checks and at repository/port and
       archived-history level (for example one terminal run plus one active run, or two run
       aggregates seeded in a repository-port fixture) because the HTTP surface admits only one
       active run globally; no lookup using capability A may read or write run B's rows, events,
       evidence, or reports.
-    violation_behavior: Return 401 unauthorized_run and no data for invalid/foreign/missing capability; reject cross-run access.
+    violation_behavior: Return 401 unauthorized_run and no data for missing/malformed/unknown/foreign capability or capability after completed deletion/tombstone purge; a valid capability with deletion in_progress/incomplete receives 409 invalid_state for non-delete operations per BR6.1; reject cross-run access.
     source: [FR2, FR19, NFR1]
 
   - id: BR1.5
@@ -682,7 +684,7 @@ rules:
 | BR1.1 | validation | CreateRunRequest / RunInputs | Trim and enforce 1–4,000 idea, ≤1,000 objectives, ≤2,000 constraints, ≤200 place; 422 field errors, no run |
 | BR1.2 | validation | CreateRunRequest / ResearchRun.place | Place required, never defaulted; missing → 422 `place`/`place_required`, no run |
 | BR1.3 | authorization | Run capability, logs | Random 256-bit base64url run capability, returned once, never logged/full or URL-embedded |
-| BR1.4 | authorization | All run-scoped operations | Bearer-only run authorization; invalid/foreign → 401; strict run isolation on every read/write |
+| BR1.4 | authorization | All run-scoped operations | Bearer-only run authorization; missing/malformed/unknown/foreign capability or capability after completed deletion/tombstone purge → 401 unauthorized_run; valid capability with deletion in_progress/incomplete → 409 invalid_state for non-delete operations per BR6.1; strict run isolation |
 | BR1.5 | policy | CreateRun | At most one active run globally (including submitted/deletion-pending); 409 conflict while active; terminal runs don't block |
 | BR1.6 | validation | All boundaries | Reject malformed/unknown input; treat fetched/model content as untrusted data |
 | BR2.1 | constraint | ResearchRun lifecycle | Closed legal state machine; invalid/terminal transitions 409; rejected never executes |

@@ -60,7 +60,7 @@ entities:
         type: reference
         required: false
         references: Report.report_id
-        constraints: ["Present only after a report exists; stopped/failed runs have no report_id."]
+        constraints: ["Additive contract extension (listed under contract_extensions.ResearchRun); persisted projection copied from the run-owned Report.report_id when report composition commits for completed/completed_with_limitations runs; set only after a report exists and omitted for stopped/failed/rejected/active runs; removed with run deletion. Does not transfer Report entity ownership from U5."]
       - name: outcome
         type: string
         required: false
@@ -1016,7 +1016,7 @@ contract_extensions:
     Additive, non-breaking optional field extensions to contract-pinned repository
     field lists in C-13, C-15, and C-16. Existing fields/required behaviour remain
     unchanged; the owning Units adopt these fields additively without a version change.
-  ResearchRun: [approved_plan_version, failure_code, failure_stage, retry_allowed, limitations_notice, deletion_state]
+  ResearchRun: [approved_plan_version, report_id, failure_code, failure_stage, retry_allowed, limitations_notice, deletion_state]
   WorkflowCheckpoint: [state_ref, completed_steps]
   EvidenceRecord: [source_type]
   AuditFinding: [severity]
