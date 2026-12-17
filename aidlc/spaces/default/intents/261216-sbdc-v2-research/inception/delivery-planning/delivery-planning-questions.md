@@ -18,7 +18,7 @@ C. Risk-first only: order by highest technical uncertainty even if the slice is 
 D. Formal WSJF-only ranking of Units ignoring the walking-skeleton-first requirement.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Walking-skeleton-first for `u1-research-skeleton`, then risk-first for the remaining Units in dependency order. [2026-12-17T13:55:44Z, **Mode:** chat]
 
 ## Q2. [delivery] Should we use a formal scoring model for Bolt order?
 
@@ -30,7 +30,7 @@ C. Full numeric WSJF formula with explicit value, time-criticality, risk-reducti
 D. Value-first rationale only.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. No numeric WSJF ranking; concise walking-skeleton-first plus risk-first rationale over the strict chain with light WSJF-style prose. [2026-12-17T13:55:44Z, **Mode:** chat]
 
 ## Q3. [delivery] How big should one Bolt be?
 
@@ -42,7 +42,7 @@ C. Cut each Unit into multiple thin vertical slices across Units.
 D. One mega-Bolt for all 7 Units.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. One Unit of Work per Bolt: 7 Bolts in DAG order (`B1`–`B7`), each with its own Definition of Done, confidence hypothesis, and demo. [2026-12-17T13:55:44Z, **Mode:** chat]
 
 ## Q4. [delivery] Can several Bolts run in parallel, and should the recorded Construction settings stay as they are?
 
@@ -54,7 +54,7 @@ C. Keep serial Unit order but switch completion approvals to autonomous after th
 D. Run multiple mobs on separate Units simultaneously despite the dependency chain (requires changing Units Generation first).
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Keep it serial in DAG order, unit-major iteration, Construction Checkpoints enabled with approval at each Unit checkpoint; parallel Bolts are infeasible under the strict chain. [2026-12-17T13:55:44Z, **Mode:** chat]
 
 ## Q5. [delivery] Which external dependencies or blockers should the plan track?
 
@@ -66,7 +66,7 @@ C. Defer all external dependency planning entirely to Infrastructure Design and 
 D. Assume paid hosting/provider budget is available, removing the no-paid-budget constraint.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Record the known external dependencies with owners, lead times, blocked Bolts, and contingencies: free-tier/local Python runtime + PostgreSQL hosting; LLM provider credentials/connectivity (live smoke only, deterministic doubles for tests); Vercel internal shared secret `SBDC_PDF_ADAPTER_SECRET` and preserved existing `/api/report/pdf` route; public-web source availability/rate limits; 12-hour demo delivery window; no paid budget. [2026-12-17T13:55:44Z, **Mode:** chat]
 
 ## Q6. [delivery] What worries you most about this build, so we tackle it early?
 
@@ -78,7 +78,7 @@ C. Schedule/time pressure only.
 D. UI quality/accessibility only.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Balanced top-risk set tackled early: evidence integrity/no fabrication, provider/web bounded failures and timeouts, durable persistence/restart/approval, PDF/Vercel internal adapter boundary, and MVP scope/time discipline; validate through U1 walking skeleton, early U3/U4/U5 capability slices, and U7 deterministic acceptance/security qualification. [2026-12-17T13:55:44Z, **Mode:** chat]
 
 ## Q7. [delivery] What has to be true for a Bolt to count as done (Definition of Done and confidence hypothesis)?
 
@@ -90,4 +90,13 @@ C. Automated unit tests only, no BDD scenarios and no coverage floor per package
 D. Manual acceptance demo only, with tests deferred to Build and Test.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Every Bolt is done only when BDD behavior scenarios are written first; deterministic network-free tests pass with no API keys; Python packages meet the 80% line-coverage floor via pytest and TypeScript packages via Vitest; typecheck and lint/format pass; the demo slice works; and the confidence hypothesis is confirmed. U1's recorded real end-to-end verification command must pass before U2 starts. Verification command selection is deferred until the U1 checkpoint because V2 runtime/tests are greenfield. [2026-12-17T13:55:44Z, **Mode:** chat]
+
+## Consolidated Summary Confirmation
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
+
+[Answer]: Looks correct
