@@ -95,6 +95,9 @@
 
 
 
+
+
+
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 
@@ -137,7 +140,7 @@
 - [-] nfr-requirements — EXECUTE
 - [-] nfr-design — EXECUTE
 - [-] infrastructure-design — EXECUTE
-- [ ] code-generation — EXECUTE
+- [-] code-generation — EXECUTE
 - [ ] build-and-test — EXECUTE
 - [ ] ci-pipeline — EXECUTE
 
@@ -154,7 +157,7 @@
 <!-- Derived, engine-owned projection; routing ignores hand edits. -->
 | unit | owner | functional-design | nfr-requirements | nfr-design | infrastructure-design | code-generation | gate |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| u1-research-skeleton | - | [x] | [x] | [x] | [x] | [ ] | [R] |
+| u1-research-skeleton | - | [x] | [x] | [x] | [x] | [x] | [x] |
 | u2-director-approval | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u3-research-workers-evidence | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u4-evidence-auditor | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
@@ -167,7 +170,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-17T21:31:14Z
+- **Last Updated**: 2026-12-17T22:28:19Z
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning
