@@ -3,12 +3,15 @@
 
 ## Interpretations
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
+- 2026-12-17T06:14:45Z — Followed the seven confirmed A answers: refined specs extend the existing Research Desk in place, reuse u1-shell CSS/structure/tokens, allow only styling/dark-light/responsive/interaction refinements, add a minimal accessible per-run Delete dialog with explicit irreversibility/failure handling, and keep all 22 stories mapped to screens.
 
 ## Deviations
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 
 ## Tradeoffs
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
+- 2026-12-17T06:14:45Z — Combined hero and sidebar criteria into one accessibility/story-realization AC (AC4.5.6) to keep the per-story 3–6 acceptance-criteria limit; moved detailed visual tokens/motion into design-system-mapping.md and component specs into interaction-spec.md rather than adding image-only comps.
 
 ## Open questions
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->
+- 2026-12-17T06:14:45Z — Breakpoints (320–767/768–1023/1024–1439/1440+) remain design targets to validate against existing Research Desk CSS during implementation; API developer experience is not applicable here and remains with Contract Design.
