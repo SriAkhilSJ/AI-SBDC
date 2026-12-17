@@ -16,7 +16,7 @@ C. Hybrid: path segment for REST commands/reads, `Authorization` header for the 
 D. Run capability travels as a query parameter `run_id` on every request/stream URL; logs redact the query parameter.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Run capability travels only in `Authorization: Bearer <runId>` on every run-scoped HTTP/SSE request; creation returns it once; run-agnostic action-specific URLs; fetch streaming; never in URL, history, or referrer; logs redact it. [2026-12-17T09:00:02Z, **Mode:** chat]
 
 ## Q2. [architect] What versioning and breaking-change policy applies to the V2 API?
 
@@ -28,7 +28,7 @@ C. Version in a query parameter `?api_version=2` on `/api/runs`.
 D. No explicit versioning; U1 and U6 deploy together and update contracts in place.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Major version in URL prefix `/api/v2`; additive-only within v2; breaking changes require `/api/v3` with owner spec update, U6 coordination, and dual-serve or explicit cutover; no negotiation headers. [2026-12-17T09:00:02Z, **Mode:** chat]
 
 ## Q3. [architect] What is the SSE streaming and replay contract?
 
@@ -40,7 +40,7 @@ C. Long-poll JSON event batches with `after_sequence`; no SSE.
 D. SSE frames carry raw FR13 event payloads without the durable RunEvent envelope; reconnect uses a `?since=<timestamp>` query.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. One SSE endpoint with `Accept: text/event-stream`; resume via `Last-Event-ID` and/or `after_sequence`; frames carry `id: <sequence>`, `event: <event_type>`, and JSON data `{ run_id, sequence, event_type, timestamp, payload, tool_invocation_id? }`; durable replay then live; duplicate sequences ignored; gaps trigger safe replay; stream closes after terminal event; invalid cursor 4xx; reconnecting to a terminal run still replays missing persisted events. [2026-12-17T09:00:02Z, **Mode:** chat]
 
 ## Q4. [architect] Which integration mechanisms and formal spec formats should each boundary use?
 
@@ -52,7 +52,7 @@ C. Prose interface descriptions plus JSON examples only; no formal spec blocks.
 D. AsyncAPI 2.6 only for every boundary, including commands and repository ports.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. V2 HTTP/SSE boundary: OpenAPI 3.1 plus AsyncAPI 2.6 for the RunEvent channel; inter-Unit in-process interfaces and PostgreSQL repository ports: typed shared-schema YAML blocks naming entity ownership, methods, and deletion operations including partial-failure behavior; external `ProviderGateway` LLM and `ResearchTooling` public-web ports: shared-schema YAML port contracts with timeout/retry/untrusted-content rules; V2 PDF Vercel endpoint: OpenAPI fragment; existing React PDF renderer input mapping documented as the adapter contract. [2026-12-17T09:00:02Z, **Mode:** chat]
 
 ## Q5. [architect] Who owns each contract, and how are contract changes agreed?
 
@@ -64,7 +64,7 @@ C. Each consumer defines the payload shape it needs; there is no owner sign-off.
 D. Delivery Planning or QA owns every contract change.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Each provider/owning Unit owns its specs: U1 owns V2 HTTP/SSE `RunGateway`, `RunEvent` schema, `ResearchOrchestrator` lifecycle, and the single `ApprovalDecision` port; U2 owns `ResearchPlan`/`PlanTask` ports; U3 owns worker/tooling/`EvidenceRecord`/`Claim`/`ClaimEvidenceLink`/`ToolInvocation` ports plus `ProviderGateway`/`ResearchTooling` external contracts; U4 owns `AuditFinding`/`ReworkCycle` ports; U5 owns `Report`/`ReportSection`/`PdfExport` ports and the `PdfExportAdapter`/Vercel V2 PDF endpoint contract; U6 owns only client-side view models and raises change requests; U7 consumes contracts for qualification. Breaking changes require owner spec update, consumer coordination, and version handling; additive optional changes stay safe. [2026-12-17T09:00:02Z, **Mode:** chat]
 
 ## Q6. [engineering] What error envelope and failure semantics apply at HTTP/SSE boundaries?
 
@@ -76,7 +76,7 @@ C. Always HTTP 200 with `{ "ok": false, "error": "..." }` for domain errors.
 D. Reuse V1 problem JSON codes unchanged (`validation`, `retryable`) for V2.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Safe V2 error envelope `{ "error": { "code", "message", "retryable", "recovery_action"? } }` with allowlisted codes (`validation_error`, `unauthorized_run`, `not_found`, `conflict`, `invalid_state`, `plan_failed`, `provider_unavailable`, `provider_timeout`, `rate_limited`, `source_blocked`, `source_timeout`, `pdf_unavailable`, `internal_error`), deterministic HTTP mappings (400/401/403/404/409/422/429/502/503/504), and SSE terminal events carrying the same safe reason structure; never include stack traces, raw run IDs, secrets, or raw user input in errors or logs. [2026-12-17T09:00:02Z, **Mode:** chat]
 
 ## Q7. [engineering] What are the idempotency, timeout, and bounded-retry defaults?
 
@@ -88,7 +88,7 @@ C. Unlimited retries with fixed 1s delay; no explicit timeout beyond client abor
 D. No retries and no idempotency key; any failure returns immediately and the user retries manually.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Mutating POSTs accept an `Idempotency-Key` header with scoped key uniqueness (command + run, or command + creation scope for create-run), retained results, replay-or-deterministic-409, and concurrent duplicate serialization; covers create, approve/reject, retry, delete, and export PDF; server also enforces one active run per conversation and lifecycle-state idempotency. External calls: LLM attempt timeout 30s with max 2 retries (3 attempts total, transient failures only, backoff 500ms then 1s + jitter); web search/fetch attempt timeout 15s with max 2 retries (250ms then 500ms + jitter), no retry for blocked URLs or 4xx; PDF render server-side timeout 120s within existing 150s client abort. Defaults are configurable, pinned in the contract, tested, and total workflow deadlines/nested retries cannot multiply into unbounded waits. [2026-12-17T09:00:02Z, **Mode:** chat]
 
 ## Q8. [architect] What V2 PDF export endpoint and request/response shape should U5 expose?
 
@@ -100,4 +100,13 @@ C. Asynchronous export job: U6 requests export, polls RunGateway for `PdfExport`
 D. Modify the existing `/api/report/pdf` in place to accept the V2 payload.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. New Vercel-side `POST /api/v2/report/pdf` alongside the untouched existing `/api/report/pdf`; accepts and validates a V2 payload, maps it to the existing renderer input, and returns `application/pdf` bytes with `Content-Disposition` or the V2 error envelope; deterministic flow `U6 Export PDF -> U1 RunGateway -> U5 PdfExportAdapter/PdfExport -> U5 Vercel endpoint -> existing React PDF renderer -> PDF bytes returned synchronously to U6`; only `completed`/`completed_with_limitations` are eligible; `report_id` must belong to the authorized run; payload preserves four report sections, citations, evidence references, and limitations notice; no fabricated fields or false success. [2026-12-17T09:00:02Z, **Mode:** chat]
+
+## Consolidated Summary Confirmation
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
+
+[Answer]: Looks correct
