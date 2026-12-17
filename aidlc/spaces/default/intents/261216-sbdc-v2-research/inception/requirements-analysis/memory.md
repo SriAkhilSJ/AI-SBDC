@@ -11,6 +11,7 @@
 ## Deviations
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 - 2026-12-17T03:19:40Z — Revised requirements after human-requested changes from the advisory review: clarified input length limits, explicit COMPLETED/COMPLETED WITH LIMITATIONS/STOPPED WITH LIMITATIONS/FAILED outcomes and run lifecycle mapping, provider/network error UI, theme precedence/persistence, 150 KB bundle budget, and explicit cancellation exclusion plus leave/reconnect/resume behavior. No requirement IDs changed.
+- 2026-12-17T04:07:10Z — Applied the second clarification pass from mentor/reviewer: FR21 now lists non-terminal history statuses Planning, Awaiting approval, In progress and requires pending/executing runs to remain visible and reopenable after restart; FR3 and FR22 now state planning-failure lifecycle and history behavior (terminal `failed` with planning-failure reason, history Failed with error and safe retry, retry creates new linked planning attempt, no approval card or executable work).
 
 ## Tradeoffs
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
