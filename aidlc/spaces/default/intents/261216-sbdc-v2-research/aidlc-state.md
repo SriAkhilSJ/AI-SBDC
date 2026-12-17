@@ -44,6 +44,18 @@
 - **Construction Iteration**: unit-major
 - **Construction Execution**: serial
 
+- **Unit Ownership**: team
+
+- **Unit Gate Rhythm**: unit-end
+
+- **Skeleton Stance**: on
+
+- **Active Unit**: u1-research-skeleton
+
+- **Unit Stage**: functional-design
+
+- **Unit State**: in-progress
+
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 
@@ -99,12 +111,24 @@
 - [ ] performance-validation — SKIP
 - [ ] feedback-optimization — SKIP
 
+## Unit Progress
+<!-- Derived, engine-owned projection; routing ignores hand edits. -->
+| unit | owner | functional-design | nfr-requirements | nfr-design | infrastructure-design | code-generation | gate |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| u1-research-skeleton | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| u2-director-approval | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| u3-research-workers-evidence | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| u4-evidence-auditor | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| u5-reporting-pdf | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| u6-research-desk-ui | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| u7-security-qualification | - | [x] | [ ] | [ ] | [ ] | [ ] | [-] |
+
 ## Current Status
 - **Lifecycle Phase**: CONSTRUCTION
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-17T14:14:11Z
+- **Last Updated**: 2026-12-17T14:20:34Z
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning
