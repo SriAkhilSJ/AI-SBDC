@@ -4,6 +4,7 @@
 ## Interpretations
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 - 2026-12-17T07:08:14Z — Applied all eight confirmed A answers: modular monolith logical components, separate Market/Competitor workers sharing ResearchTooling/EvidenceRegistry/ProviderGateway, explicit entity ownership (UI/RunGateway/ProviderGateway own none), synchronous in-process orchestration with durable ordered RunEvents/SSE replay, preserved u1-shell UI + PDF renderer adapter, repository-owned PostgreSQL persistence, and gateway/tool/provider security boundaries.
+- 2026-12-17T07:10:10Z — Added explicit entity references for PlanTask→ResearchPlan, ClaimEvidenceLink→Claim/EvidenceRecord, and ReportSection→Report/EvidenceRecord after mentor validation; no component boundaries or traceability targets changed.
 
 ## Deviations
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->

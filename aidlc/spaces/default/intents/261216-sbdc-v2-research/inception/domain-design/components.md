@@ -144,6 +144,10 @@ components:
       - name: PlanTask
         identifier: planTaskId
         attributes: [planId, title, description, capability, sequence, status]
+        references:
+          - entity: ResearchPlan
+            owned_by: ResearchPlanner
+            relationship: each plan task belongs to one research plan
 
   - name: MarketIntelligenceWorker
     summary: Mandatory Market Intelligence specialist that executes assigned market research tasks and records market evidence.
@@ -313,6 +317,13 @@ components:
       - name: ClaimEvidenceLink
         identifier: linkId
         attributes: [runId, claimId, evidenceId, relationshipType, independenceAssessment]
+        references:
+          - entity: Claim
+            owned_by: EvidenceRegistry
+            relationship: each link connects one claim
+          - entity: EvidenceRecord
+            owned_by: EvidenceRegistry
+            relationship: each link points to one evidence record
 
   - name: EvidenceAuditor
     summary: Bounded claim auditor that challenges unsupported claims and records findings and rework cycles.
@@ -398,6 +409,13 @@ components:
       - name: ReportSection
         identifier: sectionId
         attributes: [reportId, sectionType, content, citationEvidenceIds]
+        references:
+          - entity: Report
+            owned_by: ReportComposer
+            relationship: each report section belongs to one report
+          - entity: EvidenceRecord
+            owned_by: EvidenceRegistry
+            relationship: each report section may cite zero or more evidence records
 
   - name: PdfExportAdapter
     summary: Adapter that maps V2 Report data to the existing React PDF renderer without V1 template dependencies.
@@ -531,17 +549,17 @@ flowchart LR
 | WorkflowCheckpoint | ResearchOrchestrator | checkpointId | runId, threadId, checkpointSequence, step, createdAt | — |
 | RunEvent | ResearchOrchestrator | eventId | runId, sequence, eventType, timestamp, payloadSummary | — |
 | ResearchPlan | ResearchPlanner | planId | runId, status, createdAt | ResearchRun (ResearchOrchestrator) |
-| PlanTask | ResearchPlanner | planTaskId | planId, title, description, capability, sequence, status | — |
+| PlanTask | ResearchPlanner | planTaskId | planId, title, description, capability, sequence, status | ResearchPlan (ResearchPlanner) |
 | MarketIntelligenceExecution | MarketIntelligenceWorker | executionId | runId, planTaskId, status, attempt, error, evidenceOutputs, retryState, startedAt, finishedAt | ResearchRun (ResearchOrchestrator), PlanTask (ResearchPlanner) |
 | CompetitorIntelligenceExecution | CompetitorIntelligenceWorker | executionId | runId, planTaskId, status, attempt, error, evidenceOutputs, retryState, startedAt, finishedAt | ResearchRun (ResearchOrchestrator), PlanTask (ResearchPlanner) |
 | ToolInvocation | ResearchTooling | invocationId | runId, toolName, status, startedAt, finishedAt, summary, error | ResearchRun (ResearchOrchestrator) |
 | EvidenceRecord | EvidenceRegistry | evidenceId | runId, sourceUrl, sourceTitle, retrievedAt, excerpt, rawExcerpt, metadata, dedupKey, independenceKey, conflictStatus | ResearchRun (ResearchOrchestrator) |
 | Claim | EvidenceRegistry | claimId | runId, text, classification, verificationStatus | ResearchRun (ResearchOrchestrator) |
-| ClaimEvidenceLink | EvidenceRegistry | linkId | runId, claimId, evidenceId, relationshipType, independenceAssessment | — |
+| ClaimEvidenceLink | EvidenceRegistry | linkId | runId, claimId, evidenceId, relationshipType, independenceAssessment | Claim (EvidenceRegistry), EvidenceRecord (EvidenceRegistry) |
 | AuditFinding | EvidenceAuditor | findingId | runId, claimId, cycle, issueType, requiredEvidence, status, createdAt | ResearchRun (ResearchOrchestrator), Claim (EvidenceRegistry) |
 | ReworkCycle | EvidenceAuditor | reworkId | runId, cycleNumber, startedAt, completedAt, outcome | ResearchRun (ResearchOrchestrator) |
 | Report | ReportComposer | reportId | runId, outcome, generatedAt, limitationsNotice | ResearchRun (ResearchOrchestrator) |
-| ReportSection | ReportComposer | sectionId | reportId, sectionType, content, citationEvidenceIds | — |
+| ReportSection | ReportComposer | sectionId | reportId, sectionType, content, citationEvidenceIds | Report (ReportComposer), EvidenceRecord (EvidenceRegistry) |
 | PdfExport | PdfExportAdapter | exportId | reportId, filename, status, generatedAt | Report (ReportComposer) |
 
 ### External Dependencies
