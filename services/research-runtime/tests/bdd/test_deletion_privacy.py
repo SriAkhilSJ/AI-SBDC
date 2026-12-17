@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
-from app.domain.cursor import make_cursor
+from app.domain.cursor import capability_digest, make_cursor
 from app.observability.errors import safe_message_for
 from app.observability.logging import ALLOWED_LOG_FIELDS
 from app.orchestrator.deletion import ALL_CATEGORIES
@@ -131,6 +131,12 @@ async def test_given_authorized_run_when_deleted_then_all_categories_removed_tom
     assert tombstone.delete_idempotency_key != delete_key
     assert tombstone.capability_digest != token
     assert token not in repr(tombstone)
+    # In-process per-run state and lock entries are released after deletion completes.
+    assert token not in harness.runtime.wakeups._events
+    assert token not in harness.runtime.orchestrator._anchors
+    assert token not in harness.runtime.orchestrator._advance_locks
+    assert not harness.runtime.deletion._command_locks
+    assert not harness.runtime.gateway._command_locks
 
     # Same-key replay within 24h returns the stored 200 success.
     replay = await harness.client.post(
@@ -369,6 +375,115 @@ async def test_given_deletion_pending_on_awaiting_run_when_operations_or_drive_a
     )
     assert resumed.status_code == 200
     assert await harness.runtime.repos.runs.get_run(token) is None
+
+
+async def test_given_failed_planning_run_with_linked_retry_child_when_deleted_then_200_and_child_retry_link_cleared(
+    harness: Harness,
+) -> None:
+    """R-02/BR6.1: deleting a failed planning parent with a linked retry child succeeds and clears the child link."""
+    harness.provider.plan_mode = "provider_error"
+    parent = await create_run_token(harness.client)
+    await harness.runtime.advance(parent)
+    failed = await harness.runtime.repos.runs.get_run(parent)
+    assert failed is not None
+    assert failed.lifecycle_state == "failed"
+    assert failed.failure_stage == "planning"
+    assert failed.retry_allowed is True
+
+    retry = await harness.client.post(
+        "/api/v2/runs/retry",
+        headers=json_headers(parent, new_idempotency_key()),
+        content="",
+    )
+    assert retry.status_code == 201, retry.text
+    child = retry.json()["run_id"]
+    child_before = await harness.runtime.repos.runs.get_run(child)
+    assert child_before is not None
+    assert child_before.retry_of_run_id == parent
+
+    deleted = await harness.client.post(
+        "/api/v2/runs/delete",
+        headers=_delete_headers(parent, new_idempotency_key()),
+    )
+    assert deleted.status_code == 200, deleted.text
+    body = deleted.json()
+    assert body["status"] == "deleted"
+    assert body["deleted_categories"] == list(ALL_CATEGORIES)
+    assert "remaining_categories" not in deleted.text
+    assert await harness.runtime.repos.runs.get_run(parent) is None
+    child_after = await harness.runtime.repos.runs.get_run(child)
+    assert child_after is not None
+    assert child_after.retry_of_run_id is None
+    assert child_after.lifecycle_state == "submitted"
+    assert await harness.runtime.repos.deletions.get_by_run_id(child) is None
+
+
+async def test_given_two_runs_when_deleted_with_same_idempotency_key_then_both_succeed_with_scoped_tombstones(
+    harness: Harness,
+) -> None:
+    """R-03/BR5.1/BR6.1: the same delete Idempotency-Key value is scoped per run and can delete two different runs."""
+    shared_key = new_idempotency_key()
+    token1 = await create_run_token(harness.client)
+    await harness.runtime.advance(token1)
+    reject1 = await harness.client.post(
+        "/api/v2/runs/plan/reject",
+        headers=json_headers(token1, new_idempotency_key()),
+        content="",
+    )
+    assert reject1.status_code == 200
+    deleted1 = await harness.client.post(
+        "/api/v2/runs/delete", headers=_delete_headers(token1, shared_key)
+    )
+    assert deleted1.status_code == 200, deleted1.text
+    assert deleted1.json()["status"] == "deleted"
+    assert deleted1.json()["deleted_categories"] == list(ALL_CATEGORIES)
+
+    token2 = await create_run_token(
+        harness.client,
+        payload={
+            **DEFAULT_CREATE_PAYLOAD,
+            "idea": "A second idea deleted with the same client key.",
+            "place": "York",
+        },
+    )
+    assert token2 != token1
+    await harness.runtime.advance(token2)
+    reject2 = await harness.client.post(
+        "/api/v2/runs/plan/reject",
+        headers=json_headers(token2, new_idempotency_key()),
+        content="",
+    )
+    assert reject2.status_code == 200
+    deleted2 = await harness.client.post(
+        "/api/v2/runs/delete", headers=_delete_headers(token2, shared_key)
+    )
+    assert deleted2.status_code == 200, deleted2.text
+    body2 = deleted2.json()
+    assert body2["status"] == "deleted"
+    assert body2["deleted_categories"] == list(ALL_CATEGORIES)
+    assert await harness.runtime.repos.runs.get_run(token1) is None
+    assert await harness.runtime.repos.runs.get_run(token2) is None
+    tombstone1 = await harness.runtime.repos.deletions.get_by_digest(
+        capability_digest(harness.settings.cursor_secret, token1)
+    )
+    tombstone2 = await harness.runtime.repos.deletions.get_by_digest(
+        capability_digest(harness.settings.cursor_secret, token2)
+    )
+    assert tombstone1 is not None and tombstone1.state == "completed"
+    assert tombstone2 is not None and tombstone2.state == "completed"
+    assert tombstone1.delete_idempotency_key == tombstone2.delete_idempotency_key
+
+    # Same-key replay still returns each run's own stored 200 success.
+    replay2 = await harness.client.post(
+        "/api/v2/runs/delete", headers=_delete_headers(token2, shared_key)
+    )
+    assert replay2.status_code == 200
+    assert replay2.json() == body2
+    replay1 = await harness.client.post(
+        "/api/v2/runs/delete", headers=_delete_headers(token1, shared_key)
+    )
+    assert replay1.status_code == 200
+    assert replay1.json()["status"] == "deleted"
 
 
 async def test_given_authorized_delete_when_unauthorized_or_invalid_key_then_uniform_401_or_400_no_mutation(

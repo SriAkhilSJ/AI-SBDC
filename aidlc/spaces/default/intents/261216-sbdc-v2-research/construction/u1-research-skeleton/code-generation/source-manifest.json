@@ -10,6 +10,7 @@
     {"path": "services/research-runtime/requirements.txt"},
     {"path": "services/research-runtime/requirements-dev.txt"},
     {"path": "services/research-runtime/migrations/0001_initial.sql"},
+    {"path": "services/research-runtime/migrations/0002_retry_fk_and_deletion_key.sql"},
     {"path": "services/research-runtime/app/__init__.py"},
     {"path": "services/research-runtime/app/main.py"},
     {"path": "services/research-runtime/app/config.py"},

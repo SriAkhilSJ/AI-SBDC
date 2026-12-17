@@ -154,7 +154,7 @@ def test_approve_and_reject_plan_payload_validation() -> None:
 
 
 def test_pdf_export_payload_validation_and_body_bound() -> None:
-    """C-01: PDF export requires report_id and depth in short/deep; body bound is 64 KiB."""
+    """C-01: PDF export maps missing/blank report_id to 404 not_found and validates depth; body bound is 64 KiB."""
     assert parse_pdf_export_payload({"report_id": " rep_1 "}) == {
         "report_id": "rep_1",
         "depth": "deep",
@@ -163,18 +163,33 @@ def test_pdf_export_payload_validation_and_body_bound() -> None:
         "report_id": "rep_1",
         "depth": "short",
     }
-    with pytest.raises(AppError) as excinfo:
-        parse_pdf_export_payload({})
-    assert excinfo.value.status_code == 422
-    assert [(f.field, f.code) for f in excinfo.value.fields] == [
-        ("report_id", "required")
-    ]
+    for payload in (
+        {},
+        {"report_id": ""},
+        {"report_id": "   "},
+        {"report_id": None},
+    ):
+        with pytest.raises(AppError) as excinfo:
+            parse_pdf_export_payload(payload)
+        assert excinfo.value.status_code == 404
+        assert excinfo.value.code == "not_found"
     with pytest.raises(AppError) as excinfo2:
         parse_pdf_export_payload({"report_id": "rep_1", "depth": "medium"})
+    assert excinfo2.value.status_code == 422
     assert [(f.field, f.code) for f in excinfo2.value.fields] == [("depth", "invalid")]
     with pytest.raises(AppError) as excinfo3:
         parse_pdf_export_payload({"report_id": "rep_1", "extra": 1})
     assert excinfo3.value.status_code == 422
+    with pytest.raises(AppError) as excinfo_non_string:
+        parse_pdf_export_payload({"report_id": 123})
+    assert excinfo_non_string.value.status_code == 422
+    assert [(f.field, f.code) for f in excinfo_non_string.value.fields] == [
+        ("report_id", "invalid")
+    ]
+    with pytest.raises(AppError) as excinfo_body:
+        parse_pdf_export_payload(["not", "an", "object"])  # type: ignore[arg-type]
+    assert excinfo_body.value.status_code == 400
+    assert excinfo_body.value.code == "validation_error"
 
     ensure_body_within_limit(b"x" * 65536)
     with pytest.raises(AppError) as excinfo4:

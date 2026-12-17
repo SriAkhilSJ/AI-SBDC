@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import asyncio
 import secrets
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any, cast
 
@@ -39,6 +41,9 @@ from app.observability.metrics import MetricsRegistry
 from app.orchestrator.events import EventSink, WakeupRegistry
 from app.orchestrator.graph import build_run_graph
 from app.persistence.db import Database
+
+_MAX_ANCHORS = 1024
+_MAX_ADVANCE_LOCKS = 256
 
 
 class ResearchOrchestrator:
@@ -92,11 +97,44 @@ class ResearchOrchestrator:
     def _advance_lock(self, run_id: str) -> asyncio.Lock:
         lock = self._advance_locks.get(run_id)
         if lock is None:
+            if len(self._advance_locks) >= _MAX_ADVANCE_LOCKS:
+                for key, candidate in list(self._advance_locks.items()):
+                    if len(self._advance_locks) < _MAX_ADVANCE_LOCKS:
+                        break
+                    if not candidate.locked() and not getattr(
+                        candidate, "_waiters", None
+                    ):
+                        self._advance_locks.pop(key, None)
             lock = asyncio.Lock()
             self._advance_locks[run_id] = lock
         return lock
 
+    def _release_advance_lock(self, run_id: str) -> None:
+        lock = self._advance_locks.get(run_id)
+        if (
+            lock is not None
+            and not lock.locked()
+            and not getattr(lock, "_waiters", None)
+        ):
+            self._advance_locks.pop(run_id, None)
+
+    @asynccontextmanager
+    async def _advance_scope(self, run_id: str) -> AsyncIterator[None]:
+        lock = self._advance_lock(run_id)
+        try:
+            async with lock:
+                yield
+        finally:
+            self._release_advance_lock(run_id)
+
+    def _prune_anchors(self) -> None:
+        while len(self._anchors) >= _MAX_ANCHORS:
+            oldest = next(iter(self._anchors))
+            self._anchors.pop(oldest, None)
+
     def start_anchor(self, run_id: str) -> None:
+        if run_id not in self._anchors and len(self._anchors) >= _MAX_ANCHORS:
+            self._prune_anchors()
         self._anchors[run_id] = {
             "base_ms": 0,
             "mono_ns": self.clock.monotonic_ns(),
@@ -105,6 +143,8 @@ class ResearchOrchestrator:
     def _ensure_anchor(self, run: ResearchRun) -> None:
         if run.run_id in self._anchors:
             return
+        if len(self._anchors) >= _MAX_ANCHORS:
+            self._prune_anchors()
         created = run.created_at
         if created.tzinfo is None:
             created = created.replace(tzinfo=timezone.utc)
@@ -129,6 +169,13 @@ class ResearchOrchestrator:
 
     def _finish_anchor(self, run_id: str) -> None:
         self._anchors.pop(run_id, None)
+
+    def release_run_state(self, run_id: str) -> None:
+        """Release in-process per-run state after terminal completion or deletion."""
+
+        self._finish_anchor(run_id)
+        if self.wakeups is not None:
+            self.wakeups.discard(run_id)
 
     def schedule(self, run_id: str) -> None:
         if not self.auto_drive:
@@ -274,7 +321,7 @@ class ResearchOrchestrator:
     async def advance_until_idle(
         self, run_id: str, *, max_steps: int = 16
     ) -> dict[str, Any]:
-        async with self._advance_lock(run_id):
+        async with self._advance_scope(run_id):
             run = await self.repos.runs.get_run(run_id)
             if run is None:
                 return {"run_id": run_id, "phase": "done"}

@@ -17,7 +17,7 @@ from app.adapters.provider_gateway import (
     UnconfiguredProvider,
     provider_from_config_values,
 )
-from app.adapters.research_tooling import ResearchTooling
+from app.adapters.research_tooling import ResearchTooling, UnavailableWebTransport
 from app.adapters.u2_skeleton import U2Planner
 from app.adapters.u3_skeleton import U3Workers
 from app.adapters.u4_skeleton import EvidenceAuditor
@@ -76,7 +76,14 @@ class Runtime:
                 base_url=settings.provider_base_url,
                 model=settings.provider_model,
             )
-        self.tooling: ResearchTooling = tooling or ResearchTooling(clock=self.clock)
+        if tooling is None:
+            # U1 defers the live public-web transport to u3-research-workers-evidence;
+            # the only accepted U1 setting is `unavailable`, which fails honestly
+            # instead of inventing an unapproved data source or fabricated evidence.
+            tooling = ResearchTooling(
+                transport=UnavailableWebTransport(), clock=self.clock
+            )
+        self.tooling: ResearchTooling = tooling
         self.u2 = U2Planner(self.db, clock=self.clock)
         self.u3 = U3Workers(
             self.db,
@@ -129,6 +136,8 @@ class Runtime:
             delete_port_overrides=delete_port_overrides,
             metrics=self.metrics,
             logger=self.logger,
+            wakeups=self.wakeups,
+            on_run_removed=self.orchestrator.release_run_state,
         )
         self.gateway = RunGateway(
             settings=settings,

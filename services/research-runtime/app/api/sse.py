@@ -30,6 +30,19 @@ def format_sse_frame(secret: str, event: RunEvent) -> str:
 async def event_stream(
     runtime: object, run_id: str, start_after_sequence: int
 ) -> AsyncIterator[str]:
+    """Yield durable SSE frames, then release the per-run wakeup entry on exit."""
+
+    try:
+        async for frame in _event_stream_impl(runtime, run_id, start_after_sequence):
+            yield frame
+    finally:
+        wakeups = runtime.wakeups  # type: ignore[attr-defined]
+        wakeups.discard(run_id)
+
+
+async def _event_stream_impl(
+    runtime: object, run_id: str, start_after_sequence: int
+) -> AsyncIterator[str]:
     secret = runtime.settings.cursor_secret  # type: ignore[attr-defined]
     repos = runtime.repos  # type: ignore[attr-defined]
     wakeups = runtime.wakeups  # type: ignore[attr-defined]

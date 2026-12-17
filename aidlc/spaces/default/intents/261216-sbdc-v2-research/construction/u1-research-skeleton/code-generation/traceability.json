@@ -193,5 +193,9 @@
     {"id": "BR7.6", "status": "OK", "target": "services/research-runtime/app/orchestrator/events.py"},
     {"id": "BR7.7", "status": "OK", "target": "services/research-runtime/app/orchestrator/gateway.py"}
   ],
-  "reverse": []
+  "reverse": [],
+  "notes": [
+    "SBDC_WEB_TRANSPORT: public-web live transport is deferred for U1; only the 'unavailable' value is accepted and workers fail honestly without fabricating evidence (owner: u3-research-workers-evidence; applies to AC2.3.2, BR4.3, NFR3.2).",
+    "Migration 0002_retry_fk_and_deletion_key.sql is a forward migration for the retry self-FK (ON DELETE SET NULL) and per-tombstone deletion Idempotency-Key uniqueness (R-02, R-03)."
+  ]
 }

@@ -11,6 +11,8 @@ from __future__ import annotations
 import asyncio
 import secrets
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import timedelta
 from typing import Any, cast
 
@@ -55,6 +57,8 @@ from app.orchestrator.deletion import DeletionCoordinator
 from app.orchestrator.events import EventSink
 from app.orchestrator.service import ResearchOrchestrator
 from app.persistence.db import Database, is_unique_violation
+
+_MAX_COMMAND_LOCKS = 256
 
 
 def extract_bearer_token(header_value: str | None) -> str | None:
@@ -105,9 +109,36 @@ class RunGateway:
     def _lock_for(self, key: str) -> asyncio.Lock:
         lock = self._command_locks.get(key)
         if lock is None:
+            if len(self._command_locks) >= _MAX_COMMAND_LOCKS:
+                self._prune_idle_locks()
             lock = asyncio.Lock()
             self._command_locks[key] = lock
         return lock
+
+    def _prune_idle_locks(self) -> None:
+        for key, lock in list(self._command_locks.items()):
+            if len(self._command_locks) < _MAX_COMMAND_LOCKS:
+                break
+            if not lock.locked() and not getattr(lock, "_waiters", None):
+                self._command_locks.pop(key, None)
+
+    def _release_lock(self, key: str) -> None:
+        lock = self._command_locks.get(key)
+        if (
+            lock is not None
+            and not lock.locked()
+            and not getattr(lock, "_waiters", None)
+        ):
+            self._command_locks.pop(key, None)
+
+    @asynccontextmanager
+    async def _scope_lock(self, key: str) -> AsyncIterator[None]:
+        lock = self._lock_for(key)
+        try:
+            async with lock:
+                yield
+        finally:
+            self._release_lock(key)
 
     # ---- Authentication -----------------------------------------------------
     async def authorize_bearer(self, authorization_header: str | None) -> ResearchRun:
@@ -194,7 +225,7 @@ class RunGateway:
         fingerprint = request_fingerprint(normalized.as_dict())
         scope_key = scope_lock_key(OPERATION_CREATE_RUN, None, key)
         created_run_id: str | None = None
-        async with self._lock_for(str(scope_key)):
+        async with self._scope_lock(str(scope_key)):
             try:
                 async with self.db.transaction() as conn:
                     await conn.execute("SELECT pg_advisory_xact_lock(%s)", (scope_key,))
@@ -431,7 +462,7 @@ class RunGateway:
         fingerprint = request_fingerprint({"plan_version": plan_version})
         scope_key = scope_lock_key(OPERATION_APPROVE_PLAN, run_id, key)
         should_schedule = False
-        async with self._lock_for(str(scope_key)):
+        async with self._scope_lock(str(scope_key)):
             async with self.db.transaction() as conn:
                 await conn.execute("SELECT pg_advisory_xact_lock(%s)", (scope_key,))
                 now = self.clock.now_utc()
@@ -555,7 +586,7 @@ class RunGateway:
         key = validate_idempotency_key(raw_idempotency_key)
         fingerprint = request_fingerprint({})
         scope_key = scope_lock_key(OPERATION_REJECT_PLAN, run_id, key)
-        async with self._lock_for(str(scope_key)):
+        async with self._scope_lock(str(scope_key)):
             async with self.db.transaction() as conn:
                 await conn.execute("SELECT pg_advisory_xact_lock(%s)", (scope_key,))
                 now = self.clock.now_utc()
@@ -649,7 +680,7 @@ class RunGateway:
         fingerprint = request_fingerprint({})
         scope_key = scope_lock_key(OPERATION_RETRY_FAILED_PLANNING, failed_run_id, key)
         new_run_id: str | None = None
-        async with self._lock_for(str(scope_key)):
+        async with self._scope_lock(str(scope_key)):
             try:
                 async with self.db.transaction() as conn:
                     await conn.execute("SELECT pg_advisory_xact_lock(%s)", (scope_key,))
@@ -774,7 +805,7 @@ class RunGateway:
         depth = parsed_payload["depth"]
         fingerprint = request_fingerprint({"report_id": report_id, "depth": depth})
         scope_key = scope_lock_key(OPERATION_EXPORT_REPORT_PDF, run_id, key)
-        async with self._lock_for(str(scope_key)):
+        async with self._scope_lock(str(scope_key)):
             # Phase 1: replay/conflict check and eligibility snapshot.
             async with self.db.transaction() as conn:
                 await conn.execute("SELECT pg_advisory_xact_lock(%s)", (scope_key,))

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import io
 import json
+import logging
 
 import pytest
 
 from app import config as config_module
 from app.config import ConfigError, Settings, load_settings
-from app.domain.cursor import generate_capability, run_ref_for
+from app.domain.cursor import generate_capability, make_cursor, run_ref_for
 from app.observability.errors import (
     ALLOWED_ERROR_CODES,
     AppError,
@@ -32,6 +33,13 @@ from app.observability.logging import (
 from app.observability.metrics import MetricsRegistry
 from app.persistence.db import Database
 from tests.support.doubles import FakeClock
+from tests.support.harness import (
+    Harness,
+    bearer_headers,
+    create_run_token,
+    json_headers,
+    new_idempotency_key,
+)
 
 VALID_SECRET = "x" * 40
 VALID_DB = "postgresql://sbdc_runtime:sbdc_test@127.0.0.1:5432/sbdc_v2_test"
@@ -55,6 +63,7 @@ def test_load_settings_valid_minimal_and_updates() -> None:
     assert settings.provider_configured is False
     assert settings.has_provider_config is False
     assert settings.allowed_origin is None
+    assert settings.web_transport == "unavailable"
 
     full = load_settings(
         _env(
@@ -125,6 +134,7 @@ def test_load_settings_validates_database_schema_origins_urls_and_provider_pairs
         ),
         (_env(SBDC_RUNTIME_BASE_URL="not-a-url"), "SBDC_RUNTIME_BASE_URL"),
         (_env(SBDC_PDF_RENDERER_URL="ftp://x"), "SBDC_PDF_RENDERER_URL"),
+        (_env(SBDC_WEB_TRANSPORT="live"), "SBDC_WEB_TRANSPORT"),
     ]
     for env, key in cases:
         with pytest.raises(ConfigError) as excinfo:
@@ -267,6 +277,59 @@ def test_stdlib_logging_formatter_strips_exc_info_and_unknown_content() -> None:
         assert "SENTINEL" not in line
         assert "Traceback" not in line
     std_logger.handlers.clear()
+
+
+def test_stdlib_logging_disables_uvicorn_access_logger_and_never_emits_query_cursors() -> (
+    None
+):
+    """BR4.4/NFR1.7: uvicorn access logging is disabled so SSE cursor query strings never leak."""
+    stream = io.StringIO()
+    configure_stdlib_logging(stream)
+    access_logger = logging.getLogger("uvicorn.access")
+    assert access_logger.disabled is True
+    assert access_logger.isEnabledFor(logging.INFO) is False
+    cursor_sentinel = "v1.1.SENTINEL-CURSOR-QUERY-VALUE"
+    access_logger.info(
+        '127.0.0.1 - "GET /api/v2/runs/events?cursor=%s HTTP/1.1" 200',
+        cursor_sentinel,
+    )
+    assert cursor_sentinel not in stream.getvalue()
+    logging.getLogger("sbdc.runtime").handlers.clear()
+
+
+async def test_sse_request_with_cursor_leaves_no_cursor_in_captured_logs(
+    harness: Harness,
+) -> None:
+    """BR4.4: an authenticated SSE request with ?cursor= logs only route template, never the cursor."""
+    token = await create_run_token(harness.client)
+    await harness.runtime.advance(token)
+    rejected = await harness.client.post(
+        "/api/v2/runs/plan/reject",
+        headers=json_headers(token, new_idempotency_key()),
+        content="",
+    )
+    assert rejected.status_code == 200
+    cursor = make_cursor(harness.settings.cursor_secret, token, 1)
+    stream_response = await harness.client.get(
+        "/api/v2/runs/events",
+        params={"cursor": cursor},
+        headers=bearer_headers(token),
+    )
+    assert stream_response.status_code == 200
+    records = harness.logger.captured_records()
+    assert any(
+        record.get("event") == "request_completed"
+        and record.get("route_template") == "/api/v2/runs/events"
+        and record.get("status") == 200
+        for record in records
+    )
+    blob = json.dumps(records, default=str)
+    assert cursor not in blob
+    assert token not in blob
+    assert "cursor=" not in blob
+    access_logger = logging.getLogger("uvicorn.access")
+    assert access_logger.disabled is True
+    assert not access_logger.isEnabledFor(logging.CRITICAL)
 
 
 def test_metrics_registry_bounds_labels_and_histogram_samples() -> None:

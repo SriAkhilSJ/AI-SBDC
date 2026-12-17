@@ -42,6 +42,7 @@ class Settings:
     provider_model: str | None = None
     runtime_base_url: str | None = None
     allowed_origin: str | None = None
+    web_transport: str = "unavailable"
     pdf_adapter_secret: str | None = field(repr=False, default=None)
     pdf_renderer_url: str | None = None
     provider_configured: bool = False
@@ -149,6 +150,14 @@ def load_settings(
     if pdf_renderer_url is not None:
         pdf_renderer_url = _validate_url(pdf_renderer_url, "SBDC_PDF_RENDERER_URL")
 
+    web_transport = (source.get("SBDC_WEB_TRANSPORT") or "unavailable").strip().lower()
+    if web_transport != "unavailable":
+        raise ConfigError(
+            "SBDC_WEB_TRANSPORT",
+            "unavailable (public-web live transport is deferred to "
+            "u3-research-workers-evidence in U1)",
+        )
+
     return Settings(
         cursor_secret=secret,
         database_url=database_url,
@@ -158,6 +167,7 @@ def load_settings(
         provider_model=provider_model,
         runtime_base_url=runtime_base_url,
         allowed_origin=allowed_origin,
+        web_transport=web_transport,
         pdf_adapter_secret=pdf_secret,
         pdf_renderer_url=pdf_renderer_url,
         provider_configured=provider_configured,

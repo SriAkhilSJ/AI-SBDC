@@ -106,6 +106,11 @@ async def test_given_completed_run_when_sse_replayed_without_cursor_then_ordered
         # data.payload is emitted from the stored payload_summary unchanged.
         assert '"payload":' + event.payload_summary + "}" in frame["data"]
     assert frames[-1]["event"] == "run_completed"
+    # Per-run wakeup, anchor, and lock entries are released after terminal completion/stream close.
+    assert token not in harness.runtime.wakeups._events
+    assert token not in harness.runtime.orchestrator._anchors
+    assert token not in harness.runtime.orchestrator._advance_locks
+    assert not harness.runtime.gateway._command_locks
 
 
 async def test_given_cursor_and_last_event_id_when_reconnecting_then_replays_after_cursor_with_precedence_no_duplicates_no_new_work(

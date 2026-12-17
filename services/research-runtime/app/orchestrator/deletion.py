@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -38,7 +40,11 @@ from app.observability.errors import (
 )
 from app.observability.logging import SafeLogger
 from app.observability.metrics import MetricsRegistry
-from app.persistence.db import Database, is_lock_timeout_error
+from app.persistence.db import (
+    Database,
+    is_lock_timeout_error,
+    is_unique_violation,
+)
 
 ALL_CATEGORIES: tuple[str, ...] = (
     "run",
@@ -65,6 +71,7 @@ PROVIDER_CATEGORIES: dict[str, tuple[str, ...]] = {
 }
 
 U1_CATEGORIES: tuple[str, ...] = ("approvals", "checkpoints", "events", "run")
+_MAX_COMMAND_LOCKS = 256
 
 
 def ordered_categories(categories: Any) -> list[str]:
@@ -100,6 +107,8 @@ class DeletionCoordinator:
         delete_port_overrides: dict[str, Any] | None = None,
         metrics: MetricsRegistry | None = None,
         logger: SafeLogger | None = None,
+        wakeups: Any | None = None,
+        on_run_removed: Any | None = None,
     ) -> None:
         self._db = db
         self._settings = settings
@@ -107,6 +116,8 @@ class DeletionCoordinator:
         self._clock: Clock = clock or SystemClock()
         self._metrics = metrics
         self._logger = logger
+        self._wakeups = wakeups
+        self._on_run_removed = on_run_removed
         overrides = delete_port_overrides or {}
         # FK-safe fixed order: U5 (reports) and U4 (findings -> claims) before U3
         # (claims/links/evidence/workers) before U2 (plan tasks referenced by workers).
@@ -121,9 +132,36 @@ class DeletionCoordinator:
     def _lock_for(self, key: str) -> asyncio.Lock:
         lock = self._command_locks.get(key)
         if lock is None:
+            if len(self._command_locks) >= _MAX_COMMAND_LOCKS:
+                self._prune_idle_locks()
             lock = asyncio.Lock()
             self._command_locks[key] = lock
         return lock
+
+    def _prune_idle_locks(self) -> None:
+        for key, lock in list(self._command_locks.items()):
+            if len(self._command_locks) < _MAX_COMMAND_LOCKS:
+                break
+            if not lock.locked() and not getattr(lock, "_waiters", None):
+                self._command_locks.pop(key, None)
+
+    def _release_lock(self, key: str) -> None:
+        lock = self._command_locks.get(key)
+        if (
+            lock is not None
+            and not lock.locked()
+            and not getattr(lock, "_waiters", None)
+        ):
+            self._command_locks.pop(key, None)
+
+    @asynccontextmanager
+    async def _scope_lock(self, key: str) -> AsyncIterator[None]:
+        lock = self._lock_for(key)
+        try:
+            async with lock:
+                yield
+        finally:
+            self._release_lock(key)
 
     async def _resolve_initial(self, digest: str, capability: str) -> _Resolution:
         """Read authorization state, lazily purging expired completed tombstones."""
@@ -203,11 +241,14 @@ class DeletionCoordinator:
                 )
                 await self._repos.deletions.create(record)
             if run_row is not None:
+                run_id = str(run_row["run_id"])
                 await self._repos.runs.update_run_fields(
-                    str(run_row["run_id"]),
+                    run_id,
                     {"deletion_state": "in_progress", "updated_at": now},
                 )
-                return str(run_row["run_id"])
+                if self._wakeups is not None:
+                    self._wakeups.notify(run_id)
+                return run_id
             return (
                 str(existing_row["run_id"])
                 if existing_row is not None and existing_row["run_id"] is not None
@@ -322,6 +363,11 @@ class DeletionCoordinator:
                         "purge_after": purge_after,
                     },
                 )
+                if self._wakeups is not None and run_id is not None:
+                    self._wakeups.notify(run_id)
+                    self._wakeups.discard(run_id)
+                if self._on_run_removed is not None and run_id is not None:
+                    self._on_run_removed(run_id)
                 if self._logger is not None:
                     self._logger.log(
                         "deletion_progress",
@@ -389,7 +435,7 @@ class DeletionCoordinator:
         secret = self._settings.cursor_secret
         digest = capability_digest(secret, capability)
         lock_key = f"delete:{digest}"
-        async with self._lock_for(lock_key):
+        async with self._scope_lock(lock_key):
             resolution = await self._resolve_initial(digest, capability)
             if resolution.action == "unauthorized":
                 raise unauthorized_run()
@@ -400,7 +446,18 @@ class DeletionCoordinator:
             canonical_key = validate_idempotency_key(raw_idempotency_key)
             key_hash = hash_delete_idempotency_key(secret, canonical_key)
             if resolution.action == "new":
-                await self._persist_revocation(digest, capability, key_hash)
+                try:
+                    await self._persist_revocation(digest, capability, key_hash)
+                except AppError:
+                    raise
+                except Exception as exc:
+                    if is_lock_timeout_error(exc) or is_unique_violation(exc):
+                        raise conflict(
+                            "Another deletion request is already in progress.",
+                            retryable=True,
+                            recovery_action="retry",
+                        ) from None
+                    raise deletion_incomplete(list(ALL_CATEGORIES)) from None
             try:
                 state, record = await self._cleanup_by_digest(
                     digest, key_hash=key_hash, capability=capability
@@ -459,7 +516,7 @@ class DeletionCoordinator:
         for record in pending:
             digest = record.capability_digest
             lock_key = f"delete:{digest}"
-            async with self._lock_for(lock_key):
+            async with self._scope_lock(lock_key):
                 try:
                     state, updated = await self._cleanup_by_digest(
                         digest, key_hash=None

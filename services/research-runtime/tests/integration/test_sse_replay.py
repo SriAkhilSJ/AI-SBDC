@@ -74,6 +74,9 @@ async def test_sse_route_streams_durable_frames_and_closes_at_terminal_with_head
         assert data["run_id"] == token
         assert data["payload"] == json.loads(event.payload_summary)
     assert frames[-1]["event"] == "run_completed"
+    assert token not in harness.runtime.wakeups._events
+    assert token not in harness.runtime.orchestrator._anchors
+    assert token not in harness.runtime.orchestrator._advance_locks
 
 
 async def test_sse_cursor_validation_precedes_stream_and_last_event_id_precedence(

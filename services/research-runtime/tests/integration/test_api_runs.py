@@ -228,4 +228,46 @@ async def test_http_plan_approve_reject_retry_and_pdf_export_routes_end_to_end(
     )
     assert retry.status_code == 201
     assert retry.json()["retry_of_failed_attempt"] is True
-    assert retry.json()["run_id"] != token3
+    child = retry.json()["run_id"]
+    assert child != token3
+    # Per-run in-process maps are released for terminal runs; only the active
+    # retry child keeps its anchor.
+    assert not harness.runtime.gateway._command_locks
+    assert token not in harness.runtime.orchestrator._anchors
+    assert token2 not in harness.runtime.orchestrator._anchors
+    assert token3 not in harness.runtime.orchestrator._anchors
+    assert child in harness.runtime.orchestrator._anchors
+    assert not harness.runtime.orchestrator._advance_locks
+    assert not harness.runtime.wakeups._events
+
+
+async def test_unexpected_route_exception_returns_safe_500_envelope_with_security_headers(
+    harness: Harness,
+) -> None:
+    """R-06/NFR7.2: unexpected 500 carries safe envelope, no-store/nosniff headers, and no internals."""
+
+    @harness.app.get("/api/v2/test-unexpected-error")
+    async def _unexpected_error() -> dict[str, str]:
+        raise RuntimeError("SENTINEL-UNEXPECTED-INTERNAL-DETAIL")
+
+    transport = httpx.ASGITransport(app=harness.app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://testserver"
+    ) as client:
+        response = await client.get("/api/v2/test-unexpected-error")
+    assert response.status_code == 500
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["content-type"].startswith("application/json")
+    body = response.json()
+    assert body["error"]["code"] == "internal_error"
+    assert body["error"]["retryable"] is True
+    assert body["error"]["recovery_action"] == "retry"
+    assert "SENTINEL" not in response.text
+    assert "Traceback" not in response.text
+    records = harness.logger.captured_records()
+    assert any(
+        record.get("event") == "request_completed" and record.get("status") == 500
+        for record in records
+    )
+    assert "SENTINEL-UNEXPECTED-INTERNAL-DETAIL" not in json.dumps(records, default=str)

@@ -118,4 +118,7 @@ class EventSink:
             self._metrics.increment("event_count_total", event_count=1)
         if self._wakeups is not None:
             self._wakeups.notify(run_id)
+            if event_type in TERMINAL_EVENT_TYPES:
+                # Terminal runs never append again; release this run's wakeup entry.
+                self._wakeups.discard(run_id)
         return cast(RunEvent, event)

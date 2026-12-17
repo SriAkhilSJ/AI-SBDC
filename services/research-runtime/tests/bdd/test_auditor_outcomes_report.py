@@ -241,14 +241,16 @@ async def test_given_completed_report_when_pdf_exported_then_c10_boundary_eligib
     assert len(report_view["sections"]) == 4
     assert "limitations_notice" not in report_view
 
-    # Missing report_id -> 422; non-run resource missing report -> 404 not_found.
-    missing_field = await harness.client.post(
-        "/api/v2/runs/pdf-export",
-        headers=json_headers(token, new_idempotency_key()),
-        content="{}",
-    )
-    assert missing_field.status_code == 422
-    assert missing_field.json()["error"]["code"] == "validation_error"
+    # Missing/blank/unknown report_id -> 404 not_found (C-01/BR7.2/WF-9).
+    for missing_payload in ({}, {"report_id": ""}, {"report_id": "   "}):
+        missing_field = await harness.client.post(
+            "/api/v2/runs/pdf-export",
+            headers=json_headers(token, new_idempotency_key()),
+            content=json.dumps(missing_payload),
+        )
+        assert missing_field.status_code == 404
+        assert missing_field.json()["error"]["code"] == "not_found"
+        assert missing_field.headers["cache-control"] == "no-store"
     missing_report = await harness.client.post(
         "/api/v2/runs/pdf-export",
         headers=json_headers(token, new_idempotency_key()),

@@ -32,6 +32,15 @@ diagnostic when a required key is missing or malformed.
 - `SBDC_RUNTIME_BASE_URL` — public runtime base URL (`http://127.0.0.1:8000/api/v2`).
 - `SBDC_ALLOWED_ORIGIN` — single explicit frontend origin (no wildcard) if CORS is needed.
 - `SBDC_PDF_ADAPTER_SECRET` — optional server-side U5 boundary secret; never logged or returned.
+- `SBDC_PDF_RENDERER_URL` — optional C-10 PDF renderer endpoint
+  (`https://<frontend-host>/api/v2/report/pdf`); leave unset in U1 to keep PDF
+  export explicitly unavailable (503 `pdf_unavailable`). The U5/C-10 report
+  boundary owns this integration.
+- `SBDC_WEB_TRANSPORT` — reserved U1 key. Only `unavailable` is accepted: the
+  live public-web transport (pinned resolved-address read-only fetch) is
+  deferred for U1 to owner `u3-research-workers-evidence`; mandatory workers
+  fail honestly with no fabricated evidence rather than using an unapproved
+  data source.
 
 ## Migrations and checkpointer setup
 
@@ -52,13 +61,17 @@ From `services/research-runtime` (binds loopback `127.0.0.1:8000` by default; si
 ```powershell
 $env:SBDC_CURSOR_SECRET = "<32+ random bytes>"
 $env:SBDC_DATABASE_URL = "postgresql://<runtime-role>:<password>@127.0.0.1:5432/sbdc_v2"
-python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
+python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 No public health or metrics route is exposed; startup performs a fail-closed
 readiness check (secrets, database connectivity, applied schema and
 `PostgresSaver` tables) and runs the recovery scanner for non-terminal runs and
-pending deletions.
+pending deletions (`create_app()` runs recovery by default; tests may opt out
+with `recover_on_startup=False`). Uvicorn access logging is disabled in the
+documented command, in `python -m app.main`, and by the runtime logging setup so
+SSE cursor query strings are never written to access logs; structured
+allowlisted request logs record only the route template.
 
 ## Tests and quality checks (workspace root)
 

@@ -12,7 +12,12 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from app.observability.errors import FieldError, AppError, validation_error
+from app.observability.errors import (
+    FieldError,
+    AppError,
+    not_found,
+    validation_error,
+)
 
 IDEA_MAX = 4000
 OBJECTIVES_MAX = 1000
@@ -199,38 +204,31 @@ def parse_pdf_export_payload(payload: Any) -> dict[str, Any]:
         raise validation_error(
             "The request body must be a JSON object.", status_code=400
         )
-    fields: list[FieldError] = []
     report_id = payload.get("report_id")
-    if not isinstance(report_id, str) or not report_id.strip():
-        if "report_id" not in payload:
-            fields.append(
-                _field_error("report_id", "required", "report_id is required.")
-            )
-        else:
-            fields.append(
-                _field_error(
-                    "report_id", "invalid", "report_id must be a non-empty string."
-                )
-            )
-    depth = payload.get("depth", "deep")
-    if not isinstance(depth, str) or depth not in ("short", "deep"):
-        fields.append(
-            _field_error("depth", "invalid", "depth must be 'short' or 'deep'.")
-        )
+    report_missing_or_blank = (
+        "report_id" not in payload
+        or report_id is None
+        or (isinstance(report_id, str) and not report_id.strip())
+    )
+    model_input = dict(payload)
+    if report_missing_or_blank:
+        # Validate the remaining fields normally while mapping a missing or blank
+        # report_id to the contracted 404 not_found response (C-01/BR7.2/WF-9).
+        model_input["report_id"] = "placeholder"
     try:
-        model = PdfExportRequest.model_validate(payload)
+        model = PdfExportRequest.model_validate(model_input)
     except ValidationError as exc:
-        mapped = _map_pydantic_error(exc)
-        existing = {(f.field, f.code) for f in fields}
-        for f in mapped.fields:
-            if (f.field, f.code) not in existing:
-                fields.append(f)
-        model = None
-    if fields:
+        raise _map_pydantic_error(exc) from None
+    if model.depth not in ("short", "deep"):
         raise validation_error(
-            "The request is invalid.", status_code=422, fields=fields
+            "The request is invalid.",
+            status_code=422,
+            fields=[
+                _field_error("depth", "invalid", "depth must be 'short' or 'deep'.")
+            ],
         )
-    assert model is not None
+    if report_missing_or_blank:
+        raise not_found("The report was not found for this run.")
     return {"report_id": model.report_id.strip(), "depth": model.depth}
 
 

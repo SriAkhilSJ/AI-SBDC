@@ -37,7 +37,7 @@ def create_app(
     settings: Settings | None = None,
     *,
     auto_drive: bool | None = None,
-    recover_on_startup: bool = False,
+    recover_on_startup: bool = True,
     **runtime_kwargs: Any,
 ) -> FastAPI:
     """Build the FastAPI application; secrets/config fail closed at load/startup."""
@@ -159,12 +159,39 @@ def create_app(
                 "recovery_action": "retry",
             }
         }
-        return JSONResponse(status_code=500, content=envelope)
+        # This handler is installed on Starlette's outer ServerErrorMiddleware,
+        # outside the HTTP middleware that normally adds these security headers.
+        return JSONResponse(
+            status_code=500,
+            content=envelope,
+            headers={
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
 
     @app.middleware("http")
     async def headers_and_request_log(request: Request, call_next: Any) -> Any:
         started = time.perf_counter_ns()
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            duration_ms = max(0, (time.perf_counter_ns() - started) // 1_000_000)
+            route_template = _route_template(request)
+            runtime.metrics.observe_duration_ms(
+                "http_request_duration_ms",
+                duration_ms,
+                route_template=route_template,
+            )
+            safe_logger.log(
+                "request_completed",
+                method=request.method,
+                route_template=route_template,
+                status=500,
+                duration_ms=duration_ms,
+                run_ref=getattr(request.state, "run_ref", None),
+            )
+            raise
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         duration_ms = max(0, (time.perf_counter_ns() - started) // 1_000_000)
@@ -195,4 +222,5 @@ if __name__ == "__main__":  # pragma: no cover - local operator convenience
         create_app(recover_on_startup=True),
         host="127.0.0.1",
         port=8000,
+        access_log=False,
     )

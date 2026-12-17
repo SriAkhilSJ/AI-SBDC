@@ -507,6 +507,14 @@ class RunRepository:
         self, run_id: str, conn: AsyncConnection[Any] | None = None
     ) -> None:
         async with self.db.use_connection(conn) as c:
+            # Keep retry children intact if they are not deleted; the schema's
+            # ON DELETE SET NULL is the primary guard, and this explicit unlink
+            # also protects databases upgraded concurrently.
+            await c.execute(
+                "UPDATE research_run SET retry_of_run_id = NULL "
+                "WHERE retry_of_run_id = %s",
+                (run_id,),
+            )
             await c.execute("DELETE FROM research_run WHERE run_id = %s", (run_id,))
 
     async def delete_by_run(

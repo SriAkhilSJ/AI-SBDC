@@ -168,7 +168,13 @@ class JsonFormatter(logging.Formatter):
 
 
 def configure_stdlib_logging(stream: IO[str] | None = None) -> logging.Logger:
-    """Configure stdlib logging to emit only allowlisted JSON, no tracebacks."""
+    """Configure stdlib logging to emit only allowlisted JSON, no tracebacks.
+
+    Uvicorn's default access logger writes raw request targets including query
+    strings (for example SSE `?cursor=...`), so it is disabled here and in the
+    documented start command; structured allowlisted request logs carry only the
+    route template and never raw query values (BR4.4).
+    """
 
     logger = logging.getLogger(_LOGGER_NAME)
     logger.handlers.clear()
@@ -178,4 +184,9 @@ def configure_stdlib_logging(stream: IO[str] | None = None) -> logging.Logger:
     logger.addHandler(handler)
     logger.setLevel(logging.INFO)
     logger.propagate = False
+    access_logger = logging.getLogger("uvicorn.access")
+    access_logger.handlers.clear()
+    access_logger.disabled = True
+    access_logger.propagate = False
+    access_logger.setLevel(logging.CRITICAL + 1)
     return logger
