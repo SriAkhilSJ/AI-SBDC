@@ -17,7 +17,7 @@ C. Accept blank place and plan without any place (global, placeless plan).
 D. Default the place to a configured market.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Treat place as always required for planning: blank `place` returns 422 `validation_error` with `fields[]` naming `place` and code `place_required`, creating no run; the UI copies a place supplied in idea text into the place field before Send; never default to a market. [2026-12-17T14:32:46Z, **Mode:** chat]
 
 ## Q2. [architect] How real must U1's walking-skeleton path be for capabilities assigned to later Units?
 
@@ -29,7 +29,7 @@ C. U1 implements all U2–U5 features fully now.
 D. U1 stops at the runtime/API/database skeleton and leaves the end-to-end path until after U5.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. U1 includes minimal but real in-process implementations behind the declared contracts for planning/approval, worker dispatch/evidence registration, bounded Auditor/outcome gate, and report composition/minimal PDF boundary with durable minimal repository adapters isolated inside the U1 skeleton; later U2–U5 replace/deepen them while preserving contracts and final entity ownership. Only external provider/web boundaries are doubled. [2026-12-17T14:32:46Z, **Mode:** chat]
 
 ## Q3. [architect] How does U1 enforce "one active run per conversation"?
 
@@ -41,7 +41,7 @@ C. Add a client-supplied `conversation_id` field to every run request and enforc
 D. Block new runs until every prior run is deleted, not just terminal.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Enforce one active run globally across the MVP API: `POST /runs` returns 409 `conflict` (`retryable: false`, `recovery_action: resume`) while any run is in `planning`, `awaiting_approval`, `executing`, `auditing`, or `reworking`; terminal runs do not block new runs and remain in history. The UI also disables the composer. [2026-12-17T14:32:46Z, **Mode:** chat]
 
 ## Q4. [security] What run-capability and SSE-cursor format/signing secret should U1 use?
 
@@ -53,7 +53,7 @@ C. Self-describing base64 run IDs and per-process random cursor signing key lost
 D. Sign cursors with the LLM provider API key and log full run IDs for debugging.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. Run capability is a cryptographically random 256-bit base64url string (43 characters), server-generated, no prefix or encoded data, treated as a bearer secret. SSE cursor is `v1.<sequence>.<hmac>` where HMAC-SHA256 covers `run_id + ":" + sequence` using dedicated server env secret `SBDC_CURSOR_SECRET` (required at startup, no default); reconnect works after process restart. Run ID, cursor, and secrets are redacted from logs/telemetry. [2026-12-17T14:32:46Z, **Mode:** chat]
 
 ## Q5. [architect] How should idempotency records be stored for U1 commands?
 
@@ -65,7 +65,7 @@ C. Store idempotency in browser local storage/UI only.
 D. No persisted idempotency records; rely only on lifecycle-state checks.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. U1-owned PostgreSQL technical persistence record `IdempotencyRecord` (outside the 17 Domain Design entities): unique `(operation, run_id, key)` or `(createRun, key)`; stores request fingerprint, serialized response status/body or new run capability, `created_at`, `expires_at` (24h or run deletion, whichever first); concurrent same-key requests serialized; partial/failed deletion excluded from replay caching; records removed with run deletion. [2026-12-17T14:32:46Z, **Mode:** chat]
 
 ## Q6. [architect] What is U1's checkpoint and restart-resume granularity?
 
@@ -77,7 +77,7 @@ C. Keep checkpoints in process memory; no PostgreSQL persistence.
 D. Persist a checkpoint after every streamed token/event.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. One unique thread per run; persist a `WorkflowCheckpoint` at each major durable boundary (plan ready/awaiting approval, approval before execution, after each mandatory worker execution, after each Auditor cycle/outcome decision, after report composition, and at terminal outcome) with monotonic `checkpoint_sequence` per run. Restart loads the latest checkpoint and resumes without repeating completed durable work; an uncommitted crashed step is retried. [2026-12-17T14:32:46Z, **Mode:** chat]
 
 ## Q7. [architect] How much Auditor/outcome and report logic must U1's skeleton implement versus leave to U4/U5?
 
@@ -89,4 +89,13 @@ C. U1 omits Auditor and report entirely and ends at raw evidence; later Units ad
 D. U1 implements all full U4/U5 behaviour and tests now.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A. U1 implements minimal-but-real logic: validate material claims against EvidenceRegistry; create findings/rework with max two cycles; never mark unsupported claims verified; apply four terminal outcome criteria (mandatory capabilities + at least 10 distinct traceable sources; Completed vs Completed with limitations; Stopped with limitations on missing capability/insufficient evidence/critical integrity failure; Failed on technical/runtime failure); compose four sections with citations and limitations notice; minimal PDF adapter boundary. U4/U5 later deepen classifications, full rework edge cases, report formatting, and the Vercel PDF endpoint. [2026-12-17T14:32:46Z, **Mode:** chat]
+
+## Consolidated Summary Confirmation
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
+
+[Answer]: Looks correct
