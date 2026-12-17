@@ -103,6 +103,7 @@ All stories are written for the single primary persona, **Asha — Founder/Entre
   - **AC2.1.3:** Given a PDF writing/export tool is shown, When real progress events do not exist, Then the card shows discrete preparation/writing/completion stages and never displays a fabricated percentage; tool errors preserve partial output and offer safe retry where appropriate.
   - **AC2.1.4:** Given a run finishes or ends, When its outcome is recorded, Then the end-to-end completion duration is measured and reported, without claiming an uptime, availability, or throughput SLO.
   - **AC2.1.5:** Given research activity contains details, When I view the conversation by default, Then detailed logs, full raw excerpts, technical metadata, and Auditor reasoning details are collapsed and become reachable by keyboard through native expandable controls.
+  - **AC2.1.6:** Given a plan has been approved, When the Director dispatches research tasks, Then each task is assigned to the mandatory Market Intelligence or Competitor Intelligence capability as appropriate, and no optional P1 capability is required or silently introduced as a dependency.
 
 ### US2.2 — Reconnect to a running research session without duplicates
 
@@ -117,6 +118,7 @@ All stories are written for the single primary persona, **Asha — Founder/Entre
   - **AC2.2.2:** Given the backend replays an event already received, When the UI processes the replay, Then the duplicate event is ignored without double-adding evidence, sections, or cards.
   - **AC2.2.3:** Given an executing or awaiting-approval run exists, When I reload or reopen by its run ID after restart, Then the run remains visible in history with its current status and stage, is reopenable, and continues or resumes from its last durable checkpoint.
   - **AC2.2.4:** Given a run has already reached a terminal outcome, When I reconnect to it, Then the same terminal outcome and stored report/evidence are shown and no new execution is started.
+  - **AC2.2.5:** Given a run is being planned, interrupted, or reconnecting, When I view the Research Desk, Then it displays the correct Director planning/loading or interrupted/reconnecting state, retains prior output where available, and provides a safe reconnect or resume action without implying research has completed.
 
 ### US2.3 — Handle provider, network, rate-limit, and blocked-source failures
 
@@ -192,6 +194,7 @@ All stories are written for the single primary persona, **Asha — Founder/Entre
   - **AC3.4.3:** Given one or both mandatory capabilities cannot produce usable evidence, evidence is insufficient for a defensible report, or a critical evidence-integrity failure occurs (fabricated/untraceable evidence presented as verified, an unsupportable material claim that cannot be safely classified, or corrupted/misattributed provenance), When the run terminates, Then the outcome is `STOPPED WITH LIMITATIONS`, history status is `Stopped with limitations`, no report or PDF is generated, and the reason, unresolved gaps, `Review collected evidence`, and `New research` are shown.
   - **AC3.4.4:** Given a technical/runtime failure prevents a defensible outcome or safe continuation (unrecoverable persistence corruption, invalid internal state, or unrecoverable orchestration error), When the run terminates, Then the outcome is `Failed`, history status is `Failed`, the failure reason and any safely persisted evidence are retained, `Review collected evidence` appears when evidence exists, `New research` is offered, and no report/PDF is shown; a permanent provider outage with no usable mandatory evidence is `Stopped with limitations`, not `Failed`.
   - **AC3.4.5:** Given any stopped or failed run, When status is displayed anywhere, Then it is never labelled `Completed` or `Completed with limitations`, and a run is labelled `Completed`/`Completed with limitations` only after a report is generated and all FR10 criteria pass.
+  - **AC3.4.6:** Given a run attempts a lifecycle transition, When the transition is invalid or the current state is terminal, Then the runtime rejects the transition and performs no further execution work or state change from that terminal state.
 
 ### US3.5 — Read the final report separating verified findings, estimates, assumptions, and unknowns
 
@@ -237,6 +240,7 @@ All stories are written for the single primary persona, **Asha — Founder/Entre
   - **AC4.1.2:** Given a runtime process restarts during planning, approval, execution, or auditing, When the run resumes, Then it continues from its last persisted checkpoint without losing accepted work or repeating completed steps.
   - **AC4.1.3:** Given two runs execute concurrently, When either run reads or writes state, checkpoints, evidence, approvals, or events, Then it cannot read or overwrite the other run's data.
   - **AC4.1.4:** Given a state transition is acknowledged to the client, When PostgreSQL is inspected, Then the acknowledged durable write is already committed; a restart test proves persisted approvals and checkpoints survive and resume without duplicate execution.
+  - **AC4.1.5:** Given a runtime event is emitted, When it is persisted or delivered, Then it contains the associated run ID, a monotonically increasing sequence/event identifier, and a timestamp, and clients can use these fields to deduplicate and resume event replay.
 
 ### US4.2 — Avoid duplicate runs, tools, or cards on repeat requests
 
@@ -290,11 +294,12 @@ All stories are written for the single primary persona, **Asha — Founder/Entre
 - **Dependencies:** US2.1
 - **INVEST:** Independent, Negotiable, Valuable, Estimable, Small, Testable
 - **Acceptance Criteria:**
-  - **AC4.5.1:** Given the Research Desk in any state, When I navigate by keyboard or screen reader on desktop or mobile, Then all functions are keyboard-operable with visible focus, logical headings, named landmarks, accessible control names, readable contrast, 44px minimum mobile touch targets, and no horizontal overflow.
+  - **AC4.5.1:** Given the Research Desk in any state, When I navigate by keyboard or screen reader on desktop or mobile, Then all functions are keyboard-operable with visible focus, logical headings, named landmarks, accessible control names, all text and UI components meet WCAG 2.1 AA contrast requirements (at least 4.5:1 for normal text, 3:1 for large text, and 3:1 for applicable UI components and graphical objects), 44px minimum mobile touch targets, and no horizontal overflow.
   - **AC4.5.2:** Given I view the theme control, When I activate it, Then its accessible name is `Switch to light theme` or `Switch to dark theme`; theme resolution uses saved preference first, then system `prefers-color-scheme`, then dark fallback, and the saved preference persists across sessions.
   - **AC4.5.3:** Given research status changes meaningfully or an error occurs, When the change is announced, Then a polite live region announces meaningful status/error changes but not every streamed token, and the error/retry is keyboard-accessible.
   - **AC4.5.4:** Given I prefer reduced motion, When animations or streaming cursors run, Then `prefers-reduced-motion` is honored, and expandable details use native keyboard-operable controls with accessible expanded state.
   - **AC4.5.5:** Given the approved UI scope, When the interface is built, Then work stays within styling refinements, dark/light themes, and responsive/interaction improvements inside the existing Research Desk; structural redesign, a new design system or framework, a dashboard, and additional product capabilities are not added.
+  - **AC4.5.6:** Given I open a new or empty research session, When the Research Desk loads, Then the hero "Let's build your next business." is visible; given a conversation has started, When the conversation is displayed, Then the hero is hidden and the conversation occupies the main view; and the sidebar contains navigation and research history only, without dashboard widgets or unrelated features.
 
 ### US4.6 — Verify the workflow without external credentials using deterministic test doubles
 
