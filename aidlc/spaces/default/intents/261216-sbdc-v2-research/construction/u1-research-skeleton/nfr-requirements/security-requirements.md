@@ -20,12 +20,7 @@ U1 enforces the MVP's minimum security controls: opaque bearer run capability au
 
 ## Observability and Safe Error Requirements (NFR7)
 
-| ID | Requirement | Target / Constraint | Verification |
-|---|---|---|---|
-| NFR7.1 | Structured allowlisted logs | Structured JSON logs carry only allowlisted fields: timestamp, level, event, keyed/hashed run reference (never raw full run ID), stage/step, state transition from→to, error_code, duration_ms, event_count, non-secret tool_invocation_id, method, route template, status. Never log bodies, idea/objectives/constraints/place text, prompts/completions, evidence excerpts/raw content, Authorization headers, SSE cursors, credentials, or stack traces. | Log capture tests with seeded sentinel idea/evidence/run ID/cursor/credential assert allowlisted fields only and zero forbidden values; static grep for banned log fields. |
-| NFR7.2 | Safe user-facing errors and recovery | Errors use the V2 safe envelope with plain-language message, stable allowlisted code, retryable flag, optional recovery_action; never expose stack traces, internal paths, secrets, raw run IDs, or raw user input. | Error-path tests for validation/auth/provider/timeout/PDF/delete failure assert envelope shape, allowlisted code, no internals/sentinels. |
-| NFR7.3 | In-process metrics and event counters | Maintain in-process counters/durations for state transitions, duration_ms, event_count, and error_code occurrences sufficient for demo verification; no third-party telemetry SaaS vendor required. | Tests assert counters increment for transitions/events/errors and duration recorded; no external telemetry calls in deterministic suite. |
-| NFR7.4 | Configuration and startup diagnostics | Missing/invalid configuration (for example `SBDC_CURSOR_SECRET` or database URL) fails startup with a safe message naming the key and expected form, never printing its value. | Startup failure tests assert key name/expected form present, secret values absent, process exits non-zero. |
+NFR7.1–NFR7.4 are defined once as the source of truth in `observability-requirements.md`; security verification for log/error scrubbing and prohibited fields is covered by NFR1.5 and cross-references NFR7.1–NFR7.2 there. No duplicate NFR7 requirement table is kept in this file.
 
 ## Handoff
 
