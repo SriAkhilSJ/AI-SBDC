@@ -53,6 +53,12 @@
 
 
 
+- **Active Unit**: u1-research-skeleton
+
+- **Unit Stage**: nfr-requirements
+
+- **Unit State**: in-progress
+
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 
@@ -125,7 +131,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-17T15:20:42Z
+- **Last Updated**: 2026-12-17T15:23:32Z
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning
