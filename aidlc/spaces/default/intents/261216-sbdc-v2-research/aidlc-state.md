@@ -101,6 +101,9 @@
 
 
 
+
+
+
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 
@@ -161,7 +164,7 @@
 | unit | owner | functional-design | nfr-requirements | nfr-design | infrastructure-design | code-generation | gate |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | u1-research-skeleton | - | [x] | [x] | [x] | [x] | [x] | [x] |
-| u2-director-approval | - | [x] | [ ] | [ ] | [ ] | [ ] | [-] |
+| u2-director-approval | - | [x] | [x] | [ ] | [ ] | [ ] | [-] |
 | u3-research-workers-evidence | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u4-evidence-auditor | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u5-reporting-pdf | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
@@ -173,7 +176,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-17T22:49:59Z
+- **Last Updated**: 2026-12-17T23:30:05Z
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning
