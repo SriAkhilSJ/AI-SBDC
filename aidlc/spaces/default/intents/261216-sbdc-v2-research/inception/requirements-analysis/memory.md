@@ -10,6 +10,7 @@
 
 ## Deviations
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
+- 2026-12-17T03:19:40Z — Revised requirements after human-requested changes from the advisory review: clarified input length limits, explicit COMPLETED/COMPLETED WITH LIMITATIONS/STOPPED WITH LIMITATIONS/FAILED outcomes and run lifecycle mapping, provider/network error UI, theme precedence/persistence, 150 KB bundle budget, and explicit cancellation exclusion plus leave/reconnect/resume behavior. No requirement IDs changed.
 
 ## Tradeoffs
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
