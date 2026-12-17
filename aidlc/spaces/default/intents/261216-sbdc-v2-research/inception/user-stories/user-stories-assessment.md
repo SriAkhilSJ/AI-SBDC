@@ -27,6 +27,10 @@ AI-SBDC V2 has a user-facing Research Desk workflow with many distinct interacti
 - Durable persistence, opaque run IDs, concurrent-run isolation, duplicate/retry safety, and owner deletion/privacy notice.
 - Accessibility, themes, responsive behavior, and the quality/testability obligations.
 
+## Deferred NFR Handoff
+
+- **NFR7 — Safe observability and error transparency** and **NFR8 — Quality gates and maintainability** remain in scope but are explicitly `Deferred` in `traceability.json` to `nfr-requirements` (with `nfr-design` and CI Pipeline implementation as applicable). `nfr-requirements` owns confirming safe-logging field rules, error-transparency expectations, and the BDD/coverage/typecheck/lint/CI gates so they are not dropped.
+
 ## Alternative If Skipped
 
 Not applicable — requirements alone would not express persona value, vertical workflow slices, or the Given/When/Then acceptance criteria needed for the BDD testing posture and downstream Refined Mockups and design stages.
