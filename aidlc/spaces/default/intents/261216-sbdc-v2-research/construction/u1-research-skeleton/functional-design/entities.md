@@ -2,7 +2,7 @@
 
 Grounded in `unit-of-work.md`, `unit-of-work-story-map.md`, `stories.md` (stories mapped to U1), `requirements.md`, `components.md`, `contract-summary.md`, and the answered `functional-design-questions.md`.
 
-This file is the data-shape source of truth for `u1-research-skeleton`. The YAML block below is authoritative; the human-readable summary follows it. Logical types are technology-agnostic. U1 owns `ResearchRun`, `ApprovalDecision`, `WorkflowCheckpoint`, `RunEvent`, plus the technical `IdempotencyRecord` (not one of the 17 Domain Design entities). The remaining Domain Design entities are listed as **minimal skeleton projections** persisted durably for U1's real end-to-end slice; final ownership remains with U2–U5 per `components.md`, and later Units replace/deepen their schemas and behaviour without changing the declared contracts.
+This file is the data-shape source of truth for `u1-research-skeleton`. The YAML block below is authoritative; the human-readable summary follows it. Logical types are technology-agnostic. U1 owns `ResearchRun`, `ApprovalDecision`, `WorkflowCheckpoint`, `RunEvent`, plus two technical persistence records outside the 17 Domain Design entities: `IdempotencyRecord` and `RunDeletionRecord`. The remaining Domain Design entities are listed as **minimal skeleton projections** persisted durably for U1's real end-to-end slice. U1 code writes those projections only through isolated U1 skeleton adapter modules that implement the U2–U5-owned repository interfaces; no other U1 code writes those entities directly. Final ownership remains with U2–U5 per `components.md`, and later Units replace those adapters/their schemas and deepen behaviour without changing the declared contracts.
 
 ```yaml
 entities:
@@ -43,19 +43,19 @@ entities:
       - name: lifecycle_state
         type: string
         required: true
-        default: planning
+        default: submitted
         allowed_values: [submitted, planning, awaiting_approval, rejected, executing, auditing, reworking, completed, completed_with_limitations, stopped_with_limitations, failed]
-        constraints: ["Only legal transitions per BR2.1 are permitted; terminal states are immutable."]
+        constraints: ["Creation persists submitted, then the planning step transitions submitted -> planning per BR2.1; only legal transitions are permitted; terminal states are immutable."]
       - name: history_status
         type: string
         required: true
         allowed_values: [Planning, Awaiting approval, In progress, Completed, Completed with limitations, Stopped with limitations, Rejected, Failed]
-        constraints: ["Derived deterministically from lifecycle_state per BR2.2."]
+        constraints: ["Derived deterministically from lifecycle_state per BR2.2 (submitted/planning -> Planning)."]
       - name: approved_plan_version
         type: integer
         required: false
         min: 1
-        constraints: ["Set only from the persisted ApprovalDecision.plan_version when approved."]
+        constraints: ["Additive extension; set only from the persisted ApprovalDecision.plan_version when approved; omitted otherwise."]
       - name: report_id
         type: reference
         required: false
@@ -66,14 +66,35 @@ entities:
         required: false
         allowed_values: [COMPLETED, COMPLETED_WITH_LIMITATIONS, STOPPED_WITH_LIMITATIONS, FAILED]
         constraints: ["Set only at terminal outcome; omitted while active."]
+      - name: failure_code
+        type: string
+        required: false
+        allowed_values: [validation_error, plan_failed, provider_unavailable, provider_timeout, rate_limited, source_blocked, source_timeout, pdf_unavailable, internal_error]
+        constraints: ["Additive extension; safe allowlisted code set when outcome is failed or stopped_with_limitations; persisted and returned by RunState after restart."]
+      - name: failure_stage
+        type: string
+        required: false
+        allowed_values: [planning, execution, auditing, reporting]
+        constraints: ["Additive extension; identifies where a terminal failure/stop occurred; planning failure sets failure_stage=planning."]
       - name: failure_reason
         type: string
         required: false
         constraints: ["Safe plain-language terminal reason for stopped/failed/planning-failure; never stack traces, secrets, raw run IDs, or raw user input."]
+      - name: retry_allowed
+        type: boolean
+        required: true
+        default: false
+        constraints: ["Additive extension; persisted true only when lifecycle_state=failed AND failure_stage=planning (failed planning attempt eligible for linked POST /runs/retry); false otherwise; survives restart and returned by RunState."]
       - name: limitations_notice
         type: string
         required: false
-        constraints: ["Present for stopped_with_limitations and completed_with_limitations; prominent notice for the latter in the report."]
+        constraints: ["Additive extension; present for stopped_with_limitations and completed_with_limitations; prominent notice for the latter in the report."]
+      - name: deletion_state
+        type: string
+        required: true
+        default: none
+        allowed_values: [none, in_progress, incomplete]
+        constraints: ["Additive extension; set to in_progress atomically before any deletion cleanup, changed to incomplete on partial/failed cleanup; while in_progress/incomplete every non-retry-delete operation is rejected 409 invalid_state and no lifecycle transition/execution is acknowledged; cleared only when run-scoped rows are finally removed on complete success."]
       - name: completion_duration_ms
         type: integer
         required: false
@@ -94,14 +115,18 @@ entities:
         references: ResearchRun.run_id
         constraints: ["Nullable; points to the failed prior planning run; server-side only, never exposed in client payloads; does not mutate the prior run."]
     constraints:
-      - At most one run may be in an active lifecycle state (planning, awaiting_approval, executing, auditing, reworking) across the single-owner MVP API (BR1.5).
+      - At most one run may be in an active lifecycle state (submitted, planning, awaiting_approval, executing, auditing, reworking) or have deletion_state in_progress/incomplete across the single-owner MVP API (BR1.5); deletion-in-progress/incomplete runs block new run creation until cleanup succeeds.
       - A terminal run never transitions to another state and its outcome/report reference is immutable (BR2.4).
-      - Deleting a run removes this record and all run-scoped owned records through coordinated deletion ports (BR6.1).
+      - Deleting a run removes this record and all run-scoped owned records through coordinated deletion ports (BR6.1); a technical RunDeletionRecord keyed by capability digest preserves revocation and retry resolution until cleanup completes.
     relationships:
       - target: ApprovalDecision
         direction: outgoing
         cardinality: "1 -> 0..1"
-        description: A run has at most one persisted approval/rejection decision per plan version.
+        description: A run has at most one persisted approval/rejection decision overall, recorded against one plan_version.
+      - target: RunDeletionRecord
+        direction: outgoing
+        cardinality: "1 -> 0..1"
+        description: Durable deletion progress/revocation record keyed by capability digest; survives removal of the run row for retry/crash recovery.
       - target: WorkflowCheckpoint
         direction: outgoing
         cardinality: "1 -> 0..*"
@@ -152,6 +177,7 @@ entities:
         constraints: ["Must match the persisted ResearchPlan.plan_version; mismatch is 409 plan_version_conflict; recorded exactly."]
     constraints:
       - Written only through U1's single ApprovalDecisionRepository port.
+      - One persisted decision per run overall (run_id unique); plan_version records the version decided, not one decision per plan version.
       - Approval is required before any research worker executes; rejection performs no research (BR3.2, BR3.3).
     relationships:
       - target: ResearchRun
@@ -179,8 +205,7 @@ entities:
       - name: thread_id
         type: string
         required: true
-        unique: true
-        constraints: ["One unique workflow thread per run; opaque and never derived from user input; never logged in full."]
+        constraints: ["One unique workflow thread identity per run; identical across all WorkflowCheckpoint rows of the same run; distinct across runs; never derived from user input and never logged in full."]
       - name: checkpoint_sequence
         type: integer
         required: true
@@ -204,7 +229,8 @@ entities:
         type: datetime
         required: true
     constraints:
-      - Unique (run_id, checkpoint_sequence) and unique thread_id.
+      - Unique (run_id, checkpoint_sequence).
+      - All checkpoints of one run share the same thread_id; the run-level thread binding enforces one thread identity per run, while thread_id is not unique on individual checkpoint rows so multiple checkpoints per run are allowed.
       - Latest checkpoint by checkpoint_sequence is authoritative on restart.
     relationships:
       - target: ResearchRun
@@ -308,12 +334,75 @@ entities:
       - Unique (operation, run_id, idempotency_key) where run_id is not null; unique (operation, idempotency_key) for createRun.
       - Same key + same fingerprint while unexpired replays stored status/body; same key + different fingerprint returns 409 conflict retryable false.
       - Partial/failed deletion responses (503 deletion_incomplete) are NOT cached as terminal replay outcomes.
-      - Records are removed when their run is deleted.
+      - Run-scoped records (operation != createRun) are removed when their run deletion completes successfully.
+      - createRun records have run_id null, are not linked to a run lifecycle, and are retained until their 24-hour expires_at only (not removed by run deletion); replaying one after the created run was deleted returns the original stored 201 response unchanged but does not resurrect run access or create a new run.
     relationships:
       - target: ResearchRun
         direction: outgoing
         cardinality: "0..* -> 0..1"
         description: Run-scoped commands reference the authorized run; createRun records are unscoped until a run is created.
+
+  RunDeletionRecord:
+    owner: U1 technical persistence (not a Domain Design domain entity)
+    kind: technical
+    description: Durable deletion state/tombstone keyed by one-way capability digest; preserves revocation, crash recovery, and partial-cleanup retry after portions of U1 run data are removed.
+    attributes:
+      - name: deletion_id
+        type: string
+        required: true
+        unique: true
+      - name: capability_digest
+        type: string
+        required: true
+        unique: true
+        constraints:
+          - Keyed one-way digest/HMAC of the opaque run capability (never the raw run capability); lets the server resolve an incoming bearer capability for cleanup retry without storing plaintext or logging the capability.
+      - name: run_id
+        type: reference
+        required: false
+        references: ResearchRun.run_id
+        constraints: ["Present while ResearchRun row exists; set null when U1 removes the run row during final cleanup; capability_digest remains resolvable for completed tombstone replay/purge."]
+      - name: state
+        type: string
+        required: true
+        allowed_values: [in_progress, incomplete, completed]
+        constraints:
+          - "in_progress: revocation active and cleanup underway; incomplete: partial/failed cleanup with remaining_categories recorded; completed: all categories removed and terminal tombstone retained for idempotency replay until purge_after."
+      - name: deleted_categories
+        type: array<string>
+        required: true
+        default: []
+      - name: remaining_categories
+        type: array<string>
+        required: true
+        default: []
+      - name: delete_idempotency_key
+        type: string
+        required: false
+        constraints: ["Keyed/hashed delete Idempotency-Key associated with terminal success for safe 24h replay; never logged raw."]
+      - name: started_at
+        type: datetime
+        required: true
+      - name: updated_at
+        type: datetime
+        required: true
+      - name: completed_at
+        type: datetime
+        required: false
+      - name: purge_after
+        type: datetime
+        required: false
+        constraints: ["For completed tombstones: completed_at + 24h; after purge_after the tombstone is removed and any request with the deleted capability returns 401 unauthorized_run. Content-free metadata only (digest, categories, timestamps); no idea/evidence/approval content."]
+    constraints:
+      - Unique capability_digest; unique delete_idempotency_key when present.
+      - Created/updated atomically with ResearchRun.deletion_state before any cleanup begins; blocks all lifecycle transitions/execution of the target run immediately.
+      - Retained while state is in_progress/incomplete regardless of crash; restart resumes remaining cleanup from this record and remaining_categories.
+      - After complete cleanup (all providers complete and U1 rows removed), state=completed tombstone retained through purge_after for same-key replay; non-delete operations with that capability return 401 unauthorized_run; after purge all operations return 401 unauthorized_run.
+    relationships:
+      - target: ResearchRun
+        direction: outgoing
+        cardinality: "0..1 -> 0..1"
+        description: While the run row exists, the deletion record references it and mirrors its deletion_state; survives after the run row is removed as a capability-digest tombstone until purge.
 
   ResearchPlan:
     owner: U2 ResearchPlanner (minimal U1 skeleton projection; final owner U2)
@@ -352,11 +441,7 @@ entities:
       - target: PlanTask
         direction: outgoing
         cardinality: "1 -> 1..*"
-        description: Plan contains one or more ordered tasks.
-      - target: PlanTask
-        direction: outgoing
-        cardinality: "1 -> 1..*"
-        description: PlanTask rows are ordered by sequence and referenced by worker executions.
+        description: Plan contains one or more ordered tasks; PlanTask rows are ordered by sequence and referenced by worker executions.
 
   PlanTask:
     owner: U2 ResearchPlanner (minimal U1 skeleton projection; final owner U2)
@@ -623,14 +708,9 @@ entities:
         required: true
         allowed_values: [none, conflicting, outdated, blocked, unavailable, inaccessible, incomplete]
         default: none
-      - name: verification_status
-        type: string
-        required: true
-        allowed_values: [unverified, verified, partially_supported, unsupported]
-        default: unverified
-        constraints: ["Never verified unless linked to supporting evidence and validated by Auditor; mock/double results never presented as verified real-world research."]
     constraints:
       - Unique evidence_id; dedup_key/independence_key rules prevent double-counting; conflict/limitations never promoted to verified.
+      - Verification/classification status lives on Claim.verification_status/classification (single source of truth), not duplicated on EvidenceRecord.
     relationships:
       - target: ResearchRun
         direction: incoming
@@ -930,17 +1010,29 @@ entities:
         direction: incoming
         cardinality: "0..* -> 1"
         description: Each export renders one completed report.
+
+contract_extensions:
+  description: >-
+    Additive, non-breaking optional field extensions to contract-pinned repository
+    field lists in C-13, C-15, and C-16. Existing fields/required behaviour remain
+    unchanged; the owning Units adopt these fields additively without a version change.
+  ResearchRun: [approved_plan_version, failure_code, failure_stage, retry_allowed, limitations_notice, deletion_state]
+  WorkflowCheckpoint: [state_ref, completed_steps]
+  EvidenceRecord: [source_type]
+  AuditFinding: [severity]
+  technical_records: [IdempotencyRecord, RunDeletionRecord]
 ```
 
 ## Human-Readable Entity Summary
 
 | Entity | Owner | Purpose | Key Constraints |
 |---|---|---|---|
-| `ResearchRun` | U1 | Central run lifecycle and stored context | Opaque 256-bit capability; one active run globally; immutable terminal state; no default place |
-| `ApprovalDecision` | U1 | Persisted approve/reject decision | Only through U1's single repository port; exact `plan_version`; one decision per run |
-| `WorkflowCheckpoint` | U1 | Durable resume point on one unique thread | Monotonic `checkpoint_sequence` per run; major boundaries only; durable resumable state |
+| `ResearchRun` | U1 | Central run lifecycle and stored context | Opaque 256-bit capability; entry `submitted` then `planning`; one active run incl. `submitted`; failure_code/stage + retry_allowed persisted; deletion_state durable; immutable terminal state; no default place |
+| `ApprovalDecision` | U1 | Persisted approve/reject decision | Only through U1's single repository port; one decision per run recorded against one `plan_version` |
+| `WorkflowCheckpoint` | U1 | Durable resume point on one unique thread | `thread_id` shared across run's checkpoints (not unique per row); unique `(run_id, checkpoint_sequence)`; major boundaries only |
 | `RunEvent` | U1 | Durable ordered event log for SSE/replay | Monotonic `sequence` per run; `payload_summary` canonical serialized payload emitted unchanged |
-| `IdempotencyRecord` | U1 (technical) | Scoped idempotency replay/conflict state | Outside 17 domain entities; unique scoped key; 24h/run-deletion expiry; partial delete not cached |
+| `IdempotencyRecord` | U1 (technical) | Scoped idempotency replay/conflict state | Outside 17 domain entities; unique scoped key; run-scoped records removed on delete, createRun retained 24h; partial delete not cached |
+| `RunDeletionRecord` | U1 (technical) | Durable deletion revocation/tombstone | Capability digest keyed; in_progress/incomplete blocks work and survives crash/partial delete; completed tombstone retained 24h for same-key replay, then purged |
 | `ResearchPlan` | U2 (U1 skeleton projection) | Minimal persisted plan with version | `plan_version` starts 1; one current plan per run; status awaiting/approved/rejected |
 | `PlanTask` | U2 (U1 skeleton projection) | Ordered task in a plan | Only `market_intelligence` or `competitor_intelligence`; no automatic P1; unique plan/sequence |
 | `MarketIntelligenceExecution` | U3 (U1 skeleton projection) | Market task execution | References evidence by ID only; status/attempt/retry state bounded |
@@ -957,7 +1049,8 @@ entities:
 
 ## Key Structural Invariants
 
-- **Single ownership:** U1 directly persists `ResearchRun`, `ApprovalDecision`, `WorkflowCheckpoint`, and `RunEvent` only; the skeleton projections for U2–U5 are isolated behind their declared repository adapters and later Units take over without changing contracts.
+- **Single ownership and skeleton adapters:** U1 directly persists `ResearchRun`, `ApprovalDecision`, `WorkflowCheckpoint`, and `RunEvent` through U1-owned repository ports, plus the technical `IdempotencyRecord` and `RunDeletionRecord`. For the walking-skeleton slice, isolated U1 skeleton adapter modules implement the U2–U5-owned repository interfaces for the projection entities; no other U1 code writes those entities directly, and later Units replace those adapters/schemas while preserving the declared contracts.
 - **No shared mutable tables:** every entity has one logical owner; other components reference by ID only.
 - **Durable before acknowledgment:** completed writes persist before lifecycle transitions are acknowledged; a crash between external work and persistence leaves an uncommitted step that is retried idempotently rather than duplicated.
-- **Bounded cardinalities:** one unique thread per run; strictly monotonic event sequence per run; at most two rework cycles; exactly four report sections; at most one active run globally.
+- **Bounded cardinalities:** one unique thread identity per run (shared by its multiple checkpoints); strictly monotonic event/checkpoint sequence per run; at most two rework cycles; exactly four report sections; at most one active run globally including `submitted` and deletion-in-progress/incomplete runs.
+- **Contract extensions are additive:** the fields listed under `contract_extensions` extend contract repository field sets without breaking existing required fields; verification/classification status lives only on `Claim`, not duplicated on `EvidenceRecord`.

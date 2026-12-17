@@ -55,10 +55,15 @@ rules:
     trigger: A run-scoped request arrives.
     logic: >-
       Identify the target run only from Authorization: Bearer <run_id>. IF the header is missing,
-      malformed, unknown, or belongs to another run, THEN return 401 unauthorized_run without
-      revealing whether the run exists and return no run data/events/evidence. Every read and write
-      is scoped by run_id, so concurrent runs cannot read or overwrite each other's state,
-      checkpoints, approvals, evidence, events, or reports.
+      malformed, unknown, deleted/revoked, or belongs to another run, THEN return 401
+      unauthorized_run without revealing whether the run exists and return no run
+      data/events/evidence. Every read and write is scoped by run_id, so concurrent runs cannot
+      read or overwrite each other's state, checkpoints, approvals, evidence, events, or reports.
+      Isolation is verified through API authorization checks and at repository/port and
+      archived-history level (for example one terminal run plus one active run, or two run
+      aggregates seeded in a repository-port fixture) because the HTTP surface admits only one
+      active run globally; no lookup using capability A may read or write run B's rows, events,
+      evidence, or reports.
     violation_behavior: Return 401 unauthorized_run and no data for invalid/foreign/missing capability; reject cross-run access.
     source: [FR2, FR19, NFR1]
 
@@ -68,11 +73,15 @@ rules:
     applies_to: CreateRun command, ResearchRun.active lifecycle states
     trigger: Create-run request is received while a run is active.
     logic: >-
-      Active lifecycle states are planning, awaiting_approval, executing, auditing, and reworking.
-      IF any run is in an active state, THEN reject POST /runs with 409 conflict, retryable false,
+      Active lifecycle states are submitted, planning, awaiting_approval, executing, auditing,
+      and reworking; a run with deletion_state in_progress or incomplete is also active for the
+      guard until deletion cleanup completes. IF any run is active, or has deletion
+      in_progress/incomplete, THEN reject POST /runs with 409 conflict, retryable false,
       recovery_action resume. Terminal states (completed, completed_with_limitations,
-      stopped_with_limitations, rejected, failed) do not block new run creation and remain in
-      history. The UI disables the composer during an active run; server enforcement is authoritative.
+      stopped_with_limitations, rejected, failed) with deletion_state=none do not block new run
+      creation and remain in history. A run persisted in submitted is active before its
+      submitted→planning transition and counts toward this guard and the RunState active flag.
+      The UI disables the composer during an active run; server enforcement is authoritative.
     violation_behavior: Return 409 conflict (retryable false, recovery_action resume); create no second active run.
     source: [FR12, FR17, FR22]
 
@@ -99,9 +108,9 @@ rules:
       Legal transitions: submitted→planning; planning→awaiting_approval or failed;
       awaiting_approval→executing or rejected; executing→auditing or failed;
       auditing→reworking, completed, completed_with_limitations, stopped_with_limitations, or failed;
-      reworking→auditing or failed. IF a transition is not in this set, or the run is terminal,
-      THEN reject with 409 invalid_state and perform no state change or execution. Rejected runs
-      never run research, collect evidence, or generate a report.
+      reworking→auditing, stopped_with_limitations, or failed. IF a transition is not in this set,
+      or the run is terminal, THEN reject with 409 invalid_state and perform no state change or
+      execution. Rejected runs never run research, collect evidence, or generate a report.
     violation_behavior: Return 409 invalid_state; make no state change; perform no research work.
     source: [FR5, FR22]
 
@@ -123,22 +132,33 @@ rules:
   - id: BR2.3
     statement: Terminal outcomes are assigned by fixed evidence/capability criteria and precedence.
     category: calculation
-    applies_to: ResearchRun.lifecycle_state, outcome, failure_reason, limitations_notice
+    applies_to: ResearchRun.lifecycle_state, outcome, failure_code, failure_stage, failure_reason, limitations_notice, retry_allowed
     trigger: Orchestration reaches a terminal decision after audit/report evaluation.
     logic: >-
+      Claim classification boundary: a material claim is critical-unsupportable iff (a) it asserts
+      a concrete verifiable real-world fact/figure as verified or existing, has zero supporting
+      EvidenceRecord links, and cannot be truthfully reclassified as estimate, assumption, or
+      unknown without changing what it claims; OR (b) its provenance fails integrity
+      (fabricated/untraceable evidence presented as verified, corrupted or misattributed
+      provenance). A claim is unsupported-but-classifiable iff it has no/weak/conflicting evidence
+      but is explicitly recorded with classification estimate, assumption, or unknown, has a
+      stated limitation/basis, and is never labelled verified.
       Precedence: (1) technical/runtime failure preventing a defensible outcome or safe continuation
       → failed/FAILED (a permanent provider outage with no usable evidence from a mandatory
-      capability is stopped_with_limitations, not failed); (2) critical evidence-integrity failure
-      (fabricated/untraceable evidence presented as verified, unsupportable material claim,
-      corrupted/misattributed provenance), missing usable evidence from one/both mandatory
-      capabilities, or insufficient evidence for a defensible report →
+      capability is stopped_with_limitations, not failed); (2) critical-unsupportable material
+      claim, any critical provenance/integrity failure, missing usable evidence from one/both
+      mandatory capabilities, or insufficient evidence for a defensible report →
       stopped_with_limitations/STOPPED_WITH_LIMITATIONS; (3) both mandatory capabilities return
-      usable evidence and at least 10 distinct traceable sources exist: no unresolved material
-      unsupported or conflicting claim and report criteria pass → completed/COMPLETED; otherwise
-      remaining material gaps/conflicts/unsupported claims are fully classified as
-      estimates/assumptions/unknowns and disclosed → completed_with_limitations/
-      COMPLETED_WITH_LIMITATIONS. A run is never COMPLETED or COMPLETED_WITH_LIMITATIONS without a
-      generated report passing FR11.
+      usable evidence and at least 10 distinct traceable sources exist: no remaining
+      critical-unsupportable claim and no unresolved material unsupported/conflicting claim and
+      report criteria pass → completed/COMPLETED; otherwise the remaining material
+      gaps/conflicts/unsupported claims are all unsupported-but-classifiable (classified as
+      estimates/assumptions/unknowns and disclosed) with no critical-unsupportable claim →
+      completed_with_limitations/COMPLETED_WITH_LIMITATIONS. Persist safe allowlisted failure_code
+      when failed/stopped (and plan_failed on planning failure), failure_stage
+      (planning/execution/auditing/reporting), and retry_allowed=true only when lifecycle_state is
+      failed AND failure_stage is planning; otherwise retry_allowed=false. A run is never COMPLETED
+      or COMPLETED_WITH_LIMITATIONS without a generated report passing FR11.
     violation_behavior: Keep run active or route to stopped/failed as above; never claim Completed without criteria and report.
     source: [FR10, FR11, FR22]
 
@@ -150,7 +170,8 @@ rules:
     logic: >-
       Once lifecycle_state is completed, completed_with_limitations, stopped_with_limitations,
       rejected, or failed, reject any outgoing execution transition with 409 invalid_state. Never
-      overwrite terminal outcome, failure_reason, limitations_notice, or report. stopped_with_limitations
+      overwrite terminal outcome, failure_code, failure_stage, failure_reason, retry_allowed,
+      limitations_notice, or report. stopped_with_limitations
       and failed runs must have no Report and no PdfExport; export is refused. completed and
       completed_with_limitations reports are immutable.
     violation_behavior: Return 409 invalid_state; no mutation or execution; no false report/PDF.
@@ -163,10 +184,13 @@ rules:
     trigger: Auditor/runtime raises an unrecoverable technical error rather than returning an evidence assessment.
     logic: >-
       IF the Auditor/runtime cannot complete due to an unrecoverable technical error, THEN set
-      outcome FAILED with safe failure reason, preserve any safely persisted evidence, offer
-      Review collected evidence when evidence exists, and never generate report/PDF. Do not route
-      a technical failure to STOPPED_WITH_LIMITATIONS solely because audit could not finish; route
-      to stopped only for the evidence/capability/critical-integrity conditions in BR2.3.
+      outcome FAILED with safe failure_reason and failure_code internal_error (or more specific
+      allowlisted safe code) and the failure_stage where it arose; set retry_allowed=false
+      (unless this is a planning-stage failure, which follows BR3.4); preserve any safely
+      persisted evidence, offer Review collected evidence when evidence exists, and never
+      generate report/PDF. Do not route a technical failure to STOPPED_WITH_LIMITATIONS solely
+      because audit could not finish; route to stopped only for the evidence/capability/
+      critical-integrity conditions in BR2.3.
     violation_behavior: Route to failed with safe reason; preserve safely persisted evidence; no report/PDF.
     source: [FR10, FR18, FR22]
 
@@ -174,9 +198,10 @@ rules:
     statement: After run creation, minimal Director planning produces a context-specific plan assigned only to mandatory capabilities and awaits approval before any research.
     category: policy
     applies_to: ResearchPlan, PlanTask, ResearchRun, planning step
-    trigger: A run enters planning.
+    trigger: A persisted submitted run enters planning (submitted→planning per BR2.1).
     logic: >-
-      Generate one or more tasks derived from the submitted idea/objectives/constraints/place, not
+      Transition lifecycle_state from submitted to planning (history Planning) and persist the
+      transition. Generate one or more tasks derived from the submitted idea/objectives/constraints/place, not
       from a fixed sector catalogue or hardcoded template; persist ResearchPlan(plan_version=1,
       status=awaiting_approval) and ordered PlanTask rows. Allowed capability values are only
       market_intelligence and competitor_intelligence; optional P1 capabilities are never automatic
@@ -194,8 +219,9 @@ rules:
       Require lifecycle_state awaiting_approval; otherwise 409 invalid_state. If plan_version is
       supplied it must equal the persisted ResearchPlan.plan_version; stale/mismatched returns 409
       plan_version_conflict. Persist exactly one ApprovalDecision(decision=approved, decided_at,
-      plan_version) through U1's single ApprovalDecision repository port and set lifecycle_state
-      executing with approved_plan_version. A duplicate/retried approval request (same idempotency
+      plan_version) through U1's single ApprovalDecision repository port, update the current
+      ResearchPlan.status to approved through the plan owner's repository port, and set
+      lifecycle_state executing with approved_plan_version. A duplicate/retried approval request (same idempotency
       key or already approved) returns the original success without creating a second decision or
       starting another execution. Restart before approval preserves the same awaiting plan and
       allows approval/resume without duplicate work.
@@ -209,7 +235,8 @@ rules:
     trigger: Reject-plan command is received, or client disconnects/leaves during an executing run.
     logic: >-
       Rejection requires awaiting_approval (else 409 invalid_state); persist
-      ApprovalDecision(decision=rejected, plan_version) and set lifecycle_state rejected/history
+      ApprovalDecision(decision=rejected, plan_version), update the current ResearchPlan.status
+      to rejected through the plan owner's repository port, and set lifecycle_state rejected/history
       Rejected. Perform no research or evidence collection; leave the run permanently
       non-executable with no automatic same-run re-planning. For an executing run, closing/leaving
       the desk or losing the connection never cancels or fails it; it retains its non-terminal
@@ -225,11 +252,13 @@ rules:
     applies_to: ResearchRun, ResearchPlan, planning step
     trigger: Planning fails due to provider/network/technical error before executable work exists.
     logic: >-
-      Set lifecycle_state failed/history Failed with a safe planning-failure reason; persist no
-      ApprovalDecision approving execution, no worker executions, and no executable work; never
-      label the attempt Completed or Completed with limitations. Preserve the run inputs for a
-      future new linked planning attempt (owned by U2); do not auto-start retry here. Emit
-      plan_failed with safe reason, retryable flag, and retry_allowed true.
+      Set lifecycle_state failed/history Failed, outcome FAILED, failure_code plan_failed,
+      failure_stage planning, retry_allowed true, and a safe planning-failure failure_reason;
+      persist no ApprovalDecision approving execution, no worker executions, and no executable
+      work; never label the attempt Completed or Completed with limitations. Preserve the run
+      inputs for a future new linked planning attempt (owned by U2); do not auto-start retry here.
+      Emit plan_failed with safe reason, retryable flag, and retry_allowed true; persist the
+      terminal state/checkpoint before acknowledging.
     violation_behavior: Record failed with safe reason; do not create approval card/executable work; never mislabel as completed.
     source: [FR3, FR22]
 
@@ -328,8 +357,10 @@ rules:
     trigger: A source is captured, a claim is proposed, or evidence is linked/presented.
     logic: >-
       Persist every evidence record with stable evidence_id, source_url, source_title,
-      retrieved_at, excerpt, raw_excerpt, metadata, dedup_key, independence_key, conflict_status,
-      and verification_status. Link claims through Claim/ClaimEvidenceLink. Deduplicate same
+      retrieved_at, excerpt, raw_excerpt, metadata, dedup_key, independence_key, conflict_status
+      (source_type optional additive metadata). Link claims through Claim/ClaimEvidenceLink;
+      classification and verification_status live only on Claim (not duplicated on
+      EvidenceRecord). Deduplicate same
       source/original report so copies do not count as independent corroboration; prefer
       authoritative/primary sources; keep conflicts/outdated/inaccessible/blocked/incomplete
       statuses visible and never promote them to verified facts. In deterministic-test/demo mode,
@@ -381,9 +412,13 @@ rules:
       conflicting, record AuditFinding identifying claim, issue type, required evidence, and
       bounded cycle count (max 2); may request rework within the two-cycle limit and persist/
       display cycle count. After two cycles, a third rework cycle is forbidden: classify remaining
-      unsupported claims as estimate, assumption, or unknown, or apply stopped_with_limitations per
-      BR2.3. Never label unsupported claims verified. Submit finding/rework recommendation and
-      outcome criteria inputs to U1.
+      unsupported claims as estimate, assumption, or unknown only when each qualifies as
+      unsupported-but-classifiable under BR2.3 (explicit classification estimate/assumption/
+      unknown, stated limitation/basis, never labelled verified); if any material claim remains
+      critical-unsupportable under BR2.3 (fact asserted as verified with zero supporting evidence
+      and cannot be truthfully reclassified, or provenance integrity fails), apply
+      stopped_with_limitations per BR2.3. Never label unsupported claims verified. Submit
+      finding/rework recommendation and outcome criteria inputs to U1.
     violation_behavior: Refuse third rework cycle; classify or stop; never promote unsupported claim to verified.
     source: [FR9, FR10, FR11]
 
@@ -409,16 +444,21 @@ rules:
     logic: >-
       Require Idempotency-Key header. Scope is (operation, run_id, key) for run-scoped commands and
       (createRun, key) for run creation; store IdempotencyRecord with request_fingerprint,
-      serialized response status/body or new run capability, created_at, expires_at = 24h or run
-      deletion whichever first. If same key + same fingerprint is unexpired, replay original
+      serialized response status/body or new run capability, created_at, expires_at = created_at
+      + 24h. Run-scoped records (operation != createRun) are also removed when run deletion
+      completes successfully. createRun records (run_id null, not linked to a run lifecycle) are
+      retained until their 24h expires_at only and are not removed by later run deletion;
+      replaying one after the created run was deleted returns the original stored 201 response but
+      creates no new run and does not resurrect run access. If same key + same fingerprint is
+      unexpired, replay original
       status/body including same newly created run capability or retry result. If same key +
       different fingerprint, return 409 conflict retryable false. Serialize concurrent duplicates
       so only one executes; a still-in-flight duplicate may return 409 conflict retryable true.
       On successful duplicate replay/retry never create duplicate run, execution, tool call, or
       card. Partial/failed deletion responses (503 deletion_incomplete) are not cached as replay
       outcomes; same key retries remaining cleanup until terminal success, which caches/replays.
-      Run-scoped idempotency records are removed when the run is deleted; create-run records
-      expire after 24h.
+      createRun records are not removed by run deletion and simply expire at their 24h expires_at;
+      run-scoped records are removed on successful run deletion.
     violation_behavior: Replay original response or return deterministic 409 conflict; never repeat side effects; do not cache partial delete failure.
     source: [FR17]
 
@@ -458,19 +498,42 @@ rules:
     applies_to: Delete-run command, deletion ports across U1–U5, active runs and terminal history
     trigger: Owner invokes deletion with a run capability.
     logic: >-
-      Require valid bearer capability (missing/foreign → 401 unauthorized_run; unknown/deleted →
-      404 not_found). If the run is active, immediately revoke further executions/transitions and
-      mark deletion in progress so no new work is acknowledged; acquire the run's serialization
-      lock. Coordinate deletion through U1 and U2/U3/U4/U5 deletion ports of ResearchRun, plans,
-      ApprovalDecision, checkpoints, events, worker executions, ToolInvocation, evidence/claims/
-      links, AuditFinding/ReworkCycle, Report/ReportSection/PdfExport, and IdempotencyRecord.
-      Return 200 only when every provider reports complete, with deleted_categories confirming
-      what was removed. Partial/failed deletion returns 503 deletion_incomplete retryable true
-      recovery_action retry_delete with remaining_categories; never cache that failure as a
-      successful replay; repeated deletion with same key/idempotent request continues cleanup
-      until terminal success. After success, the capability is revoked and cannot access data;
-      lost run ID means the bearer path cannot target it and no account recovery exists.
-    violation_behavior: 401/404 for unauthorized/lost/unknown; 503 deletion_incomplete for partial/failed cleanup; never return success until all ports complete; revoke access on success.
+      Require a valid bearer capability. Missing, malformed, unknown, foreign, or already
+      successfully deleted capability returns 401 unauthorized_run without revealing whether the
+      run existed; 404 not_found is reserved for non-run resources such as a missing/foreign
+      report_id. Resolve the capability through ResearchRun or, when U1 rows were removed, through
+      RunDeletionRecord.capability_digest. When deletion begins (any lifecycle state): in one
+      durable step persist RunDeletionRecord(state=in_progress, capability_digest,
+      remaining_categories=all run-scoped categories, started_at, updated_at) and set
+      ResearchRun.deletion_state=in_progress while acquiring the run serialization lock; this
+      immediately revokes future transitions/execution. If a crash occurs at any point, restart
+      finds the RunDeletionRecord/ResearchRun deletion_state and continues revocation and cleanup;
+      on startup U1 scans RunDeletionRecord rows in state in_progress/incomplete and resumes
+      their cleanup, and client delete retries converge on the same record; no active deletion
+      target may execute again. Ordering: (a) mark durable revocation record
+      first; (b) invoke U2/U3/U4/U5 deletion ports and delete U1 non-run records, recording
+      deleted_categories/remaining_categories on RunDeletionRecord and updating state=incomplete
+      with 503 deletion_incomplete (retryable true, recovery_action retry_delete) on any partial/
+      failed provider; (c) only after all other providers report complete, remove U1's
+      ResearchRun/ApprovalDecision/WorkflowCheckpoint/RunEvent rows and run-scoped
+      IdempotencyRecords, set RunDeletionRecord.state=completed, run_id=null, completed_at,
+      purge_after=completed_at+24h, retain delete_idempotency_key hash and deleted_categories,
+      and return 200 with deleted_categories confirming what was removed. Partial/failed
+      deletion (503) is never cached as a successful replay outcome; retrying delete with the
+      same Idempotency-Key (or any delete request with the capability while state is
+      in_progress/incomplete) resumes remaining cleanup from RunDeletionRecord and returns the
+      current 200/503 result without requiring the removed run row. While state is
+      in_progress/incomplete, any non-delete run-scoped operation returns 409 invalid_state
+      (deletion in progress; no work) and performs no work. After complete cleanup, state=completed
+      tombstone is honored through purge_after: an identical delete request with the same
+      Idempotency-Key replays the stored 200 success; any other run-scoped operation with the
+      deleted capability returns 401 unauthorized_run with no data. createRun IdempotencyRecords
+      (run_id null) are not removed by run deletion and simply expire at their 24h expires_at;
+      replaying one returns the original stored 201 response but creates no new run and does not
+      resurrect run access. After purge_after the tombstone is removed and every request with the
+      deleted capability returns 401 unauthorized_run. Lost capability cannot target the run and
+      no account recovery exists.
+    violation_behavior: 401 unauthorized_run for missing/malformed/unknown/foreign/deleted capability (after completed tombstone and for non-delete ops; replay rules above); 409 invalid_state for non-delete operations while deletion is in_progress/incomplete; 503 deletion_incomplete for partial/failed cleanup; never return success until all ports complete; revoke execution immediately at deletion start.
     source: [FR20]
 
   - id: BR6.2
@@ -589,14 +652,19 @@ rules:
     applies_to: Run state/report/evidence read endpoints and history reopening
     trigger: Client reads run state/report/evidence or reconnects/reopens an existing run.
     logic: >-
-      Require valid bearer capability (BR1.4). Return authoritative persisted lifecycle_state,
-      history_status, inputs, outcome/reason, and progress. For completed/completed_with_limitations,
-      return the persisted report sections/citations and evidence; for stopped_with_limitations/
-      failed, return terminal reason, unresolved gaps/limitations, and read-only collected evidence
-      when evidence exists; never return or offer a report/PDF for stopped/failed. Reopening or
-      reconnecting to any terminal run does not start new execution; same terminal outcome and
-      stored report/evidence are returned.
-    violation_behavior: 401/404 on invalid capability; return explicit unavailable/invalid_state errors when state disallows; never start duplicate execution.
+      Require valid bearer capability (BR1.4). Missing, malformed, unknown, foreign, or
+      successfully deleted capability returns 401 unauthorized_run without data; while a
+      RunDeletionRecord is in_progress/incomplete, non-delete calls return 409 invalid_state and no
+      data; 404 not_found is reserved for non-run resources such as missing/foreign report_id.
+      Return authoritative persisted lifecycle_state, history_status, inputs, outcome,
+      failure_code, failure_stage, failure_reason, retry_allowed, report_available,
+      pdf_export_eligible, timestamps, and progress after restart. For
+      completed/completed_with_limitations, return the persisted report sections/citations and
+      evidence; for stopped_with_limitations/failed, return terminal reason, unresolved
+      gaps/limitations, and read-only collected evidence when evidence exists; never return or
+      offer a report/PDF for stopped/failed. Reopening or reconnecting to any terminal run does
+      not start new execution; same terminal outcome and stored report/evidence are returned.
+    violation_behavior: 401 unauthorized_run on missing/malformed/unknown/foreign/deleted capability; 409 invalid_state while deletion in progress; 404 not_found for non-run resources; never start duplicate execution.
     source: [FR21, FR22]
 ```
 
@@ -608,17 +676,17 @@ rules:
 | BR1.2 | validation | CreateRunRequest / ResearchRun.place | Place required, never defaulted; missing → 422 `place`/`place_required`, no run |
 | BR1.3 | authorization | Run capability, logs | Random 256-bit base64url run capability, returned once, never logged/full or URL-embedded |
 | BR1.4 | authorization | All run-scoped operations | Bearer-only run authorization; invalid/foreign → 401; strict run isolation on every read/write |
-| BR1.5 | policy | CreateRun | At most one active run globally; 409 conflict while active; terminal runs don't block |
+| BR1.5 | policy | CreateRun | At most one active run globally (including submitted/deletion-pending); 409 conflict while active; terminal runs don't block |
 | BR1.6 | validation | All boundaries | Reject malformed/unknown input; treat fetched/model content as untrusted data |
 | BR2.1 | constraint | ResearchRun lifecycle | Closed legal state machine; invalid/terminal transitions 409; rejected never executes |
 | BR2.2 | policy | History status | Exact mapping of lifecycle state to 8 history statuses; never mislabel |
-| BR2.3 | calculation | Terminal outcome | Fixed precedence: failure vs stopped vs completed-with-limitations vs completed criteria |
+| BR2.3 | calculation | Terminal outcome | Fixed precedence with testable critical-unsupportable vs classifiable-unsupported claim boundary; failure_code/stage/retry_allowed persisted |
 | BR2.4 | constraint | Terminal state/report/PDF | Terminal immutable; stopped/failed never generate report/PDF |
 | BR2.5 | policy | Auditor/runtime failure | Technical failure → failed, not limitation-based stopped |
 | BR3.1 | policy | Planning | Context-specific plan tasks only mandatory capabilities; awaiting approval before research |
-| BR3.2 | authorization | Approval | Persisted ApprovalDecision via U1 port; plan_version check; duplicate approval idempotent; restart preserves |
-| BR3.3 | constraint | Rejection/leave | Rejection→rejected no research/no replan; leaving/reconnect never cancels or fails active run |
-| BR3.4 | policy | Planning failure | Terminal failed with safe planning reason; no approval card/executable work; no completed label |
+| BR3.2 | authorization | Approval | Persisted ApprovalDecision via U1 port; ResearchPlan.status→approved; plan_version check; duplicate approval idempotent; restart preserves |
+| BR3.3 | constraint | Rejection/leave | Rejection→rejected + ResearchPlan.status→rejected, no research/no replan; leaving/reconnect never cancels or fails active run |
+| BR3.4 | policy | Planning failure | Terminal failed + failure_code=plan_failed/failure_stage=planning/retry_allowed=true, safe reason; no approval card/executable work; no completed label |
 | BR3.5 | constraint | RunEvent/SSE | Durable monotonic per-run sequence; payload_summary canonical unchanged; replay; terminal event closes |
 | BR3.6 | authorization | SSE cursor | HMAC-SHA256 cursor with run binding and `SBDC_CURSOR_SECRET`; invalid/foreign 400; ahead 409; gap replay |
 | BR3.7 | policy | External calls | Explicit timeouts/bounded retries with backoff; no unapproved fallback; explicit limitations; stopped on permanent outage |
@@ -629,10 +697,10 @@ rules:
 | BR4.4 | authorization | Secrets/logs/errors | Credentials env/secret-store only; redact run IDs, cursors, secrets, raw inputs; safe errors |
 | BR4.5 | policy | Auditor | Findings, max two rework cycles, classifications, never verify unsupported claim |
 | BR4.6 | constraint | Evidence/partial output | Preserve partial output/evidence read-only on stop/fail; retry preserves prior state |
-| BR5.1 | constraint | Idempotency | Scoped keys, request fingerprint, replay/409, 24h/run-deletion expiry, no cached partial delete failure |
+| BR5.1 | constraint | Idempotency | Scoped keys, request fingerprint, replay/409; run-scoped records removed on delete; createRun records expire 24h only; no cached partial delete failure |
 | BR5.2 | constraint | Crash consistency | Atomic acknowledged steps, reconcile uncommitted work, serialize transitions |
 | BR5.3 | constraint | Retry/reconnect | Completed tool/worker task not re-executed or re-carded |
-| BR6.1 | authorization | Owner deletion | Capability-authorized coordinated deletion; active revocation; 503 partial cleanup, no false success |
+| BR6.1 | authorization | Owner deletion | Capability-authorized durable RunDeletionRecord/tombstone; immediate active revocation; ordered cleanup/restart recovery; 503 partial; 401 deleted-capability mapping (404 only non-run resources); no false success |
 | BR6.2 | policy | Retention/privacy | Keep until owner deletion/no auto expiry; no undisclosed transmission or silent unapproved provider |
 | BR7.1 | policy | Report | Four separated sections, citations, limitations notice, ≥10 distinct sources for completed |
 | BR7.2 | policy | PDF export | Only completed outcomes/eligible report of authorized run; explicit error, no false success |
@@ -640,4 +708,4 @@ rules:
 | BR7.4 | policy | Testability | Deterministic external doubles, no keys/network in suite; live checks separate optional |
 | BR7.5 | calculation | Duration | Measure monotonic completion duration; no uptime/throughput SLO claims |
 | BR7.6 | constraint | Event stream | Progressive real events; no completion before terminal event; details lazy/replayable |
-| BR7.7 | policy | Reopen/read | Return authoritative state/report/evidence/reason by capability; no new execution |
+| BR7.7 | policy | Reopen/read | Authoritative state incl. failure_code/retry_allowed, report/evidence/reason; 401 invalid/deleted capability; no new execution |
