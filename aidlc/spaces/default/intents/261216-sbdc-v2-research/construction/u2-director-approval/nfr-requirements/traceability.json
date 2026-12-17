@@ -1,0 +1,16 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u2-director-approval",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.8, NFR1.9, NFR1.10, NFR1.11, NFR1.12" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.6, NFR2.7, NFR2.8, NFR2.9, NFR2.10" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.6, NFR3.7" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.8, NFR4.9, NFR4.10, NFR4.11, NFR4.12, NFR4.13, NFR4.14" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.5, NFR5.6, NFR5.7" },
+    { "id": "NFR6", "status": "N/A", "target": "U2 has no user-facing UI/browser surface; accessibility, themes, and responsive behavior are owned by U6 (u6-research-desk-ui)" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.5, NFR7.6, NFR7.7, NFR7.8" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.7, NFR8.8, NFR8.9, NFR8.10, NFR8.11" }
+  ],
+  "reverse": []
+}
