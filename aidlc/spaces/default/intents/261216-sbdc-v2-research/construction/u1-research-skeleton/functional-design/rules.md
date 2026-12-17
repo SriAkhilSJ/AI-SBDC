@@ -388,7 +388,7 @@ rules:
     source: [FR19, NFR1]
 
   - id: BR4.4
-    statement: Credentials and secrets are never exposed; logs/errors redact sensitive data while contract-required authenticated SSE content and U6's approved browser capability history index remain permitted.
+    statement: Credentials and secrets are never leaked in logs/errors/URLs/telemetry; contract-required authenticated SSE content is permitted, and U6's local history index stores the actual bearer run capability in browser persistent storage as an explicit authorization-secret exception with documented persistent-storage risk and controls.
     category: authorization
     applies_to: ProviderGateway credentials, structured logging, error responses, telemetry
     trigger: Configuration is loaded or any log/error/response/telemetry is produced.
@@ -402,13 +402,19 @@ rules:
       source content. Contract-required authenticated SSE envelopes/payloads are permitted for
       progressive delivery/replay: `RunEvent.run_id` in stream data, the SSE run-bound cursor as
       frame `id` (never logged), progressive `MessagePayload` text deltas, `EvidencePayload`
-      url/title/retrieved_at/excerpt, and `ReportSectionPayload` content deltas. U6's
-      contract-approved local history index of opaque run capabilities in browser storage is
-      explicitly allowed under its constraints (never URLs, DOM, logs, or sample data); browser
-      storage forbids provider credentials/Authorization secrets. Return safe plain-language
-      errors with no stack traces, internal paths, credentials, or raw IDs. Error-facing client
-      fields never leak another run's data.
-    violation_behavior: Fail closed on missing/invalid secret config; redact or omit sensitive values in logs/errors/telemetry; never return stack traces/secrets/full run IDs in errors; never strip contract-required SSE/report/evidence fields or block U6's approved capability history index.
+      url/title/retrieved_at/excerpt, and `ReportSectionPayload` content deltas. Provider
+      credentials and raw `Authorization` headers are never stored in browser storage. U6's
+      contract-approved local history index is the explicit exception: it stores the actual
+      256-bit bearer run capability (not a non-authorizing reference) plus safe label/status
+      metadata in same-origin persistent browser storage solely for reopening/reconciling history,
+      acknowledging that origin-access XSS could steal and reuse it until cleanup. Controls:
+      same-origin storage only, no third-party scripts/analytics/iframes, safe text rendering,
+      capability never in URLs/query/history/referrer/cookies/DOM text/logs/telemetry/sample data,
+      transmitted only as `Authorization: Bearer` to the configured runtime origin, and removed
+      only after successful `POST /runs/delete` 200. Return safe plain-language errors with no
+      stack traces, internal paths, credentials, or raw IDs. Error-facing client fields never leak
+      another run's data.
+    violation_behavior: Fail closed on missing/invalid secret config; redact or omit sensitive values in logs/errors/telemetry; never return stack traces/secrets/full run IDs in errors; never strip contract-required SSE/report/evidence fields or block U6's approved capability history index; never store provider credentials/raw Authorization headers or a non-authorizing reference pretending to authorize reopening in U6 browser storage.
     source: [FR19, NFR1, NFR7]
 
   - id: BR4.5
@@ -703,7 +709,7 @@ rules:
 | BR4.1 | constraint | ToolInvocation | Stable invocation_id; queued/running/completed/error in place; no fake percentage |
 | BR4.2 | constraint | Evidence registry | Provenance, dedup, independence, conflicts, claim links; no mock presented as verified real research |
 | BR4.3 | authorization | Tools/provider | Safe read-only public-web access; block unsafe/private/local targets; untrusted content; no external writes |
-| BR4.4 | authorization | Secrets/logs/errors | Credentials env/secret-store only; logs/errors redact run IDs, cursors, secrets, raw inputs; contract-required SSE content and U6 history index permitted |
+| BR4.4 | authorization | Secrets/logs/errors | Credentials env/secret-store only; logs/errors redact run IDs/cursors/secrets/raw inputs; contract-required authenticated SSE content permitted; U6 local history index stores actual bearer capability in same-origin persistent browser storage as explicit exception (risk/controls documented), never provider credentials |
 | BR4.5 | policy | Auditor | Findings, max two rework cycles, classifications, never verify unsupported claim |
 | BR4.6 | constraint | Evidence/partial output | Preserve partial output/evidence read-only on stop/fail; retry preserves prior state |
 | BR5.1 | constraint | Idempotency | Scoped keys, request fingerprint, replay/409; run-scoped records removed on delete; createRun records expire 24h only; no cached partial delete failure |
