@@ -49,7 +49,7 @@ U1 uses a single-owner bearer-capability model, strict server-side validation, s
 ## CSRF, XSS, Headers, and CORS
 
 - Bearer capabilities are sent explicitly in the `Authorization` header and no cookie session exists, so cookie-based CSRF is not an authentication path. The API never sets authentication cookies and requires `Idempotency-Key` on mutating POSTs.
-- Responses are JSON (`application/json`) or contract PDF bytes (`application/pdf` with `Content-Disposition: attachment`); no HTML is rendered by U1, and the UI (U6) is responsible for safe text rendering. `X-Content-Type-Options: nosniff` is set. Run-scoped JSON responses and errors use `Cache-Control: no-store`. CORS is not wildcard; if the separate frontend origin requires CORS, only an explicit configured origin without credentials is permitted; default is no cross-origin access.
+- Responses are JSON (`application/json`) or contract PDF bytes (`application/pdf` with `Content-Disposition: attachment`); no HTML is rendered by U1, and the UI (U6) is responsible for safe text rendering. `X-Content-Type-Options: nosniff` is set. `Cache-Control: no-store` is set on **every response that can carry a raw run capability or run data**, including `POST /runs` and `POST /runs/retry` responses, their idempotent replays, all run-scoped JSON responses, errors, and PDF exports. CORS is not wildcard; if the separate frontend origin requires CORS, only an explicit configured origin without credentials is permitted; default is no cross-origin access.
 
 ## Logging, Errors, and Redaction
 
