@@ -5,11 +5,12 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 ## 1. Global Interaction Rules
 
 - **Single continuous conversation:** all interaction happens inline in the Research Desk conversation. No separate research dashboard, no navigation away from the active conversation, no centered narrow column. Hero appears only for empty/new research and is hidden once a conversation starts.
-- **Single-flight actions:** `Send`, `Approve plan`, `Reject plan / Revise idea`, `Try again`, `Resume`, `Export PDF`, and `Delete run` ignore duplicate activation while pending and never create duplicate runs, executions, tool calls, or cards. Repeated requests are idempotent or safely rejected.
+- **Single-flight actions:** `Send`, `Approve plan`, `Reject plan / Revise idea`, `Try again`, `Resume research`, `Export PDF`, and `Delete run` ignore duplicate activation while pending and never create duplicate runs, executions, tool calls, or cards. Repeated requests are idempotent or safely rejected.
+- **One active run per conversation:** while a run is planning, awaiting approval, researching, auditing, or reconnecting, the composer fields and `Send` are disabled with explanatory text; only after a terminal outcome does the composer re-enable for a new research run. This prevents accidental concurrent execution in the single-conversation MVP.
 - **State truthfulness:** UI shows real backend states/events; never simulates progress or fake percentages. Research is not marked complete until a terminal event; `Stopped with limitations` and `Failed` never show report/PDF actions or `Completed` labels.
 - **Progressive disclosure defaults:** research activity summary visible with detailed logs collapsed; evidence source link, retrieval date, excerpt preview visible with raw excerpt/technical metadata collapsed; Auditor summary visible with reasoning details expandable. Use native `<details>/<summary>` or buttons with `aria-expanded` and Enter/Space keyboard support.
 - **Focus rules:** sending keeps focus predictable; validation moves focus to first invalid field; blocking errors receive focus/alert announcement; plan rejection returns focus to composer; terminal outcome moves focus to outcome heading or announces via live region; dialogs trap focus and return it to their trigger on close; streaming deltas never steal focus or re-announce every token.
-- **Live announcements:** one polite status region announces meaningful state changes only (`Planning`, `Awaiting approval`, stage changes, tool queued/running/completed/error, reconnect/resume, Auditor cycle count, terminal outcome). Blocking errors use an inline alert region; no token-by-token announcements.
+- **Live announcements:** one polite status region announces meaningful conversation state changes only (`Building your research plan`, `Plan awaiting approval`, `Researching`, `Auditor checking`, `Reconnecting`, tool queued/running/completed/error, reconnect/resume, Auditor cycle count, and exact terminal outcome). History status updates use separate labels (`Planning`, `Awaiting approval`, `In progress`, `Completed`, `Completed with limitations`, `Stopped with limitations`, `Failed`, `Rejected`). Blocking errors use an inline alert region; no token-by-token announcements.
 - **Theme:** one header button toggles between `Switch to light theme` and `Switch to dark theme`; resolution saved preference → system `prefers-color-scheme` → dark fallback; preference stored in `localStorage` key `sbdc.theme`; no settings page or additional theme control.
 - **Privacy of identifiers:** full run IDs/bearer tokens never appear in visible labels, sample data, logs, or telemetry; UI labels runs with idea summary/date/status.
 - **Keyboard map:** Tab/Shift+Tab navigates visible controls in DOM order; Enter/Space activates buttons; Escape closes drawers/dialogs and returns focus to trigger; native details toggles via Enter/Space; no keyboard traps; skip link is first focusable element.
@@ -46,7 +47,7 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 | Breakpoint | Behaviour |
 |---|---|
 | mobile (320–767px) | Single-column stacked conversation; sidebar hidden behind `Menu` drawer/top strip; no horizontal overflow; 44px targets |
-| tablet (768–1023px) | Compact/collapsible sidebar; conversation gets wider spacing (24px padding) |
+| tablet (768–1023px) | Fixed 260px sidebar (existing desktop behavior); history visible and reachable; conversation gets 24px padding |
 | desktop (1024–1439px) | Expanded minimal 260px sidebar; 32px conversation padding; full-width left-aligned conversation |
 | large desktop (1440px+) | Same structure with comfortable padding; avoid a new dashboard grid |
 
@@ -104,7 +105,7 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 | Breakpoint | Behaviour |
 |---|---|
 | mobile (<768px) | Replaced by top strip/menu; drawer overlay with focus trap and focus-return |
-| tablet (768–1023px) | Compact/collapsible sidebar; history rows wrap gracefully |
+| tablet (768–1023px) | Fixed 260px sidebar; history rows wrap gracefully; no collapse control |
 | desktop (≥1024px) | 260px visible minimal sidebar; only brand, New research, HISTORY |
 
 ### Accessibility
@@ -143,6 +144,7 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 | selected | Active row highlight + `aria-current="true"` | current conversation |
 | non-terminal | Status `Planning`, `Awaiting approval`, or `In progress`, row reopenable | run active/pending |
 | terminal | `Completed`, `Completed with limitations`, `Stopped with limitations`, `Failed`, or `Rejected` | run ended |
+| failed-planning | Status `Failed` with error text and `Try again`; new planning attempt links to failed attempt using preserved idea/objectives/constraints/place and never restarts/mutates the failed run | planning failure |
 
 ### Props / Inputs
 
@@ -153,6 +155,7 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 | current | boolean | no | false | Active conversation marker |
 | onOpen | function | yes | — | Reopen read-only/current run view |
 | onDelete | function | yes | — | Open Delete confirmation dialog |
+| onRetryPlanning | function | no | — | Required for failed-planning rows: creates a new planning attempt linked to the failed attempt with preserved inputs; never restarts or mutates the failed run |
 
 ### Responsive Behaviour
 
@@ -167,8 +170,8 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 | Requirement | Implementation |
 |---|---|
 | ARIA role | List item/button semantics; status pill is text + icon |
-| Keyboard interaction | Enter/Space opens row; Delete action Tab-reachable and Enter/Space activates |
-| Label / aria-label | `Open research run: <label> — <status>`; `Delete research run: <label>` |
+| Keyboard interaction | Enter/Space opens row; Delete action Tab-reachable and Enter/Space activates; failed-planning row exposes Tab-reachable `Try again` that starts a new linked planning attempt |
+| Label / aria-label | `Open research run: <label> — <status>`; `Delete research run: <label>`; failed-planning retry `Try again for failed planning run: <label>` |
 | Contrast ratio | Status text meets AA; never color-only |
 | Screen reader | Announces label + status; status changes via polite region |
 | Focus management | Focus preserved on row after dialog cancel; next logical row focused or New research after deletion |
@@ -177,7 +180,8 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 
 ```jsx
 <HistoryItem label="Protein snacks idea · 16 Dec" status="In progress"
-  onOpen={() => openRun(run)} onDelete={() => askDelete(run)} />
+  onOpen={() => openRun(run)} onDelete={() => askDelete(run)}
+  onRetryPlanning={status === 'Failed' ? () => retryPlanning(run) : undefined} />
 ```
 
 ## ThemeToggleButton
@@ -291,7 +295,10 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 | place-required | Inline prompt "Which place is this idea for? Add a place so no default market is assumed."; Place field focused; idea/objectives/constraints preserved; no run created | submit when place is needed and missing |
 | invalid | Field-level error text, `aria-invalid`, content preserved, no run created | empty/whitespace/over-limit submit |
 | submitting | Send disabled/busy indicator; duplicate disabled | valid Send in flight |
-| planning | User message persisted; composer still available for context? Show planning in conversation | after Send |
+| planning | Preserve submitted input; composer fields and Send disabled; explanation "Building your research plan…" | after Send until plan ready/failure |
+| awaiting-approval | Composer remains disabled; user can `Approve plan` or `Reject plan / Revise idea` in the plan block | plan awaiting approval |
+| researching / auditor-checking / reconnecting | Composer remains disabled; explanation "Research in progress. You can start a new research run after this one finishes." | active run executing/reworking/reconnecting |
+| terminal | Composer fields and Send re-enable for a new research run; prior run remains available in history/report | Completed, Completed with limitations, Stopped with limitations, Failed, or Rejected |
 | collapsed mobile | Remains accessible at bottom with 44px controls | mobile viewport |
 
 ### Props / Inputs
@@ -303,7 +310,7 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 | constraints | string | no | `""` | 0–2,000 chars |
 | place | string | no | `""` | 0–200 chars; never defaulted |
 | onSubmit | function | yes | — | Receives validated context; single-flight |
-| disabled | boolean | no | false | While submitting duplicate prevention |
+| disabled | boolean | no | false | Prevents duplicate submits and disables composer while an active run is in planning, awaiting approval, executing/auditing/reconnecting |
 
 ### Responsive Behaviour
 
@@ -397,7 +404,7 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 |---|---|---|
 | planning | Director loading steps and status | after Send/retry |
 | researching | Streamed text, activity steps, tool cards, evidence | after approval |
-| reconnecting | Banner `Connection lost. Reconnecting... No duplicate run will be created.` + Resume | stream drop |
+| reconnecting | Banner `Connection lost. Reconnecting to your research run… No duplicate run will be created.` + `Resume research` | stream drop |
 | partial | Partial results retained with limitation notice | source failure |
 | complete | Terminal event received; report/outcome actions appear | run completed/stopped/failed |
 
@@ -612,19 +619,21 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 | completed-with-limitations | Outcome `Completed with limitations`; prominent limitations notice above Verified findings; Export PDF + New research | FR10 limitation criteria pass |
 | stopped-with-limitations | Outcome `Stopped with limitations`; reason/gaps; Review collected evidence + New research; no report/PDF | insufficient evidence/critical failure |
 | failed | Outcome `Failed`; reason; optional Review collected evidence + New research; no report/PDF | technical/runtime failure |
+| failed-planning | Outcome `Failed` with planning-failure reason; `Try again` creates a new linked planning attempt with preserved inputs; no report/PDF or approval card | planning failure before executable work |
 | rejected | Outcome `Rejected`; no execution; composer focus | plan rejection |
 
 ### Props / Inputs
 
 | Prop | Type | Required | Default | Description |
 |---|---|---|---|---|
-| outcome | enum | yes | — | completed/completed-with-limitations/stopped-with-limitations/failed/rejected |
+| outcome | enum | yes | — | completed/completed-with-limitations/stopped-with-limitations/failed/failed-planning/rejected |
 | reason | string | no | — | Required for stopped/failed/rejected |
 | reportSections | Section[] | no | — | Four sections for completed variants |
 | citations | Citation[] | no | — | Linked evidence metadata |
 | onExportPdf | function | no | — | Only for completed variants |
 | onReviewEvidence | function | no | — | Read-only evidence view for stopped/failed when evidence exists |
 | onNewResearch | function | yes | — | Return to empty hero/composer |
+| onRetryPlanning | function | no | — | For failed-planning outcome: creates a new planning attempt linked to the failed attempt using preserved inputs; never restarts/mutates failed run |
 
 ### Responsive Behaviour
 
@@ -667,7 +676,7 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 | plan-failed | Alert "Could not generate a research plan - provider unavailable." + `Try again` | planning failure |
 | provider-error | Alert "Research paused - could not reach the AI provider." + `Try again` | recoverable provider failure |
 | blocked-sources | Inline limitation `N sources unavailable - reported as limitations.` | source blocked/rate-limited/timeout |
-| reconnect | Banner "Connection lost. Reconnecting... No duplicate run will be created." + `Resume` | stream drop |
+| reconnect | Banner "Connection lost. Reconnecting to your research run… No duplicate run will be created." + `Resume research` | stream drop |
 
 ### Props / Inputs
 
@@ -675,7 +684,7 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 |---|---|---|---|---|
 | kind | enum | yes | — | validation/plan-failed/provider-error/blocked-sources/reconnect |
 | message | string | yes | — | Exact plain-language copy |
-| actionLabel | string | no | — | `Try again`/`Resume`/`Reconnect` |
+| actionLabel | string | no | — | `Try again`/`Resume research` |
 | onAction | function | no | — | Safe recovery; idempotent/no duplicate run |
 | partialOutputPreserved | boolean | no | false | Shows retained output note |
 
@@ -692,7 +701,7 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 |---|---|
 | ARIA role | `role="alert"` for blocking errors; `role="status"`/polite for reconnect/limitation |
 | Keyboard interaction | Action reachable by Tab; Enter/Space activates |
-| Label / aria-label | Button label states action (`Try again`, `Resume`) |
+| Label / aria-label | Button label states action (`Try again`, `Resume research`) |
 | Contrast ratio | AA warning/error/status colors with icon + text |
 | Screen reader | Announces error and recovery; partial output note available |
 | Focus management | Blocking error focuses alert/error or announces; safe recovery returns focus after action if appropriate |
@@ -811,11 +820,11 @@ Grounded in `wireframes.md`, `user-flow.md`, `stories.md`, `requirements.md`, `t
 | Breakpoint | Shell / Sidebar | Conversation | Composer | Cards/Dialogs | Global rules |
 |---|---|---|---|---|---|
 | Compact phone 320–767px | Top strip with brand, `Menu`, theme button, `+ New research`; drawer overlay focus-trapped; close returns to Menu | Single column, full width, 16px padding; hero hidden after first turn | Bottom-anchored, stacked fields, 44px targets | Full-width inline cards; modal fits with scroll; no horizontal overflow | 44×44 targets, 8px spacing; no fixed-width content causing overflow |
-| Tablet 768–1023px | Compact/collapsible sidebar; history readable; no hover-only actions | Full-width left-aligned conversation, 24px padding | Bottom-anchored; multi-column compact optional within form label order | Inline cards; source previews wrap | Touch/keyboard targets; no horizontal overflow |
-| Desktop 1024–1439px | Expanded minimal 260px sidebar (brand, New research, HISTORY) | Full-width left-aligned beside sidebar, 32px padding; no centered narrow column | Bottom-anchored spanning conversation width | Inline cards; dialogs centered | Hover/focus actions always keyboard accessible; no symmetric side gaps |
-| Large desktop 1440px+ | Same sidebar, comfortable padding | Same full-width layout; only prose blocks may cap ~760px, left-aligned | Same composer spanning available width | Same inline patterns | No dashboard grid/new layout model; validate breakpoints against existing app.css |
+| Tablet 768–1023px | Fixed 260px sidebar (preserves existing `>=768px` behavior); history visible; no hover-only actions | Full-width left-aligned conversation, 24px padding | Bottom-anchored; helper labels visible; disabled while active run | Inline cards; source previews wrap | Validated against existing `app.css` two-range CSS; any conflict recorded as specific override, no new navigation pattern |
+| Desktop 1024–1439px | Fixed 260px sidebar (brand, New research, HISTORY) | Full-width left-aligned beside sidebar, 32px padding; no centered narrow column | Bottom-anchored spanning conversation width | Inline cards; dialogs centered | Hover/focus actions always keyboard accessible; no symmetric side gaps |
+| Large desktop 1440px+ | Same fixed 260px sidebar, comfortable padding | Same full-width layout; only prose blocks may cap ~760px, left-aligned | Same composer spanning available width | Same inline patterns | No dashboard grid/new layout model |
 
-**Validation note:** these ranges are design targets; implementation validates them against existing Research Desk CSS/layout and adjusts breakpoints if the layout requires without changing the chat-first structure.
+**Validation note:** the existing `u1-shell/src/styles/app.css` uses phone `<768px` and desktop `>=768px` with a fixed 260px sidebar. Refined targets preserve that two-range behavior (`320–767`, `768–1023`, `1024–1439`, `1440+` are spacing/width targets only); no tablet collapse control is added. Validate concrete padding/width overrides against the existing stylesheet and record any specific override without changing the chat-first structure.
 
 ## 4. Progressive Disclosure Defaults
 

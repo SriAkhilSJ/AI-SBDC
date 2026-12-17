@@ -17,7 +17,11 @@ Grounded in the approved `wireframes.md`, `user-flow.md`, `stories.md`, `require
 | `--radius` | `14px` | Card/composer/panel radius; small controls use 8px; pills use 999px |
 | Focus rule | `outline: 2px solid var(--accent-ring); outline-offset: 2px` | Keep for all `:focus-visible` states |
 | Font stack | `"Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif` | Keep; no new font or icon dependency |
-| Responsive baseline | Phone `< 768px`, desktop `>= 768px` | Extend/validate refined targets without replacing the existing layout approach |
+| Responsive baseline | Phone `< 768px`, desktop `>= 768px` with fixed `260px` sidebar above it | Preserve existing two-range behavior: `<768px` uses the accessible mobile drawer/top strip; `>=768px` keeps the fixed 260px sidebar; refine padding/targets only |
+| `.feed` | Centered `780px` column with `margin: 0 auto` | **Override:** remove centered max-width and auto margins; use available conversation width, left-aligned |
+| `.hero` | Centered with `max-width: 560px` | **Override:** left-align the hero; no centered text; only the paragraph/prose block may use a ~760px reading measure while staying left-aligned |
+| `.composer`, `.stream`, `.result` | Capped at `760px` | **Override:** remove 760px caps; span the available conversation width |
+| `.save-notice`, `.partial-badge`, `.block-error`, `.block-degradation`, `.place-chip`, `.next-steps`, `.chart-track` | Hard-coded light-theme colors | **Override:** replace hard-coded colors with semantic theme tokens (`--surface`, `--border-strong`, `--text`, `--text-soft`, `--warn-soft`, `--danger-soft`, `--accent-soft`, etc.) and verify readability/contrast in light and dark themes |
 
 ## 2. Semantic Token Table
 
@@ -49,7 +53,7 @@ All tokens live as CSS custom properties in the existing stylesheet approach (e.
 | `--radius` | `14px` | `14px` | Cards, composer, plan block |
 | `--radius-pill` | `999px` | `999px` | Status pills, citation markers |
 
-**Contrast validation gate (must be tested and pass before implementation sign-off):** the listed token pairs are design targets, not claimed verified results. Before implementation sign-off, measure and pass: normal text ≥ `4.5:1`, large text ≥ `3:1`, UI components/control boundaries and graphical objects ≥ `3:1` (use `--border-strong`, not decorative `--border`, for input/button/menu/toggle/card control boundaries), and the 2px focus outline ≥ `3:1` against adjacent colors. Test at minimum these foreground/background pairs in both themes: `--text`/`--bg`, `--text`/`--surface`, `--text-soft`/`--bg`, `--text-soft`/`--surface`, `--text-inverse`/`--accent`, `--accent`/`--bg`, `--accent-ring`/`--bg`, `--accent-ring`/`--surface`, `--border-strong`/`--bg`, `--border-strong`/`--surface`, `--warn`/`--warn-soft`, `--danger`/`--danger-soft`, and `--success`/`--bg`. Status is always conveyed by text + icon/shape, never color alone. Record measured ratios in implementation sign-off and accessibility verification; any pair below threshold must be corrected before sign-off.
+**Contrast validation gate (must be tested and pass before implementation sign-off):** the listed token pairs are design targets, not claimed verified results. Before implementation sign-off, measure and pass: normal text ≥ `4.5:1`, large text ≥ `3:1`, UI components/control boundaries and graphical objects ≥ `3:1` (use `--border-strong`, not decorative `--border`, for input/button/menu/toggle/card control boundaries), and the 2px focus outline ≥ `3:1` against adjacent colors. Test at minimum these foreground/background pairs in both themes: `--text`/`--bg`, `--text`/`--surface`, `--text`/`--bg-soft`, `--text`/`--surface-raised`, `--text-soft`/`--bg`, `--text-soft`/`--surface`, `--text-soft`/`--bg-soft`, `--text-soft`/`--surface-raised`, `--text-inverse`/`--accent`, `--accent`/`--bg`, `--accent`/`--surface`, `--accent-ring`/`--bg`, `--accent-ring`/`--surface`, `--accent-ring`/`--bg-soft`, `--accent-ring`/`--surface-raised`, `--border-strong`/`--bg`, `--border-strong`/`--surface`, `--border-strong`/`--bg-soft`, `--border-strong`/`--surface-raised`, `--warn`/`--warn-soft`, `--danger`/`--danger-soft`, `--danger`/`--surface-raised`, and `--success`/`--bg`; also test every text, icon, status, link, focus-ring, and control-boundary token used on dialogs, menus, sidebar rows, delete actions, and status surfaces against its actual background. Status is always conveyed by text + icon/shape, never color alone. Record measured ratios in implementation sign-off and accessibility verification; any pair below threshold must be corrected before sign-off.
 
 ## 3. Typography Scale
 
@@ -68,7 +72,7 @@ The existing Inter/system font stack is retained. Avoid all-caps paragraphs; upp
 
 - Spacing scale: `4, 8, 12, 16, 24, 32, 48px`.
 - Conversation padding: 16px mobile, 24px tablet, 32px desktop; conversation uses available width (no centered narrow column or symmetric side gaps); only individual prose blocks such as hero paragraph may cap readability around 760px while staying left-aligned.
-- Sidebar: 260px desktop expanded, compact/collapsible at tablet, top strip + accessible drawer at mobile; contains navigation (`New research`) and research history only.
+- Sidebar: fixed `260px` at every width `>= 768px` (tablet, desktop, large desktop), with history visible and reachable; mobile `<768px` uses top strip + accessible drawer; contains navigation (`New research`) and research history only. No new collapse control is required; validated against existing `u1-shell/src/styles/app.css` two-range behavior (`phone <768`, `desktop >=768` plus fixed 260px sidebar). If implementation validation finds a conflict at 768–1023px, record the specific override rather than silently introducing a new navigation pattern.
 - Composer: bottom-anchored, spans available conversation width, 12–16px internal padding, visible labels/helper and accessible Send button.
 - Radii: 8px compact controls/inputs, 14px cards/composer/plan/inline blocks, pill for status/citations.
 - Minimum touch target: 44×44px; at least 8px spacing between adjacent interactive targets.
