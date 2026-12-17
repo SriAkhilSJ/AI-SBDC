@@ -104,32 +104,42 @@ paths:
       operationId: streamRunEvents
       summary: Stream durable RunEvents over SSE with replay and live continuation
       description: >-
-        Produces text/event-stream. Each frame uses id=<sequence>,
-        event=<event_type>, and data=<JSON RunEvent>. Replays persisted events
-        with sequence greater than the cursor (Last-Event-ID takes precedence
-        over after_sequence when both are valid; default cursor 0), then
-        continues live. Stream closes after the terminal event; reconnecting to
-        a terminal run replays missing persisted events after the cursor and
-        closes. Clients ignore duplicate sequence numbers; a gap requires
-        reconnect/replay from the last accepted sequence. RunEvent payload and
-        event_type schemas are pinned in C-01/S-02.
+        Produces text/event-stream. Each frame uses id=<run-bound opaque
+        cursor>, event=<event_type>, and data=<canonical JSON RunEvent>. The
+        cursor binds (run capability, sequence) with a server-keyed HMAC and is
+        the only accepted replay cursor; a bare sequence integer is not accepted
+        as a cursor. Replays persisted events with sequence after the cursor
+        (Last-Event-ID takes precedence over cursor when both are supplied;
+        omitting both replays from the beginning), then continues live. Stream
+        closes after the terminal event; reconnecting to a terminal run replays
+        missing persisted events after the cursor and closes. Foreign or
+        malformed cursors fail with 400 validation_error before streaming;
+        cursors ahead of the durable log fail with 409 invalid_state. Clients
+        ignore duplicate sequence numbers; a gap requires reconnect/replay from
+        the last accepted cursor. RunEvent payload and event_type schemas are
+        pinned in C-01/S-02; data.payload is the persisted payload_summary
+        emitted unchanged.
       parameters:
-        - name: after_sequence
+        - name: cursor
           in: query
           required: false
           schema:
-            type: integer
-            minimum: 0
-            default: 0
+            type: string
+          description: >-
+            Opaque run-bound cursor previously delivered as the SSE id field.
+            Must verify against the authorized run capability; foreign or
+            malformed cursors are rejected with 400 validation_error.
         - name: Last-Event-ID
           in: header
           required: false
           schema:
-            type: integer
-            minimum: 0
+            type: string
+          description: >-
+            Standard SSE resume cursor (same opaque run-bound cursor format).
+            Takes precedence over the cursor query parameter when present.
       responses:
         '200':
-          description: SSE stream (RunEvent frame and payload schemas in C-01/S-02).
+          description: SSE stream (RunEvent frame and payload schemas in C-01/S-02; id is the run-bound cursor).
           content:
             text/event-stream:
               schema:
@@ -186,6 +196,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RejectResult'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedRun'
         '404':
@@ -214,6 +226,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RetryRunResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedRun'
         '404':
@@ -229,10 +243,12 @@ paths:
       description: >-
         Coordinates deletion through U2, U3, U4, and U5 repository ports. Only a
         complete success response confirms deletion. Partial or failed deletion
-        returns 503 internal_error (retryable true, recovery_action retry_delete)
-        and leaves remaining records retryable; repeating the request continues
-        cleanup idempotently. The client removes its local history reference
-        only after a 200 success.
+        returns 503 deletion_incomplete (retryable true, recovery_action
+        retry_delete) and leaves remaining records retryable; partial/failed
+        deletion outcomes are NOT cached for idempotent replay, so repeating
+        the request with the same Idempotency-Key resumes cleanup. Only terminal
+        success (200) is cached and replayed for the same key. The client
+        removes its local history reference only after a 200 success.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       responses:
@@ -242,6 +258,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DeleteResult'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/UnauthorizedRun'
         '404':
@@ -251,16 +269,19 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
-          $ref: '#/components/responses/InternalError'
+          $ref: '#/components/responses/PartialDeletionError'
   /runs/pdf-export:
     post:
       operationId: exportReportPdf
       summary: Export the completed report to PDF through U5 PdfExportAdapter
       description: >-
-        Only completed or completed_with_limitations runs are eligible; the
-        report must belong to the authorized run. U1 invokes U5
-        PdfExportAdapter/PdfExport, which calls the Vercel-side V2 endpoint
-        (C-10). Returns PDF bytes on success or the V2 error envelope on
+        Requires report_id and is eligible only for completed or
+        completed_with_limitations runs; the report must belong to the
+        authorized run (missing/unknown/foreign returns 404 not_found). U1
+        invokes U5 PdfExportAdapter/PdfExport with run_id, report_id, and
+        optional depth; U5 re-validates ownership/eligibility and calls the
+        internal Vercel-side V2 endpoint (C-10) using the shared internal
+        secret header. Returns PDF bytes on success or the V2 error envelope on
         failure; a renderer failure never claims success.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -360,7 +381,10 @@ components:
         24h or until run deletion, whichever is first. Duplicate identical
         payload replays the original response; concurrent duplicates are
         serialized or return 409 conflict with retryable true; same key with a
-        different payload returns 409 conflict non-retryable.
+        different payload returns 409 conflict non-retryable. Partial/failed
+        deletion (503 deletion_incomplete) is NOT cached as a replay outcome:
+        retrying with the same key re-attempts deletion of remaining records
+        until terminal success; only terminal success is cached and replayed.
   responses:
     ValidationError:
       description: Malformed JSON, missing/malformed required header, or invalid parameter syntax (400).
@@ -387,19 +411,25 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorEnvelope'
     Conflict:
-      description: Idempotency key reused with a different payload or concurrent duplicate conflict (409).
+      description: Idempotency key reused with a different payload or concurrent duplicate conflict (409 conflict).
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorEnvelope'
     InvalidState:
-      description: Operation is not valid in the current lifecycle state (409 invalid_state).
+      description: Operation is not valid in the current lifecycle state (409 invalid_state) or stale plan_version on approval (409 plan_version_conflict).
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorEnvelope'
     InvalidStateOrCursor:
-      description: Invalid lifecycle state or cursor ahead of the durable event log (409).
+      description: Invalid lifecycle state or cursor ahead of the durable event log (409 invalid_state).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    PartialDeletionError:
+      description: Partial or failed run deletion (503 deletion_incomplete, retryable true, recovery_action retry_delete); not cached for replay, retry with the same key resumes cleanup.
       content:
         application/json:
           schema:
@@ -535,7 +565,7 @@ components:
           const: 2
         state:
           type: string
-          enum: [checking, resolved, stopped]
+          enum: [checking, rework, resolved, stopped]
         summary:
           type: string
     RunInputs:
@@ -628,7 +658,11 @@ components:
     PdfExportRequest:
       type: object
       additionalProperties: false
+      required: [report_id]
       properties:
+        report_id:
+          type: string
+          description: Must belong to the authorized run and name an export-eligible report; missing/unknown returns 404 not_found, mismatched/foreign returns 404 not_found, non-eligible state returns 409 invalid_state.
         depth:
           type: string
           enum: [short, deep]
@@ -740,7 +774,7 @@ components:
       properties:
         code:
           type: string
-          enum: [validation_error, unauthorized_run, not_found, conflict, invalid_state, plan_failed, provider_unavailable, provider_timeout, rate_limited, source_blocked, source_timeout, pdf_unavailable, internal_error]
+          enum: [validation_error, unauthorized_run, not_found, conflict, invalid_state, plan_version_conflict, deletion_incomplete, plan_failed, provider_unavailable, provider_timeout, rate_limited, source_blocked, source_timeout, pdf_unavailable, internal_error]
         message:
           type: string
         retryable:
@@ -772,10 +806,16 @@ info:
   description: >-
     Durable ordered RunEvent stream owned by U1 ResearchOrchestrator and
     exposed by U1 RunGateway as SSE at GET /api/v2/runs/events. Frames use
-    id=<sequence>, event=<event_type>, data=<JSON RunEvent>. Clients ignore
-    duplicate sequence numbers; gaps trigger safe reconnect/replay from the
-    last accepted sequence. Payloads are safe bounded summaries with no
-    secrets, credentials, raw bearer IDs in logs, or raw personal input.
+    id=<run-bound opaque cursor>, event=<event_type>, data=<canonical JSON
+    RunEvent>. The cursor binds the authorized run capability and sequence with
+    a server-keyed HMAC; foreign or malformed cursors fail with 400
+    validation_error before streaming. RunEvent.sequence is strictly monotonic
+    per run starting at 1; durable payload_summary stores the canonical
+    serialized RunEvent.payload JSON and SSE data emits that persisted payload
+    unchanged for both live delivery and replay. Clients ignore duplicate
+    sequence numbers; gaps trigger safe reconnect/replay from the last accepted
+    cursor. Payloads are safe bounded summaries with no secrets, credentials,
+    raw bearer IDs in logs, or raw personal input.
 servers:
   runtime:
     url: '{runtimeHost}/api/v2'
@@ -858,6 +898,11 @@ components:
           type: string
           description: Stable tool invocation ID present on tool events and equal to payload.invocation_id.
         payload:
+          description: >-
+            Canonical bounded payload object selected by event_type. Durable
+            RunEvent.payload_summary stores the canonical serialized JSON of
+            this object; SSE data emits the stored serialization unchanged for
+            live delivery and replay.
           oneOf:
             - $ref: '#/components/schemas/StatusPayload'
             - $ref: '#/components/schemas/PlanPayload'
@@ -904,7 +949,7 @@ components:
       properties:
         code:
           type: string
-          enum: [validation_error, unauthorized_run, not_found, conflict, invalid_state, plan_failed, provider_unavailable, provider_timeout, rate_limited, source_blocked, source_timeout, pdf_unavailable, internal_error]
+          enum: [validation_error, unauthorized_run, not_found, conflict, invalid_state, plan_version_conflict, deletion_incomplete, plan_failed, provider_unavailable, provider_timeout, rate_limited, source_blocked, source_timeout, pdf_unavailable, internal_error]
         message:
           type: string
         retryable:
@@ -1166,13 +1211,91 @@ Owner: each interface's declared owning Unit. All calls are synchronous in-proce
 ```yaml
 contract: sbdc-v2-inprocess-interfaces
 version: 2.0.0
-owner_units: [U1, U2, U3, U4, U5, U7]
+owner_units: [U1, U2, U3, U4, U5]
 rules:
   - Only the declared owning Unit reads or writes its entities.
   - Cross-Unit database table access is forbidden.
   - Durable writes complete before any lifecycle transition is acknowledged.
   - RunEvent sequence is strictly monotonic per run starting at 1; U1 persists the RunEvent before SSE delivery.
   - EventSink.append is the only path for U2-U5 progress events; it returns after durable persistence.
+  - RunEvent.payload_summary stores the canonical serialized JSON of the RunEvent.payload object; live and replay SSE data emit that stored serialization unchanged.
+types:
+  CreateRunResult:
+    description: Result of creating a new linked planning run from a failed planning attempt.
+    required: [run_id, lifecycle_state, history_status, created_at, retry_of_failed_attempt]
+    fields:
+      run_id: { type: string, description: "New opaque run capability returned once" }
+      lifecycle_state: { type: string, enum: [planning, submitted] }
+      history_status: { type: string, enum: [Planning] }
+      created_at: { type: string, format: date-time }
+      retry_of_failed_attempt: { type: boolean, const: true }
+  CapabilityExecutionSummary:
+    required: [capability, status, usable_evidence, evidence_record_ids, limitations]
+    fields:
+      capability: { type: string, enum: [market_intelligence, competitor_intelligence] }
+      status: { type: string, enum: [queued, running, completed, partial, error] }
+      usable_evidence: { type: boolean }
+      evidence_record_ids: { type: array, items: { type: string } }
+      limitations: { type: array, items: { type: string } }
+  WorkerExecutionSummary:
+    required: [run_id, market, competitor]
+    fields:
+      run_id: { type: string }
+      market: { $ref: "#/types/CapabilityExecutionSummary" }
+      competitor: { $ref: "#/types/CapabilityExecutionSummary" }
+  ClaimClassification:
+    required: [claim_id, text, classification, verification_status, evidence_ids]
+    fields:
+      claim_id: { type: string }
+      text: { type: string }
+      classification: { type: string, enum: [verified, estimate, assumption, unknown] }
+      verification_status: { type: string, enum: [verified, partially_supported, unsupported] }
+      evidence_ids: { type: array, items: { type: string } }
+      finding_ids: { type: array, items: { type: string } }
+  AuditFindingResult:
+    required: [finding_id, claim_id, cycle, issue_type, required_evidence, status]
+    fields:
+      finding_id: { type: string }
+      claim_id: { type: string }
+      cycle: { type: integer, minimum: 0, maximum: 2 }
+      issue_type: { type: string }
+      required_evidence: { type: string }
+      status: { type: string, enum: [open, resolved, unresolved] }
+  AuditResult:
+    required: [run_id, outcome_recommendation, cycle_count, classifications, findings, critical_failure]
+    fields:
+      run_id: { type: string }
+      outcome_recommendation: { type: string, enum: [COMPLETED, COMPLETED_WITH_LIMITATIONS, STOPPED_WITH_LIMITATIONS, FAILED] }
+      cycle_count: { type: integer, minimum: 0, maximum: 2 }
+      classifications: { type: array, items: { $ref: "#/types/ClaimClassification" } }
+      findings: { type: array, items: { $ref: "#/types/AuditFindingResult" } }
+      critical_failure: { type: boolean }
+      summary: { type: string }
+  PdfExportResult:
+    required: [export_id, report_id, filename, status, content_type]
+    fields:
+      export_id: { type: string }
+      report_id: { type: string }
+      filename: { type: string }
+      status: { type: string, enum: [succeeded, failed] }
+      content_type: { type: string, enum: [application/pdf] }
+      pdf_bytes: { type: string, format: binary }
+      error: { $ref: "#/types/ErrorDetail" }
+  ErrorDetail:
+    required: [code, message, retryable]
+    fields:
+      code: { type: string, enum: [validation_error, unauthorized_run, not_found, conflict, invalid_state, plan_version_conflict, deletion_incomplete, plan_failed, provider_unavailable, provider_timeout, rate_limited, source_blocked, source_timeout, pdf_unavailable, internal_error, unauthorized_caller] }
+      message: { type: string }
+      retryable: { type: boolean }
+      recovery_action: { type: string, enum: [retry, resume, start_new_research, review_evidence, retry_delete, check_configuration] }
+  DeletionResult:
+    required: [unit, deleted_categories, remaining_categories, complete]
+    fields:
+      unit: { type: string, description: "Owning Unit or 'all' for U1 coordination aggregate" }
+      deleted_categories: { type: array, items: { type: string } }
+      remaining_categories: { type: array, items: { type: string } }
+      complete: { type: boolean }
+      error: { type: string }
 interfaces:
   EventSink:
     contract_id: C-02
@@ -1207,8 +1330,9 @@ interfaces:
         signature: "approvePlan(run_id, plan_version?) -> ApprovalDecision"
         invariants:
           - Requires lifecycle_state awaiting_approval; no execution before explicit persisted approval.
+          - When plan_version is supplied it must equal ResearchPlan.plan_version; a stale/mismatched plan_version returns 409 plan_version_conflict.
           - Duplicate approval is idempotent and starts no second execution.
-          - ApprovalDecision is persisted through U1's single ApprovalDecision repository port.
+          - ApprovalDecision is persisted through U1's single ApprovalDecision repository port and records the exact plan_version decided.
       - name: rejectPlan
         signature: "rejectPlan(run_id) -> ApprovalDecision"
         invariants:
@@ -1282,7 +1406,7 @@ interfaces:
         signature: "exportPdf(run_id, report_id, depth) -> PdfExportResult"
         rules:
           - Eligible only for completed/completed_with_limitations; verifies report_id belongs to authorized run.
-          - Persists PdfExport lifecycle status; calls V2 PDF endpoint C-10 with V2 payload; returns PDF bytes or explicit error.
+          - Persists PdfExport lifecycle status; calls V2 PDF endpoint C-10 with V2 payload and X-SBDC-Internal-Token from server-side SBDC_PDF_ADAPTER_SECRET; returns PDF bytes or explicit error.
           - Never returns a PDF or false success for stopped, failed, or nonterminal runs.
       - name: getPdfExport
         signature: "getPdfExport(run_id) -> PdfExport?"
@@ -1293,19 +1417,15 @@ interfaces:
     method:
       name: deleteByRun
       signature: "deleteByRun(run_id) -> DeletionResult"
-      returns:
-        unit: string
-        deleted_categories: string[]
-        complete: boolean
-        error: string?
     rules:
       - Each provider Unit deletes only its owned run-scoped entities through its own repository port.
       - U1 invokes U2, U3, U4, and U5 deletion ports for user-requested deletion and retention cleanup.
-      - Partial failure is reported explicitly, leaves remaining records retryable, and never claims success until every provider reports complete.
-      - Repeated deletion is idempotent and continues cleanup of remaining records.
+      - Partial failure is reported explicitly, leaves remaining_categories non-empty, and never claims success until every provider reports complete true.
+      - Repeated deletion is idempotent and continues cleanup of remaining records; partial/failed deletion outcomes are not cached for idempotent replay.
   QualificationConsumer:
     contract_id: C-22
-    owner: U7
+    consumer: U7
+    contract_owner: "each owning Unit (U1-U6)"
     consumes:
       - C-01 V2 HTTP and SSE contract
       - C-02 to C-09 in-process interfaces through declared boundaries and deterministic doubles
@@ -1314,6 +1434,7 @@ interfaces:
       - C-13 to C-17 repository ports through real adapter boundary checks
     rules:
       - Adds no runtime API and no product features.
+      - U7 is the qualification consumer only and owns no domain entity or domain contract.
       - Owns deterministic AT-01 to AT-10 qualification, CI quality gates, security/config checks, and packaging.
 ```
 
@@ -1330,6 +1451,17 @@ rules:
   - Repository interfaces live with the owning Unit; adapters are the only SQL access path.
   - Durable writes complete before state transitions are acknowledged.
   - No direct cross-Unit table reads or writes.
+  - "RunEvent.payload_summary stores the canonical serialized JSON of the structured RunEvent.payload object; live and replay SSE data emit that stored serialization unchanged."
+types:
+  DeletionResult:
+    description: Unified per-Unit/coordinator deletion result matching the in-process DeletionPort contract.
+    required: [unit, deleted_categories, remaining_categories, complete]
+    fields:
+      unit: { type: string }
+      deleted_categories: { type: array, items: { type: string } }
+      remaining_categories: { type: array, items: { type: string } }
+      complete: { type: boolean }
+      error: { type: string }
 repositories:
   RunRepository:
     contract_id: C-13
@@ -1352,11 +1484,12 @@ repositories:
       - "listRunEventsAfter(run_id, sequence) -> RunEvent[]"
       - "getLatestRunEvent(run_id) -> RunEvent?"
       - "getActiveRun() -> ResearchRun?"
-      - "deleteByRun(run_id) -> DeletionCounts"
+      - "deleteByRun(run_id) -> DeletionResult"
     constraints:
       - Unique run_id on ResearchRun.
       - Unique (run_id, sequence) on RunEvent.
       - RunEvent.sequence assigned atomically per run in the same transaction as append.
+      - RunEvent.payload_summary stores the canonical serialized JSON of RunEvent.payload; SSE data emits that stored serialization unchanged on live delivery and replay.
       - Terminal lifecycle states have no outgoing execution transitions.
       - At most one active run per conversation (single-conversation MVP) enforced by U1.
   PlanRepository:
@@ -1364,15 +1497,18 @@ repositories:
     owner: U2
     entities: [ResearchPlan, PlanTask]
     fields:
-      ResearchPlan: [plan_id, run_id, status, created_at]
+      ResearchPlan: [plan_id, run_id, plan_version, status, created_at]
       PlanTask: [plan_task_id, plan_id, title, description, capability, sequence, status]
     methods:
       - "createPlan(plan: ResearchPlan, tasks: PlanTask[]) -> ResearchPlan"
       - "getPlanByRun(run_id) -> ResearchPlan?"
+      - "getCurrentPlanVersion(run_id) -> integer?"
       - "updatePlanStatus(plan_id, status) -> ResearchPlan"
       - "listTasks(plan_id) -> PlanTask[]"
-      - "deleteByRun(run_id) -> DeletionCounts"
+      - "deleteByRun(run_id) -> DeletionResult"
     constraints:
+      - ResearchPlan.plan_version starts at 1 and increments by 1 whenever a plan is revised or regenerated for the run; PlanView, PlanPayload, and ApprovePlanRequest use the persisted plan_version.
+      - A stale ApprovePlanRequest.plan_version returns 409 plan_version_conflict; ApprovalDecision records the exact plan_version decided.
       - PlanTask.capability is constrained to mandatory market_intelligence and competitor_intelligence values.
       - Unique (plan_id, sequence) on PlanTask.
   WorkerExecutionRepository:
@@ -1386,7 +1522,7 @@ repositories:
       - "saveExecution(execution) -> Execution"
       - "listExecutionsByRun(run_id) -> Execution[]"
       - "updateExecution(execution_id, status, attempt, error, evidence_record_ids, retry_state, finished_at) -> Execution"
-      - "deleteByRun(run_id) -> DeletionCounts"
+      - "deleteByRun(run_id) -> DeletionResult"
     constraints:
       - evidence_record_ids reference EvidenceRegistry-owned EvidenceRecord IDs only; no duplicated evidence content.
   ToolInvocationRepository:
@@ -1399,7 +1535,7 @@ repositories:
       - "recordInvocation(invocation: ToolInvocation) -> ToolInvocation"
       - "updateInvocation(invocation_id, status, summary, error, finished_at) -> ToolInvocation"
       - "listInvocationsByRun(run_id) -> ToolInvocation[]"
-      - "deleteByRun(run_id) -> DeletionCounts"
+      - "deleteByRun(run_id) -> DeletionResult"
     constraints:
       - invocation_id is stable for the logical tool invocation; updates reuse the same card identity.
   EvidenceRepository:
@@ -1417,7 +1553,7 @@ repositories:
       - "getEvidenceByRun(run_id) -> EvidenceRecord[]"
       - "getClaimsByRun(run_id) -> { claim: Claim, links: ClaimEvidenceLink[] }[]"
       - "countDistinctSources(run_id) -> integer"
-      - "deleteByRun(run_id) -> DeletionCounts"
+      - "deleteByRun(run_id) -> DeletionResult"
     constraints:
       - Unique evidence_id, claim_id, link_id.
       - dedup_key prevents repeated copies of one source from counting as independent corroboration; independence_key records independence grouping; conflict_status remains visible.
@@ -1435,7 +1571,7 @@ repositories:
       - "createReworkCycle(cycle: ReworkCycle) -> ReworkCycle"
       - "completeReworkCycle(rework_id, outcome, completed_at) -> ReworkCycle"
       - "listReworkCycles(run_id) -> ReworkCycle[]"
-      - "deleteByRun(run_id) -> DeletionCounts"
+      - "deleteByRun(run_id) -> DeletionResult"
     constraints:
       - cycle_number and cycle are bounded to maximum 2; no third rework cycle is persisted.
   ReportRepository:
@@ -1452,7 +1588,7 @@ repositories:
       - "createPdfExport(export: PdfExport) -> PdfExport"
       - "updatePdfExportStatus(export_id, status, generated_at) -> PdfExport"
       - "getPdfExportByReport(report_id) -> PdfExport?"
-      - "deleteByRun(run_id) -> DeletionCounts"
+      - "deleteByRun(run_id) -> DeletionResult"
     constraints:
       - Exactly four ReportSection rows per Report with section_type in verified_findings, estimates, assumptions, unknowns_limitations.
       - PdfExport exists only for reports whose outcome is COMPLETED or COMPLETED_WITH_LIMITATIONS.
@@ -1578,7 +1714,15 @@ defaults:
 url_policy:
   allowed_schemes: [https, http]
   blocked_schemes: [file, ftp, data, javascript, gopher, ws, wss, mailto]
-  blocked_targets: [localhost, 127.0.0.0/8, ::1, link-local, RFC1918 private ranges, CGNAT, cloud metadata IPs, internal DNS suffixes]
+  blocked_targets:
+    - localhost
+    - "127.0.0.0/8"
+    - "::1"
+    - link-local
+    - "RFC1918 private ranges"
+    - CGNAT
+    - "cloud metadata IPs"
+    - "internal DNS suffixes"
   redirects:
     revalidate_each_hop: true
     max_redirects: 5
@@ -1602,7 +1746,7 @@ rules:
 
 ### C-10 — V2 PDF Vercel Endpoint and Existing Renderer Adapter (`U5`)
 
-Owner: U5. Consumer: U5 Python `PdfExportAdapter` (runtime-side), with U6 calling the runtime export command through U1 RunGateway. Hosting: existing Next.js/Vercel app; existing `POST /api/report/pdf` remains untouched. The endpoint is stateless: it validates the V2 payload, performs no run lookup or mutation, and renders only the supplied payload; authorization and outcome/report eligibility are enforced by U1 RunGateway and U5 before the call. The adapter must not fabricate V1 template fields (`sector`, `economics`, `regulation`, `charts`) or return a PDF when rendering fails.
+Owner: U5. Consumer: U5 Python `PdfExportAdapter` (runtime-side), with U6 calling the runtime export command through U1 RunGateway. Hosting: existing Next.js/Vercel app; existing `POST /api/report/pdf` remains untouched. The endpoint is stateless and internal-only: U5 Python `PdfExportAdapter` validates run/report ownership and export eligibility before calling it; the endpoint requires a shared internal authentication secret (`SBDC_PDF_ADAPTER_SECRET`, configured server-side on both the Python runtime and the Vercel project) in the `X-SBDC-Internal-Token` header, rejects missing/invalid tokens with 401 `unauthorized_caller`, and is never callable unauthenticated. The secret is never logged or returned to clients. The endpoint validates the V2 payload and renders only the supplied payload; it performs no run lookup or mutation. The adapter must not fabricate V1 template fields (`sector`, `economics`, `regulation`, `charts`) or return a PDF when rendering fails.
 
 ```yaml
 openapi: 3.1.0
@@ -1611,10 +1755,16 @@ info:
   version: 2.0.0
   description: >-
     U5-owned Vercel-side V2 PDF endpoint in the preserved Next.js/Vercel app.
-    Stateless render-only endpoint: no run lookup, no persistence, no run
-    capability required. Existing POST /api/report/pdf is left untouched.
+    Stateless internal-only render endpoint protected by the shared server-side
+    secret SBDC_PDF_ADAPTER_SECRET in the X-SBDC-Internal-Token header; no
+    unauthenticated public invocation. U5 Python adapter validates run/report
+    ownership and export eligibility before calling; endpoint performs no run
+    lookup, no persistence. The secret is never logged or returned to clients.
+    Existing POST /api/report/pdf is left untouched.
 servers:
   - url: /api/v2
+security:
+  - InternalSecret: []
 paths:
   /report/pdf:
     post:
@@ -1651,6 +1801,8 @@ paths:
                 format: binary
         '400':
           $ref: '#/components/responses/PdfValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedCaller'
         '413':
           description: Payload exceeds 2 MiB JSON body limit; V2 error envelope with validation_error.
           content:
@@ -1662,7 +1814,22 @@ paths:
         '503':
           $ref: '#/components/responses/PdfUnavailable'
 components:
+  securitySchemes:
+    InternalSecret:
+      type: apiKey
+      in: header
+      name: X-SBDC-Internal-Token
+      description: >-
+        Shared server-side secret from SBDC_PDF_ADAPTER_SECRET, configured on
+        both the Python runtime and the Vercel project. Missing/invalid token
+        returns 401 unauthorized_caller. Never logged or returned to clients.
   responses:
+    UnauthorizedCaller:
+      description: Missing or invalid X-SBDC-Internal-Token (401 unauthorized_caller).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
     PdfValidationError:
       description: Invalid V2 PDF payload (400 malformed JSON or 422 schema/field validation).
       content:
@@ -1683,7 +1850,12 @@ components:
       properties:
         run_id:
           type: string
-          description: Opaque run capability passed for report metadata; never logged in full.
+          description: >-
+            Opaque run capability passed only over the authenticated internal
+            server-to-server call by U5 Python PdfExportAdapter after U5
+            validates run/report ownership and export eligibility; never logged
+            in full or returned to clients. Endpoint validates it matches
+            report_id context but performs no DB lookup.
         report_id:
           type: string
         outcome:
@@ -1756,7 +1928,7 @@ components:
           properties:
             code:
               type: string
-              enum: [validation_error, pdf_unavailable, internal_error]
+              enum: [validation_error, unauthorized_caller, pdf_unavailable, internal_error]
             message:
               type: string
             retryable:
@@ -1785,6 +1957,7 @@ Renderer adapter mapping rules:
 | `not_found` | 404 | false | Deleted/unknown run or resource not available to the authorized capability |
 | `conflict` | 409 | false or true (concurrent duplicate conflict true) | Idempotency key reused with a different payload, or concurrent duplicate still in flight |
 | `invalid_state` | 409 | false | Operation invalid in current lifecycle state (for example approve when not awaiting_approval, PDF export when not completed/completed_with_limitations, retry when not a failed planning attempt) |
+| `plan_version_conflict` | 409 | false | Approval supplied a stale or mismatched `plan_version`; persisted ResearchPlan.plan_version is authoritative |
 | `plan_failed` | Terminal SSE `plan_failed` / RunState `failure_code`; not an HTTP error response | false | Planning failure before executable work; terminal `failed` with planning-failure reason; no approval card or research work |
 | `provider_unavailable` | 502 when surfaced at HTTP boundary; otherwise terminal/limitation reason | true for outage/5xx/network; false for auth/configuration | LLM/web upstream unavailable; auth/config error uses `retryable: false` and `recovery_action: check_configuration` |
 | `provider_timeout` | 504 when surfaced at HTTP boundary; otherwise terminal/limitation reason | true | Provider call timed out after bounded attempts |
@@ -1792,11 +1965,12 @@ Renderer adapter mapping rules:
 | `source_blocked` | Not an HTTP error response; recorded limitation/event reason | false | Unsafe URL blocked by policy or source inaccessible; reported as limitation |
 | `source_timeout` | Not an HTTP error response; recorded limitation/event reason | false | Source fetch timed out; reported as limitation |
 | `pdf_unavailable` | 503 | true | U5 Vercel renderer unavailable, failed, or timed out |
-| `internal_error` | 500 (500/503 for delete partial failure) | true only for safe retry/cleanup (`recovery_action: retry` or `retry_delete`) | Unexpected runtime failure or incomplete deletion; message is safe, no stack traces/secrets/raw IDs |
+| `deletion_incomplete` | 503 | true (`recovery_action: retry_delete`) | Partial/failed run deletion with remaining_categories; not cached for idempotent replay so retry with the same key resumes cleanup |
+| `internal_error` | 500 | true only for safe retry (`recovery_action: retry`) | Unexpected runtime failure; message is safe, no stack traces/secrets/raw IDs |
 
 - **Safe error envelope:** `{ "error": { "code", "message", "retryable", "recovery_action"?, "fields"? } }`; `message` is plain-language; `fields[]` may appear on `validation_error` to drive field-level UI errors. Responses and logs never contain stack traces, raw run IDs, provider credentials, raw user input, or untrusted page content.
 - **SSE terminal events:** `plan_failed`, `run_rejected`, `run_completed`, `run_stopped`, and `run_failed` are terminal. `run_stopped` and `run_failed` payloads carry the safe failure/limitation reason; `plan_failed` carries `failure_code: plan_failed`, `message`, `retryable`, and `retry_allowed: true`; `run_rejected` carries the rejection decision and performs no research. No HTTP error is used for a terminal run outcome once the run exists.
-- **Idempotency scope and retention:** `Idempotency-Key` is required on mutating POSTs. Scope is `(operation, run capability)` for run-scoped commands and `(createRun, key)` for run creation. Keys/results are retained for 24 hours or until run deletion, whichever is first (create-run records 24 hours). Identical payload duplicates replay the original response (including the same newly created run capability for create/retry/PDF export); concurrent duplicates are serialized, or return 409 `conflict` with `retryable: true` if the first is still in flight; the same key with a different payload returns 409 `conflict` with `retryable: false`. Deletion and PDF export are covered by the same idempotency rules.
+- **Idempotency scope and retention:** `Idempotency-Key` is required on mutating POSTs. Scope is `(operation, run capability)` for run-scoped commands and `(createRun, key)` for run creation. Keys/results are retained for 24 hours or until run deletion, whichever is first (create-run records 24 hours). Identical payload duplicates replay the original response (including the same newly created run capability for create/retry/PDF export); concurrent duplicates are serialized, or return 409 `conflict` with `retryable: true` if the first is still in flight; the same key with a different payload returns 409 `conflict` with `retryable: false`. Deletion and PDF export are covered by the same idempotency rules, with one explicit exception: partial/failed deletion responses (503 `deletion_incomplete`) are NOT cached as replay outcomes. Retrying deletion with the same key re-attempts cleanup of remaining records; only terminal deletion success (200) is cached and replayed for that key.
 - **Timeouts/retries:** LLM attempt timeout 30s, maximum 3 attempts total (2 retries) for transient failures only, backoff 500ms then 1s plus jitter. Web search/fetch attempt timeout 15s, maximum 3 attempts total (2 retries) for transient failures only, backoff 250ms then 500ms plus jitter; no retry for blocked URLs or 4xx except 429. PDF render server-side timeout 120s within the existing 150s client abort. Retry ownership lives at ProviderGateway/ResearchTooling only; callers do not add nested retries, and total wait is bounded by `attempts × timeout + backoff sum` per logical external operation. Defaults are configurable server-side but pinned and tested in the contract tests.
 
 ## Contract Ownership Rules
@@ -1808,12 +1982,12 @@ Renderer adapter mapping rules:
 
 ## Contract Completeness / Cross-Boundary Invariants
 
-1. **Run selection and capability authentication:** the server identifies the target run solely from the opaque bearer capability on every run-scoped request; route paths remain run-agnostic and action-specific (`/api/v2/runs/state`, `/api/v2/runs/events`, `/api/v2/runs/plan/approve`, etc.), not `/runs/current`. U6 stores a local history index of opaque capabilities (plus safe label/status metadata) in browser storage only for reopening/reconciling history; it never puts the capability in the URL, history, referrer, DOM text, logs, or telemetry, never stores it in sample data, and removes the local reference only after a successful `POST /runs/delete`. Server state is authoritative over local history labels; reopening reconciles via `GET /runs/state` and `GET /runs/events?after_sequence=0`. Lost capability means the run cannot be reopened; no account recovery exists.
-2. **Per-run SSE sequence and replay:** sequence is strictly monotonic per run starting at 1, assigned atomically and persisted before delivery/acknowledgment. `Last-Event-ID` takes precedence over `after_sequence`; default cursor is 0. Clients ignore duplicate sequences, detect gaps and reconnect/replay from the last accepted sequence, and never mark a run complete before a terminal event. Reconnecting to a terminal run replays missing persisted events after the cursor and closes the stream. An invalid/ahead/foreign cursor fails before streaming (400/409/401); no silent skip or sequence reuse occurs. Terminal event set is closed (`plan_failed`, `run_rejected`, `run_completed`, `run_stopped`, `run_failed`).
-3. **Deletion ports and partial failure:** U1 coordinates user-requested deletion and retention cleanup by invoking U2, U3, U4, and U5 `deleteByRun` ports alongside U1-owned cleanup; each provider deletes only its own entities through its repository port. Deletion is idempotent; a complete success response is returned only when every provider reports complete, and `deleted_categories` confirms what was removed. Partial failure returns 503 `internal_error` (`retryable: true`, `recovery_action: retry_delete`) with remaining records retryable; the UI only reports "Research run deleted." after 200 success and otherwise keeps the run visible with the failure notice. Deletion removes `ResearchRun`, `ApprovalDecision`, `WorkflowCheckpoint`, `RunEvent`, plans/tasks, worker executions, `ToolInvocation`, evidence/claims/links, audit findings/rework cycles, report/sections, and PDF exports.
+1. **Run selection and capability authentication:** the server identifies the target run solely from the opaque bearer capability on every run-scoped request; route paths remain run-agnostic and action-specific (`/api/v2/runs/state`, `/api/v2/runs/events`, `/api/v2/runs/plan/approve`, etc.), not `/runs/current`. U6 stores a local history index of opaque capabilities (plus safe label/status metadata) in browser storage only for reopening/reconciling history; it never puts the capability in the URL, history, referrer, DOM text, logs, or telemetry, never stores it in sample data, and removes the local reference only after a successful `POST /runs/delete`. Server state is authoritative over local history labels; reopening reconciles via `GET /runs/state` and `GET /runs/events` (no cursor = replay from the beginning). Lost capability means the run cannot be reopened; no account recovery exists.
+2. **Per-run SSE sequence and replay:** sequence is strictly monotonic per run starting at 1, assigned atomically and persisted before delivery/acknowledgment. The SSE `id` value is a run-bound opaque cursor: it carries the sequence and an HMAC over `(run capability, sequence)` keyed by a server-side secret. Replay accepts only this cursor via `Last-Event-ID` or the `cursor` query parameter (`Last-Event-ID` takes precedence); bare integer cursors are not accepted. Before streaming, the server validates cursor format and run binding using the authorized run capability: malformed or foreign-run cursors fail with 400 `validation_error`; cursors ahead of the durable log fail with 409 `invalid_state`. Omitting both parameters replays from the beginning. Clients ignore duplicate sequences, detect gaps and reconnect/replay from the last accepted cursor, and never mark a run complete before a terminal event. Reconnecting to a terminal run replays missing persisted events after the cursor and closes the stream. Each durable `RunEvent.payload_summary` stores the canonical serialized JSON of `RunEvent.payload`; live and replay SSE `data` emit that stored serialization unchanged, and `event` equals `event_type`, so `id`, `event`, and `data` identify the same durable RunEvent. No silent skip or sequence reuse occurs. Terminal event set is closed (`plan_failed`, `run_rejected`, `run_completed`, `run_stopped`, `run_failed`).
+3. **Deletion ports and partial failure:** U1 coordinates user-requested deletion and retention cleanup by invoking U2, U3, U4, and U5 `deleteByRun` ports alongside U1-owned cleanup; each provider deletes only its own entities through its repository port and returns the shared `DeletionResult` (`unit`, `deleted_categories`, `remaining_categories`, `complete`, `error?`). Deletion is idempotent; a complete success response (200) is returned only when every provider reports `complete: true`, and `deleted_categories` confirms what was removed. Partial or failed deletion returns 503 `deletion_incomplete` (`retryable: true`, `recovery_action: retry_delete`) with non-empty `remaining_categories` and remaining records retryable; partial/failed delete outcomes are NOT cached for idempotent replay, so retrying with the same `Idempotency-Key` resumes cleanup until terminal success, which is then cached/replayed. The UI only reports "Research run deleted." after 200 success and otherwise keeps the run visible with the failure notice. Deletion removes `ResearchRun`, `ApprovalDecision`, `WorkflowCheckpoint`, `RunEvent`, plans/tasks, worker executions, `ToolInvocation`, evidence/claims/links, audit findings/rework cycles, report/sections, and PDF exports.
 4. **Error mapping and HTTP vs terminal events:** the table above deterministically maps codes to HTTP statuses; `plan_failed`, `source_blocked`, `source_timeout`, and terminal stop/failure reasons are surfaced in SSE terminal events / `RunState` rather than as HTTP errors for an already-created run. Error envelopes and logs never contain stack traces, raw run IDs, secrets, or raw user input; `fields[]` supports field-level validation (including `place_required` when place is needed and absent).
-5. **Idempotency scope, retention, and concurrency:** mutating POSTs are keyed by `Idempotency-Key` with the scope, retention (24h or until run deletion), replay-or-deterministic-409, and serialization rules above. `POST /runs/retry` creates one new linked run per key and never mutates the failed run; repeated export/delete requests replay or conflict without duplicate effects. One active run per conversation is enforced server-side by U1 in addition to lifecycle-state idempotency.
-6. **PDF eligibility, payload, and renderer boundary:** `POST /runs/pdf-export` is eligible only for `completed` (outcome `COMPLETED`) and `completed_with_limitations`; `stopped_with_limitations`, `failed`, `rejected`, and nonterminal states return 409 `invalid_state` and produce no report/PDF. U5 verifies `report_id` belongs to the authorized run and the authorized run capability is valid. The V2 payload preserves exactly the four report sections, citations/evidence references, `limitations_notice` (for `COMPLETED_WITH_LIMITATIONS`), and no fabricated template fields; the Vercel endpoint strictly validates (`additionalProperties: false`, 2 MiB limit), maps through the existing React PDF renderer's V2 input branch, leaves `/api/report/pdf` untouched, and returns `application/pdf` bytes/filename/content type on success or the V2 error envelope on failure. No PDF is claimed on renderer error; `PdfExport` status is persisted by U5.
+5. **Idempotency scope, retention, and concurrency:** mutating POSTs are keyed by `Idempotency-Key` with the scope, retention (24h or until run deletion), replay-or-deterministic-409, and serialization rules above. `POST /runs/retry` creates one new linked run per key and never mutates the failed run; partial/failed delete responses are not cached for replay (the same key resumes remaining cleanup), while terminal successful delete/export responses replay without duplicate effects. One active run per conversation is enforced server-side by U1 in addition to lifecycle-state idempotency.
+6. **PDF eligibility, payload, and renderer boundary:** `POST /runs/pdf-export` requires `report_id` and is eligible only for `completed` (outcome `COMPLETED`) and `completed_with_limitations`; `stopped_with_limitations`, `failed`, `rejected`, and nonterminal states return 409 `invalid_state` and produce no report/PDF. Missing/unknown or foreign `report_id` returns 404 `not_found`; U1 verifies the report belongs to the authorized run before invoking U5, and U5 re-validates that the report belongs to the run and is export-eligible. The V2 payload preserves exactly the four report sections, citations/evidence references, `limitations_notice` (for `COMPLETED_WITH_LIMITATIONS`), and no fabricated template fields. The Vercel endpoint is internal-only and requires the shared server-side secret `SBDC_PDF_ADAPTER_SECRET` in `X-SBDC-Internal-Token`; missing/invalid token returns 401 `unauthorized_caller`, and the secret is never logged or returned to clients. The endpoint strictly validates (`additionalProperties: false`, 2 MiB limit), maps through the existing React PDF renderer's V2 input branch, leaves `/api/report/pdf` untouched, and returns `application/pdf` bytes/filename/content type on success or the V2 error envelope on failure. No PDF is claimed on renderer error; `PdfExport` status is persisted by U5 against the exact report.
 7. **Provider/web reliability and nesting:** ProviderGateway and ResearchTooling own retry loops only; callers do not retry inside their calls. No silent fallback to an unapproved provider or data source; blocked/unavailable/timeout/rate-limited sources are recorded explicitly as limitations (`source_blocked`/`source_timeout`) and reflected in evidence/report sections. `RunEvent` payloads are safe bounded summaries without raw personal input or secrets.
 
 ## Open Questions
@@ -1823,4 +1997,4 @@ Renderer adapter mapping rules:
 | C-01 (`/api/v2` HTTP/SSE) | What deployed runtime HTTPS base URL and CORS/allowed-origin configuration will the Vercel frontend use? | Runtime/frontend deployment integration; resolves in Environment Provisioning / Infrastructure Design |
 | C-11 (`ProviderGateway`) | Which LLM provider/model credentials are available in the environment, and what live smoke check proves they work? | Live-provider smoke checks only; deterministic tests use doubles (NFR5) |
 | C-01 / C-03 (`CreateRunRequest.place`) | Exact condition under which a place is "needed" when absent from both the place field and idea text (e.g., always required for planning or derived/detected by the Director) | U2 planning prompt behavior and U6 S2A place-required prompt condition; resolves in Functional Design |
-| C-10 (Vercel V2 PDF endpoint) | Exact deployment routing for the new `POST /api/v2/report/pdf` route inside the existing Vercel project and any platform body-size limit interaction with the 2 MiB contract limit | U5 endpoint wiring; resolves in Infrastructure Design / Code Generation |
+| C-10 (Vercel V2 PDF endpoint) | Exact deployment routing for the new `POST /api/v2/report/pdf` route inside the existing Vercel project, provisioning the shared internal secret (`SBDC_PDF_ADAPTER_SECRET`) on both runtime and Vercel, and any platform body-size limit interaction with the 2 MiB contract limit | U5 endpoint wiring; resolves in Infrastructure Design / Environment Provisioning |
