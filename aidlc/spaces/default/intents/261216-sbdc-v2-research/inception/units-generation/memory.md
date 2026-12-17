@@ -4,6 +4,7 @@
 ## Interpretations
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 - 2026-12-17T07:51:18Z — Approved seven capability Units from decomposition plan: U1 walking-skeleton end-to-end runtime slice, U2 Director/Approval, U3 Workers/Evidence, U4 Auditor, U5 Reporting/PDF, U6 ResearchDeskUI (S1–S17 incl. S2A), U7 security/qualification packaging; topology-only DAG left economic order to Delivery Planning.
+- 2026-12-17T08:18:15Z — Revised Units Generation after Request Changes: added U2/U4/U5 run-scoped deletion ports/responsibilities and U1 deletion coordination/integration points plus US4.4 row; assigned Vercel-side V2 PDF endpoint/schema adapter to U5 with U6→U1→U5→existing renderer flow and U1 on US3.6; updated US4.1/U2/US4.3 rows; added failing 150 KB gzip budget gate to U7/U6; clarified U2–U5 service kind is design classification for embedded modules; clarified U1 owns ApprovalDecision repository/lifecycle while U2 edits approval use-cases through U1 port.
 
 ## Deviations
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->

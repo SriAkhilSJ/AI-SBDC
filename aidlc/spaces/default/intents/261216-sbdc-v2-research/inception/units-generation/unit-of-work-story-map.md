@@ -10,7 +10,7 @@ Grounded in `unit-of-work.md`, `unit-of-work-dependency.md`, `stories.md` (US1.1
 | US1.4 | U1; U2; U6 | Planning failure terminal failed, history Failed + error/Try again, no approval card/executable work, linked retry |
 | US1.5 | U1; U2; U6 | No execution before approval, persisted approval/restart resume, duplicate approval idempotent |
 | US1.6 | U1; U2; U6 | Reject status/returned composer/new run; no same-run re-plan; no cancel action/UI; leave/reconnect retains non-terminal status |
-| US2.1 | U1; U3; U4; U5; U6 | Real progressive streaming, tool cards queued/running/completed/error with stable invocation IDs, mandatory capabilities, measured duration |
+| US2.1 | U1; U2; U3; U4; U5; U6 | Real progressive streaming, tool cards queued/running/completed/error with stable invocation IDs, mandatory capabilities, dynamic plan capability assignment/no P1 automatic dependency, measured duration |
 | US2.2 | U1; U3; U6 | Reconnect/replay from last event, duplicate event ignore, restart resume from durable checkpoint, no duplicate runs/cards/tool calls |
 | US2.3 | U1; U3; U4; U6 | Explicit timeout/bounded retry, blocked/unavailable sources limitations, no unapproved fallback/fabrication, provider outage -> Stopped with limitations |
 | US3.1 | U3; U5; U6 | Evidence stable ID, URL/retrieval date/excerpt/claim link in PostgreSQL, citations/evidence details/read-only evidence |
@@ -18,11 +18,11 @@ Grounded in `unit-of-work.md`, `unit-of-work-dependency.md`, `stories.md` (US1.1
 | US3.3 | U1; U4; U6 | Auditor findings, cycle count max 2, rework requests, classification/no verified unsupported claims |
 | US3.4 | U1; U4; U5; U6 | Exact Completed / Completed with limitations / Stopped with limitations / Failed criteria, actions and history; never mislabel |
 | US3.5 | U4; U5; U6 | Four report sections, citations, no unsupported verified claims, ≥10 distinct sources, no dashboard grid |
-| US3.6 | U5; U6 | Export PDF only for completed outcomes; existing React PDF renderer via adapter; no V1 template dependency; keyboard-operable |
-| US4.1 | U1; U2; U3; U6 | PostgreSQL durable run/plan/approval/checkpoint/evidence/events; restart resume; concurrent run isolation |
+| US3.6 | U1; U5; U6 | Export PDF only for completed outcomes through U6 → U1 RunGateway → U5 PdfExportAdapter/Vercel-side V2 renderer endpoint → existing React PDF renderer; no V1 template dependency; keyboard-operable |
+| US4.1 | U1; U2; U3; U4; U5; U6 | PostgreSQL durable run/plan/approval/checkpoint/Auditor state/report metadata/evidence/events; restart resume; concurrent run isolation |
 | US4.2 | U1; U6 | Duplicate start/approve/retry/reconnect idempotent/rejected; no duplicate runs/tools/cards; preserve partial output |
-| US4.3 | U1; U3 | Input validation, safe public-web tools/URL restrictions, credential isolation/no logs/client storage, run-ID authorization negative tests |
-| US4.4 | U1; U3; U6 | First-run privacy disclosure, retention until owner deletion, per-run delete dialog/confirmation/failure, removes run/evidence/checkpoints/ToolInvocation/artifacts |
+| US4.3 | U1; U3; U7 | Input validation, safe public-web tools/URL restrictions, credential isolation/no logs/client storage, run-ID authorization negative tests; U1/U3 unit tests plus U7 integrated negative security tests |
+| US4.4 | U1; U2; U3; U4; U5; U6 | First-run privacy disclosure, retention until owner deletion, per-run delete dialog/confirmation/failure, coordinated deletion of run/approval/checkpoints/plans/evidence/ToolInvocation/audit/rework/report/PDF records via owning Unit ports with partial failure handling |
 | US4.5 | U6 | WCAG 2.1 AA keyboard/focus/contrast/40–44px targets/no overflow, theme toggle/resolution/persistence, hero/sidebar boundaries/S2A/S17 |
 | US4.6 | U1; U2; U3; U4; U5; U6; U7 | Deterministic test doubles at external boundaries; full workflow AT-01–AT-10 without keys/network |
 | US4.7 | U1; U2; U6 | History statuses, pending/executing visible/reopenable after restart, stopped/failed read-only evidence, New research returns hero |
