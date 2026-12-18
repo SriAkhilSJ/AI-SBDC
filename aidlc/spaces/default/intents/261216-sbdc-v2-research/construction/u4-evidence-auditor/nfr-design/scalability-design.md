@@ -4,7 +4,7 @@ Grounded in `functional-spec.md`, `rules.md` (BR1.3, BR1.4, BR3.1), `nfr-require
 
 ## Single-Owner Bounded U4 Envelope
 
-U4 is an embedded module in the single U1 runtime process over the shared PostgreSQL database; no separate compute, queue, cache, or horizontal scaling exists. Findings are bounded by claims × 3 cycles (0..2) × issue types and cycles by 2 rows per run. Queries (`list_findings_by_run`, `list_rework_cycles`) and deletes are `run_id`-scoped using existing foreign keys/unique constraints; no global history materialization or in-memory cache is kept across requests. The single-owner MVP claims no throughput, concurrency, or multi-tenant scaling SLO.
+U4 is an embedded module in the single U1 runtime process over the shared PostgreSQL database; no separate compute, queue, cache, or horizontal scaling exists. Findings are bounded by claims × 3 cycles (0..2) × issue types and cycles by 2 rows per run. Queries (`list_findings_by_run`, `list_rework_cycles`) and deletes are `run_id`-scoped; `rework_cycle` has a leading run-scoped unique index, while `audit_finding.run_id` is unindexed (acceptable only under the bounded single-owner MVP envelope), and no global history materialization or in-memory cache is kept across requests. The single-owner MVP claims no throughput, concurrency, or multi-tenant scaling SLO.
 
 ## Run-Scoped Storage and Deletion Footprint
 

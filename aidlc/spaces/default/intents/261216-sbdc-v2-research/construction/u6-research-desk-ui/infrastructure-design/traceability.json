@@ -18,6 +18,30 @@
     "NFR1.6",
     "NFR2.1",
     "NFR2.5",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR6.4",
+    "NFR6.5",
+    "NFR6.6",
+    "NFR6.7",
+    "NFR6.8",
+    "NFR6.9",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR7.5",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR8.6",
     "NFR2.2",
     "NFR2.3",
     "NFR2.4",
@@ -165,6 +189,76 @@
       "id": "NFR8.6",
       "status": "OK",
       "target": "cicd-pipeline.md#ci-pipeline-existing-u1shell-gates--u1u7-ciyml-baseline; monitoring-design.md#alerts; infrastructure-specification.md#operational-notes-and-limitations"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "N/A",
+      "target": "runtime-owned testability controls; U6 infra adds no new test runner/tooling"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "N/A",
+      "target": "runtime-owned testability controls; U6 infra adds no new test runner/tooling"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "N/A",
+      "target": "client-side accessibility/CSP/history controls are application-level; no infrastructure service change"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "N/A",
+      "target": "client-side accessibility/CSP/history controls are application-level; no infrastructure service change"
+    },
+    {
+      "id": "NFR6.5",
+      "status": "N/A",
+      "target": "client-side accessibility/CSP/history controls are application-level; no infrastructure service change"
+    },
+    {
+      "id": "NFR6.6",
+      "status": "N/A",
+      "target": "client-side accessibility/CSP/history controls are application-level; no infrastructure service change"
+    },
+    {
+      "id": "NFR6.8",
+      "status": "N/A",
+      "target": "client-side accessibility/CSP/history controls are application-level; no infrastructure service change"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "N/A",
+      "target": "client-side observability is in-app/live-region only; no hosted monitoring infrastructure"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "N/A",
+      "target": "client-side observability is in-app/live-region only; no hosted monitoring infrastructure"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "N/A",
+      "target": "client-side observability is in-app/live-region only; no hosted monitoring infrastructure"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "N/A",
+      "target": "runtime/CI-owned quality gate controls; U6 does not add tooling or change CI"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "N/A",
+      "target": "runtime/CI-owned quality gate controls; U6 does not add tooling or change CI"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "N/A",
+      "target": "runtime/CI-owned quality gate controls; U6 does not add tooling or change CI"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "N/A",
+      "target": "runtime/CI-owned quality gate controls; U6 does not add tooling or change CI"
     }
   ],
   "reverse": []

@@ -1,6 +1,6 @@
 # Infrastructure Specification — u5-reporting-pdf
 
-Grounded in U5 `nfr-design/` (`performance-design.md`, `security-design.md`, `scalability-design.md`, `reliability-design.md`, `observability-design.md`, `logical-components.md`), `functional-design/functional-spec.md`, `contract-summary.md` (C-09/C-10/C-17/C-21), U1 infrastructure baseline (`construction/u1-research-skeleton/infrastructure-design/`), and answered `infrastructure-design-questions.md` (Q1 = A).
+Grounded in U5 `nfr-design/` (`performance-design.md`, `security-design.md`, `scalability-design.md`, `reliability-design.md`, `observability-design.md`, `logical-components.md`), `functional-design/functional-spec.md`, `contract-summary.md` (C-09/C-10/C-17/C-21), shared inception `components.md`, U1 infrastructure baseline (`construction/u1-research-skeleton/infrastructure-design/`), and answered `infrastructure-design-questions.md` (Q1 = A).
 
 ## Deployment
 

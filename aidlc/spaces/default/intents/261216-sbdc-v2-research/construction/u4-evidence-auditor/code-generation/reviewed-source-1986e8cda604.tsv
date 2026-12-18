@@ -1,0 +1,4 @@
+manifest	13640d289c4141f1f9c752d2bec75f2441370c1934def444df8aeea15cc6cc71	-
+	services/research-runtime/app/adapters/u4_skeleton.py	100644	93ac16e1bde37b9e528654f4ac53c3ace937bd5ab02faf0ee43922dc007d8fbf
+	services/research-runtime/tests/bdd/test_u4_auditor_contract.py	100644	87ea89c0f67ee229b3d56cfbc967d164daea8b84eb8bc9b7a2d970c37f95637e
+	services/research-runtime/tests/unit/test_u4_evidence_auditor.py	100644	becb7dae463823e74a6daa16873daf341b97340648c3c0b9d6d282e6a9b8f03b

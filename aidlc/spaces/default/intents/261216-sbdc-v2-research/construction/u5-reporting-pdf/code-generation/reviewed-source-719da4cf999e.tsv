@@ -1,0 +1,12 @@
+manifest	933dbb149bbcc1ea263f5c01cc9119d706c8dd8089afd8ab52b351f52390ffe6	-
+	services/research-runtime/app/adapters/u5_skeleton.py	100644	6b35cbf7e128cf33b106b8d1fb83bf8dbcdaebea615cbd1a06cc00bb5c7400ca
+	services/research-runtime/tests/bdd/test_u5_reporting_pdf.py	100644	ca5dc6d74568e4313a3270024429aa3b85c985c581e0657029807c05344e47c2
+	services/research-runtime/tests/unit/test_pdf_adapter_boundary.py	100644	06a48de7a5e02eaab858182b2e600ed8d5da25aefabb9545f6f554ac3800eed4
+	services/research-runtime/tests/unit/test_report_composer.py	100644	cc92a77104d0151b089af6ea7024cd53033a69e544bbcbbc415fd13456900ff9
+	u2-research-api/.env.example	100644	1e33043df76c9ea3c641a6507429598dd04a6a2293d49e61e3ce8c004c37fd26
+	u2-research-api/app/api/[[...path]]/route.ts	100644	57d943f520f8a918b2070280b507a53f48150e37ab15210f24ad7396a0037900
+	u2-research-api/src/http/handlers.ts	100644	59064e3436458e3b607993e60299557fe42cef01ab8a396f5d60862ed792bfed
+	u2-research-api/src/report/pdf.ts	100644	8c71c3133dc6277f7a26936336d4e650010a7cf662914bab197d8d9ec3023799
+	u2-research-api/src/report/v2Pdf.ts	100644	b904dadf87549212463d88e548ed5158d1e0ad0aaefe117e8a1326751e1f6c9b
+	u2-research-api/tests/v2-pdf-render.spec.ts	100644	0bd51478786061a3a358205e6bea0d4c8695d420050eacc945f711e8f0b7d3a1
+	u2-research-api/tests/v2-pdf-route.spec.ts	100644	e2ad4e14e5d0823ec160809202a82e0d77e43f7bbba2c8bd72a2486ae886c54c

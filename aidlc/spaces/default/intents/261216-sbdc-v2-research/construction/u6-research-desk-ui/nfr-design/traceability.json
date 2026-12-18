@@ -2,23 +2,13 @@
   "stage": "nfr-design",
   "unit": "u6-research-desk-ui",
   "upstream_ids": [
-    "NFR4.1",
-    "NFR4.2",
-    "NFR4.3",
-    "NFR4.4",
-    "NFR4.5",
-    "NFR1.5",
-    "NFR1.1",
-    "NFR1.2",
-    "NFR1.3",
-    "NFR1.4",
-    "NFR1.6",
-    "NFR1.7",
-    "NFR2.1",
-    "NFR2.2",
-    "NFR2.3",
-    "NFR2.4",
-    "NFR2.5"
+    "NFR4.1", "NFR4.2", "NFR4.3", "NFR4.4", "NFR4.5",
+    "NFR1.5", "NFR1.1", "NFR1.2", "NFR1.3", "NFR1.4", "NFR1.6", "NFR1.7",
+    "NFR2.1", "NFR2.2", "NFR2.3", "NFR2.4", "NFR2.5",
+    "NFR5.1", "NFR5.2", "NFR5.3", "NFR5.4",
+    "NFR6.1", "NFR6.2", "NFR6.3", "NFR6.4", "NFR6.5", "NFR6.6", "NFR6.7", "NFR6.8", "NFR6.9",
+    "NFR7.1", "NFR7.2", "NFR7.3", "NFR7.4", "NFR7.5",
+    "NFR8.1", "NFR8.2", "NFR8.3", "NFR8.4", "NFR8.5", "NFR8.6"
   ],
   "coverage": [
     {
@@ -105,6 +95,126 @@
       "id": "NFR2.5",
       "status": "OK",
       "target": "reliability-design.md#failure-recovery-and-deletion-safety; u1-shell/src/v2/ResearchDeskUI.tsx; u1-shell/src/v2/V2Dialogs.tsx"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/tests/v2/*"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/tests/v2/*"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/tests/v2/*"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/tests/v2/*"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/src/v2/*"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/src/v2/*"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/src/v2/V2Conversation.tsx"
+    },
+    {
+      "id": "NFR6.4",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/tests/v2/*"
+    },
+    {
+      "id": "NFR6.5",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/src/v2/*"
+    },
+    {
+      "id": "NFR6.6",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/src/v2/*"
+    },
+    {
+      "id": "NFR6.7",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/scripts/assert-bundle-budget.mjs"
+    },
+    {
+      "id": "NFR6.8",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/tests/v2/*"
+    },
+    {
+      "id": "NFR6.9",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/tests/v2/*"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "observability-design.md#live-announcement-design-nfr71; u1-shell/src/v2/LiveRegion.tsx"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "OK",
+      "target": "observability-design.md#status-presentation-nfr72; u1-shell/src/v2/V2Conversation.tsx"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "observability-design.md#privacy-of-telemetrystorage-nfr73; u1-shell/src/v2/HistoryIndex.ts"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "observability-design.md#verification-design; u1-shell/tests/v2/*"
+    },
+    {
+      "id": "NFR7.5",
+      "status": "OK",
+      "target": "observability-design.md#errors-and-recovery-visibility-nfr75; u1-shell/src/v2/V2Dialogs.tsx"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/tests/v2/*"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/tests/v2/*"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/tests/v2/*"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/tests/v2/*"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/tests/v2/*"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "OK",
+      "target": "logical-components.md#support-matrix; u1-shell/tests/v2/*"
     }
   ],
   "reverse": []

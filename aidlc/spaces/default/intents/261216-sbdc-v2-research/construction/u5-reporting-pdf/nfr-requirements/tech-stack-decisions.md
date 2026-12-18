@@ -24,5 +24,5 @@ Grounded in U5 `functional-spec.md`, `rules.md`, `requirements.md`, `contract-su
 
 ## Quality Gate Mapping
 
-- NFR8.21/NFR8.22/NFR8.23/NFR8.24/NFR8.25 — coverage floors, strict checks, existing CI gates, no new renderer/library, V1 regression kept.
-- NFR5.13/NFR5.14/NFR5.15 — deterministic keyless/network-free Python and TS tests; BDD scenarios + unit/route/mapper/render tests.
+- NFR8.21–NFR8.25 (defined in `quality-requirements.md`) — coverage floors, strict checks, existing CI gates, no new renderer/library, V1 regression kept.
+- NFR5.13–NFR5.15 (defined in `testability-requirements.md`) — deterministic keyless/network-free Python and TS tests; BDD scenarios + unit/route/mapper/render tests.

@@ -20,7 +20,7 @@ Grounded in U4 `nfr-design/` (`performance-design.md`, `security-design.md`, `sc
 | Service | Role | Configuration | Notes |
 |---|---|---|---|
 | PostgreSQL 16+ (`sbdc_v2`) | database | Shared U1 instance, local/private only; least-privilege runtime role `sbdc_runtime` with DML on runtime tables; migration role used only by migration command/operator; connection string via `SBDC_DATABASE_URL` from env/protected store; forward-only checked-in migrations applied before serving. U4 uses existing `audit_finding`/`rework_cycle` tables and constraints (no DDL change). | U4 persists only findings/cycles through `AuditRepository`; claims/evidence are U3 tables read-only via ports; U1 run/events/checkpoints remain U1 tables; shared ACID transactions/RPO 0; retention until owner deletion/coordinated deletion; no PITR/multi-AZ/automated backups. |
-| Cache | none | No Redis/Memcached/application cache | U4 uses indexed run-scoped PostgreSQL reads; no finding/outcome cache. |
+| Cache | none | No Redis/Memcached/application cache | U4 run-scoped PostgreSQL reads/deletes are bounded; `audit_finding.run_id` is unindexed and acceptable only within the single-owner MVP envelope; no finding/outcome cache. |
 | Queue / worker | none | No Celery/Redis/Kafka/SQS/worker fleet | Audit/rework runs in-process orchestration steps with durable checkpoints; no queue infrastructure. |
 | Search | none | No Elasticsearch/OpenSearch/pgvector/full-text cluster | Findings/cycles reads use bounded SQL lookups by run_id/primary key. |
 | CDN | none for runtime | Existing Vercel frontend/static CDN untouched; no CDN for Python runtime | U4 adds no UI/bundle; `u1-shell` 150 KB gzip budget unchanged. |

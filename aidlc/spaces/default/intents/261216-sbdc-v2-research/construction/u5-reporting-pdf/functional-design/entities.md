@@ -96,7 +96,7 @@ entities:
     relationships:
       - target: Report
         direction: incoming
-        cardinality: "1 -> 1"
+        cardinality: "1 -> 0..*"
       - target: EvidenceRecord
         direction: outgoing
         cardinality: "0..* -> 0..*"
@@ -110,7 +110,7 @@ entities:
         type: string
         required: true
         unique: true
-        constraints: ["Server-generated opaque identifier `pdf_<hex>`."]
+        constraints: ["Server-generated opaque identifier `pdf_<20-digit time_ns>_<hex>` (opaque `pdf_<hex>`-prefixed); ordering/identity only."]
       - name: report_id
         type: reference
         required: true
@@ -137,5 +137,5 @@ entities:
     relationships:
       - target: Report
         direction: incoming
-        cardinality: "1 -> 1"
+        cardinality: "1 -> 0..*"
 ```

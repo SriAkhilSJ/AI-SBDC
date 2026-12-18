@@ -45,7 +45,7 @@ External/shared boundaries consumed (not owned by U4): U3 `EvidenceRegistry`/`U3
 ## Infrastructure Design Handoff
 
 - **No new infrastructure/components:** U4 requires only existing U1 Python 3.12+ runtime, FastAPI, LangGraph, psycopg 3, and PostgreSQL; no additional compute, queue, cache, object store, secret, network endpoint, or hosting.
-- **PostgreSQL migrations:** existing `migrations/0001_initial.sql` already defines `audit_finding` (cycle CHECK 0..2), `rework_cycle` (cycle_number CHECK 1..2, UNIQUE (run_id, cycle_number)), FKs, and `audit_finding` lookup by run; no new migration/table/column/index required.
+- **PostgreSQL migrations:** existing `migrations/0001_initial.sql` defines `audit_finding` (cycle CHECK 0..2) and `rework_cycle` (cycle_number CHECK 1..2, UNIQUE (run_id, cycle_number)) with run/claim FKs. `audit_finding.run_id` has no dedicated index, so its run-scoped lookups/deletes are unindexed and acceptable only under the bounded single-owner MVP envelope; no new migration/table/column/index is required.
 - **Infrastructure NFR patterns to preserve:** shared PostgreSQL durability/RTO assumptions from U1; single-process local/free-tier runtime; CI runs Python 3.12+ tests/coverage/lint/typecheck; Build and Test independently verifies migrations and restart recovery. No new environment variables or secrets required for U4.
 - **Observability/monitoring:** existing U1 logs/metrics/health checks cover the single runtime; U4 adds only bounded canonical events within the EventSink; no new dashboards/alerts/vendor integrations.
 

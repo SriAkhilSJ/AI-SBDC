@@ -2,7 +2,7 @@
   "stage": "infrastructure-design",
   "unit": "u5-reporting-pdf",
   "upstream_ids": [
-    "NFR4.27", "NFR4.28", "NFR4.29", "NFR4.30", "NFR4.31",
+    "NFR4.27", "NFR4.28", "NFR4.29", "NFR4.30", "NFR4.31", "NFR4.32", "NFR4.33",
     "NFR1.20", "NFR1.21", "NFR1.22", "NFR1.23", "NFR1.24",
     "NFR2.19", "NFR2.20", "NFR2.21", "NFR2.22",
     "NFR3.12", "NFR3.13",
@@ -16,6 +16,8 @@
     { "id": "NFR4.29", "status": "OK", "target": "POST /api/v2/report/pdf dispatch in existing u2-research-api Vercel function reusing existing @react-pdf/renderer dependency; no second deployment/library" },
     { "id": "NFR4.30", "status": "N/A", "target": "in-process allowlisted logging/timing in existing runtime/Vercel handler; no external telemetry vendor or SLO monitoring" },
     { "id": "NFR4.31", "status": "OK", "target": "Existing PostgreSQL report/report_section/pdf_export tables in shared sbdc_v2 with existing unique constraints/FKs; no new table/index/migration; 2 MiB Vercel endpoint cap; no cache tier" },
+    { "id": "NFR4.32", "status": "OK", "target": "Existing shared PostgreSQL report.run_id UNIQUE, report_section UNIQUE(report_id,section_type), FK deletions and bounded 2 MiB Vercel payload; no cache/queue/global store; no new migration/table/index" },
+    { "id": "NFR4.33", "status": "OK", "target": "Existing runtime/Vercel allowlisted logging and bounded payload/citation handling; no external telemetry, new config, or logging infrastructure" },
     { "id": "NFR1.20", "status": "N/A", "target": "application report validation in existing U1 runtime; no new infrastructure" },
     { "id": "NFR1.21", "status": "N/A", "target": "application ownership/eligibility validation in U1/U5 runtime; no new infrastructure" },
     { "id": "NFR1.22", "status": "OK", "target": "Existing Vercel Next.js project internal route with server-side SBDC_PDF_ADAPTER_SECRET env documented in u2-research-api/.env.example; no new project/secret store product" },

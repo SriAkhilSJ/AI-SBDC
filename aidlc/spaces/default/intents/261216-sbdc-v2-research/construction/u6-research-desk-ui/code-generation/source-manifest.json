@@ -27,7 +27,5 @@
     { "path": "u1-shell/tests/v2/ResearchDeskReducer.test.ts" },
     { "path": "u1-shell/tests/v2/ResearchDeskUI.test.tsx" },
     { "path": "u1-shell/tests/v2/Security.test.ts" }
-  ],
-  "deletes": [],
-  "notes": "All application-source and test paths created or modified by U6. Legacy V1 App.tsx, legacy components/tests, package.json/package-lock.json, vite.config.ts, tsconfig.json, @sbdc/contracts V1, runtime Python, u2-research-api, and other Units are unmodified. Stage record artifacts live under aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u6-research-desk-ui/."
+  ]
 }

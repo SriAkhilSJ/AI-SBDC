@@ -3,7 +3,7 @@
 ## Context and Scope
 
 - **Unit:** `u5-reporting-pdf` (embedded Python runtime module + Vercel-side V2 PDF endpoint/mapper; depends on U3/U4).
-- **Inputs:** U5 `nfr-requirements/` (NFR1.20–1.24, NFR2.19–2.22, NFR3.12–3.13, NFR4.27–4.31, NFR5.13–5.15, NFR7.16–7.19, NFR8.21–8.25), `functional-design/`, `contract-summary.md` (C-06/C-09/C-10/C-17/C-21), and U1/U2 NFR design baselines.
+- **Inputs:** U5 `nfr-requirements/` (NFR1.20–1.24, NFR2.19–2.22, NFR3.12–3.13, NFR4.27–4.33, NFR5.13–5.15, NFR7.16–7.19, NFR8.21–8.25), `functional-design/`, `contract-summary.md` (C-06/C-09/C-10/C-17/C-21), and U1/U2 NFR design baselines.
 - **Settled (not re-asked):** existing Python/PostgreSQL runtime, existing `@react-pdf/renderer` on Vercel, deterministic doubles at external boundaries, no new infrastructure, no SLO claims, no new dependency/config beyond existing `SBDC_PDF_ADAPTER_SECRET`/`SBDC_PDF_RENDERER_URL`.
 
 ## Q1. [architect] How should U5 compose report writes/events and PDF export persistence with U1, and how should the V2 endpoint map to the existing renderer?

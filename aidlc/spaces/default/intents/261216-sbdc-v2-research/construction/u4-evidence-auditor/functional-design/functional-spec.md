@@ -6,7 +6,7 @@ Grounded in `rules.md` (BR1.1–BR3.3), `entities.md`, `requirements.md` (FR8–
 
 - **Actor:** the single project owner, represented at runtime by U1's orchestrator/deletion coordinator calling U4's in-process ports.
 - **System actors:** `EvidenceAuditor` (U4 embedded module in the U1 Python runtime) validates claims against evidence, records `AuditFinding`/`ReworkCycle`, and recommends outcomes; U3 supplies evidence/claims/worker summaries through read-only C-05/C-04 ports and applies bounded rework to claims; U1 owns lifecycle transitions, EventSink, and failure mapping; U5 consumes C-08 read data to compose the report.
-- **External boundaries:** none directly. U4 makes no network calls, holds no credentials, and reads/writes only PostgreSQL through `AuditRepository` and `EventSink` plus U3 read ports.
+- **External boundaries:** none directly. U4 makes no network calls, holds no credentials, and reads/writes only PostgreSQL through `AuditRepository` and `EventSink` plus U3 read ports. Deterministic rule-based claim validation supersedes the `components.md` `EvidenceAuditor` → `ProviderGateway` dependency edge; U4 uses only the C-05/C-04 read ports, `AuditRepository`, and `EventSink`.
 
 ## 2. Workflows
 
