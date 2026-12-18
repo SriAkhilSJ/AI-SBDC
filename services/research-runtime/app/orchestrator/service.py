@@ -16,11 +16,11 @@ from datetime import datetime, timezone
 from typing import Any, cast
 
 from app.adapters.provider_gateway import ProviderCallError
-from app.adapters.u2_skeleton import PlanOutputError
+from app.adapters.u2_skeleton import PlanOutputError, validate_persisted_plan
 from app.adapters.u3_skeleton import WorkerAborted
 from app.config import Settings
 from app.domain.clock import Clock
-from app.domain.entities import ResearchRun
+from app.domain.entities import PlanTask, ResearchPlan, ResearchRun
 from app.domain.outcomes import OutcomeDecision, decide_outcome
 from app.domain.payloads import (
     approval_payload,
@@ -425,6 +425,8 @@ class ResearchOrchestrator:
         self.metrics.record_transition("planning", "failed")
         self.metrics.record_outcome("FAILED")
         self.metrics.record_error("plan_failed")
+        self.metrics.increment("u2_plan_failed", stage="planning", status="plan_failed")
+        self.metrics.increment("u2_error", stage="planning", error_code="plan_failed")
         self._finish_anchor(run_id)
         if self.logger is not None:
             self.logger.log(
@@ -436,6 +438,63 @@ class ResearchOrchestrator:
                 error_code="plan_failed",
                 status="failed",
             )
+
+    async def _commit_plan_ready(
+        self,
+        run_id: str,
+        plan: ResearchPlan,
+        tasks: list[PlanTask],
+        *,
+        persist: bool,
+    ) -> bool:
+        """Atomically persist plan/tasks (when new), transition run, checkpoint, and plan_ready event."""
+
+        now = self.clock.now_utc()
+        async with self.db.transaction() as conn:
+            locked = await self.repos.runs.get_run_for_update(run_id)
+            if locked is None or locked.deletion_state != "none":
+                return False
+            if locked.lifecycle_state != "planning":
+                return False
+            if persist:
+                await self.u2.persist_plan(plan, tasks, conn=conn)
+            else:
+                validate_persisted_plan(plan, tasks)
+            await self.repos.runs.transition_run(
+                run_id,
+                "awaiting_approval",
+                expected_state="planning",
+                fields={"updated_at": now},
+            )
+            thread_id = await self._thread_id_for_checkpoint(run_id)
+            checkpoints = await self.repos.runs.list_checkpoints(run_id, conn=conn)
+            has_plan_ready_checkpoint = any(
+                checkpoint.step == "plan_ready_awaiting_approval"
+                and f"plan_ready:{plan.plan_version}" in checkpoint.completed_steps
+                for checkpoint in checkpoints
+            )
+            if not has_plan_ready_checkpoint:
+                await self._append_checkpoint(
+                    run_id,
+                    thread_id,
+                    "plan_ready_awaiting_approval",
+                    f"plan_version={plan.plan_version}",
+                    [f"plan_ready:{plan.plan_version}"],
+                )
+            existing_events = await self.repos.runs.list_run_events_after(
+                run_id, 0, limit=500, conn=conn
+            )
+            has_plan_ready_event = any(
+                event.event_type == "plan_ready" for event in existing_events
+            )
+            if not has_plan_ready_event:
+                await self.event_sink.append(
+                    run_id,
+                    "plan_ready",
+                    plan_payload(plan, tasks),
+                    conn=conn,
+                )
+        return True
 
     async def perform_planning(self, run_id: str) -> None:
         run = await self.repos.runs.get_run(run_id)
@@ -465,79 +524,71 @@ class ResearchOrchestrator:
                             status_payload("planning", "Planning", "Planning started."),
                         )
                 self.metrics.record_transition("submitted", "planning")
+                self.metrics.increment(
+                    "u2_planning_started", stage="planning", status="planning"
+                )
             except AppError:
                 raise
         run = await self.repos.runs.get_run(run_id)
         if run is None or await self._deletion_pending(run_id):
             return
-        if run.lifecycle_state == "planning":
-            try:
-                existing = await self.u2.read_plan(run_id)
-                if existing is not None:
-                    plan, tasks = existing
-                else:
-                    inputs = {
-                        "idea": run.idea_text,
-                        "objectives": run.objectives,
-                        "constraints": run.constraints,
-                        "place": run.place,
-                    }
-                    plan, tasks = await self.u2.generate_plan(
-                        run_id, inputs, self.provider
-                    )
-            except ProviderCallError as error:
-                await self._record_planning_failure(
-                    run_id, message=error.safe_message, retryable=error.retryable
+        if run.lifecycle_state != "planning":
+            return
+        try:
+            existing = await self.u2.read_plan(run_id)
+            if existing is not None:
+                plan, tasks = existing
+                transitioned = await self._commit_plan_ready(
+                    run_id, plan, tasks, persist=False
                 )
-                return
-            except PlanOutputError as error:
-                await self._record_planning_failure(
-                    run_id, message=error.safe_message, retryable=False
+            else:
+                inputs = {
+                    "idea": run.idea_text,
+                    "objectives": run.objectives,
+                    "constraints": run.constraints,
+                    "place": run.place,
+                }
+                plan, tasks = await self.u2.generate_plan_candidate(
+                    run_id, inputs, self.provider
                 )
-                return
-            except Exception:
-                await self._record_planning_failure(
-                    run_id,
-                    message="The research plan could not be generated before execution.",
-                    retryable=False,
+                transitioned = await self._commit_plan_ready(
+                    run_id, plan, tasks, persist=True
                 )
-                return
-            now = self.clock.now_utc()
-            async with self.db.transaction():
-                locked = await self.repos.runs.get_run_for_update(run_id)
-                if locked is None or locked.deletion_state != "none":
-                    return
-                if locked.lifecycle_state != "planning":
-                    return
-                await self.repos.runs.transition_run(
-                    run_id,
-                    "awaiting_approval",
-                    expected_state="planning",
-                    fields={"updated_at": now},
-                )
-                thread_id = await self._thread_id_for_checkpoint(run_id)
-                await self._append_checkpoint(
-                    run_id,
-                    thread_id,
-                    "plan_ready_awaiting_approval",
-                    f"plan_version={plan.plan_version}",
-                    [f"plan_ready:{plan.plan_version}"],
-                )
-                await self.event_sink.append(
-                    run_id,
-                    "plan_ready",
-                    plan_payload(plan, tasks),
-                )
-            self.metrics.record_transition("planning", "awaiting_approval")
-            if self.logger is not None:
-                self.logger.log(
-                    "state_transition",
-                    run_id=run_id,
-                    stage="planning",
-                    transition_from="planning",
-                    transition_to="awaiting_approval",
-                    status="awaiting_approval",
-                )
+        except ProviderCallError as error:
+            await self._record_planning_failure(
+                run_id, message=error.safe_message, retryable=error.retryable
+            )
+            return
+        except PlanOutputError as error:
+            self.metrics.increment(
+                "u2_plan_validation_failed", stage="planning", status="invalid"
+            )
+            await self._record_planning_failure(
+                run_id, message=error.safe_message, retryable=False
+            )
+            return
+        except Exception:
+            await self._record_planning_failure(
+                run_id,
+                message="The research plan could not be generated before execution.",
+                retryable=False,
+            )
+            return
+        if not transitioned:
+            return
+        self.metrics.record_transition("planning", "awaiting_approval")
+        self.metrics.increment(
+            "u2_plan_ready", stage="planning", status="awaiting_approval"
+        )
+        if self.logger is not None:
+            self.logger.log(
+                "state_transition",
+                run_id=run_id,
+                stage="planning",
+                transition_from="planning",
+                transition_to="awaiting_approval",
+                status="awaiting_approval",
+            )
 
     # ---- Execution -----------------------------------------------------------
     async def perform_execution(self, run_id: str) -> None:

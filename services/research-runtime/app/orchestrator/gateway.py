@@ -9,9 +9,11 @@ envelopes with no internals.
 from __future__ import annotations
 
 import asyncio
+import functools
 import secrets
+import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from typing import Any, cast
@@ -59,6 +61,42 @@ from app.orchestrator.service import ResearchOrchestrator
 from app.persistence.db import Database, is_unique_violation
 
 _MAX_COMMAND_LOCKS = 256
+
+
+def _u2_timed(
+    name: str, **labels: Any
+) -> Callable[[Callable[..., Awaitable[Any]]], Callable[..., Awaitable[Any]]]:
+    """Record U2 local handler duration in the in-process metrics registry."""
+
+    def decorate(
+        fn: Callable[..., Awaitable[Any]],
+    ) -> Callable[..., Awaitable[Any]]:
+        @functools.wraps(fn)
+        async def wrapped(self: Any, *args: Any, **kwargs: Any) -> Any:
+            started = time.perf_counter()
+            try:
+                return await fn(self, *args, **kwargs)
+            except AppError as error:
+                self.metrics.increment(
+                    "u2_error",
+                    stage=labels.get("stage"),
+                    error_code=error.code,
+                )
+                raise
+            except Exception:
+                self.metrics.increment(
+                    "u2_error",
+                    stage=labels.get("stage"),
+                    error_code="internal_error",
+                )
+                raise
+            finally:
+                elapsed_ms = max(0, int((time.perf_counter() - started) * 1000))
+                self.metrics.observe_duration_ms(name, elapsed_ms, **labels)
+
+        return wrapped
+
+    return decorate
 
 
 def extract_bearer_token(header_value: str | None) -> str | None:
@@ -313,6 +351,7 @@ class RunGateway:
         return 201, dict(body)
 
     # ---- Reads --------------------------------------------------------------
+    @_u2_timed("u2_read_plan_state_ms", stage="read")
     async def get_run_state(self, run: ResearchRun) -> dict[str, Any]:
         run = await self._fresh_run(run.run_id)
         plan_data = await self.u2.read_plan(run.run_id)
@@ -451,6 +490,7 @@ class RunGateway:
         return {"items": items, "unresolved_gaps": gaps}
 
     # ---- Approve / reject plan ----------------------------------------------
+    @_u2_timed("u2_approve_handler_ms", stage="approval")
     async def approve_plan(
         self,
         run_id: str,
@@ -462,6 +502,7 @@ class RunGateway:
         fingerprint = request_fingerprint({"plan_version": plan_version})
         scope_key = scope_lock_key(OPERATION_APPROVE_PLAN, run_id, key)
         should_schedule = False
+        recorded_approval = False
         async with self._scope_lock(str(scope_key)):
             async with self.db.transaction() as conn:
                 await conn.execute("SELECT pg_advisory_xact_lock(%s)", (scope_key,))
@@ -546,6 +587,7 @@ class RunGateway:
                     )
                     self.metrics.record_transition("awaiting_approval", "executing")
                     should_schedule = True
+                    recorded_approval = True
                     result_body = body
                 elif (
                     existing_decision is not None
@@ -573,10 +615,15 @@ class RunGateway:
                     raise invalid_state(
                         "This action is not valid for the run's current state."
                     )
+        if recorded_approval:
+            self.metrics.increment(
+                "u2_approval_recorded", stage="approval", status="approved"
+            )
         if should_schedule:
             self.orchestrator.schedule(run_id)
         return 200, result_body
 
+    @_u2_timed("u2_reject_handler_ms", stage="rejection")
     async def reject_plan(
         self,
         run_id: str,
@@ -667,9 +714,13 @@ class RunGateway:
                 self.metrics.record_transition("awaiting_approval", "rejected")
                 self.metrics.record_outcome("REJECTED")
                 self.orchestrator._finish_anchor(run_id)
+        self.metrics.increment(
+            "u2_rejection_recorded", stage="rejection", status="rejected"
+        )
         return 200, body
 
     # ---- Retry failed planning ----------------------------------------------
+    @_u2_timed("u2_retry_handler_ms", stage="retry")
     async def retry_failed_planning(
         self,
         failed_run_id: str,
@@ -708,6 +759,11 @@ class RunGateway:
                         deletion_record is not None
                         and deletion_record.state in ("in_progress", "incomplete")
                     ):
+                        self.metrics.increment(
+                            "u2_retry_refused",
+                            stage="retry",
+                            status="deletion_pending",
+                        )
                         raise invalid_state(
                             "This run is being deleted and cannot perform other operations."
                         )
@@ -715,6 +771,11 @@ class RunGateway:
                         failed.lifecycle_state == "failed"
                         and failed.failure_stage == "planning"
                     ):
+                        self.metrics.increment(
+                            "u2_retry_refused",
+                            stage="retry",
+                            status="invalid_state",
+                        )
                         raise invalid_state(
                             "Only a failed planning attempt can be retried."
                         )
@@ -722,6 +783,11 @@ class RunGateway:
                         await self.repos.runs.has_active_run()
                         or await self.repos.deletions.has_pending()
                     ):
+                        self.metrics.increment(
+                            "u2_retry_refused",
+                            stage="retry",
+                            status="conflict_active_run",
+                        )
                         raise conflict(
                             "Another research run is already active. Resume it or wait for it to finish.",
                             retryable=False,
@@ -789,6 +855,9 @@ class RunGateway:
                     ) from None
                 raise
         if new_run_id is not None:
+            self.metrics.increment(
+                "u2_retry_accepted", stage="retry", status="accepted"
+            )
             self.orchestrator.start_anchor(new_run_id)
             self.orchestrator.schedule(new_run_id)
         return 201, body

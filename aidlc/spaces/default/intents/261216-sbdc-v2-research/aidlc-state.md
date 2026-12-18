@@ -24,7 +24,7 @@
 - **Sensors**: on (from scope mvp)
 - **Learnings**: on (from scope mvp)
 - **Summary Confirmation**: on (from scope mvp)
-- **Plan Approval**: on (from scope mvp)
+- **Plan Approval**: off (set by a command)
 - **Collaborators**: off (from scope mvp)
 
 ## Workspace State
@@ -49,6 +49,9 @@
 - **Unit Gate Rhythm**: unit-end
 
 - **Skeleton Stance**: on
+
+
+
 
 
 
@@ -167,7 +170,7 @@
 | unit | owner | functional-design | nfr-requirements | nfr-design | infrastructure-design | code-generation | gate |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | u1-research-skeleton | - | [x] | [x] | [x] | [x] | [x] | [x] |
-| u2-director-approval | - | [x] | [x] | [x] | [ ] | [ ] | [-] |
+| u2-director-approval | - | [x] | [x] | [x] | [x] | [x] | [x] |
 | u3-research-workers-evidence | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u4-evidence-auditor | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
 | u5-reporting-pdf | - | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
@@ -179,7 +182,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-17T23:43:14Z
+- **Last Updated**: 2026-12-18T03:47:52Z
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning

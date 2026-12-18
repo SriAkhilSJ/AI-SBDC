@@ -1,0 +1,13 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-director-approval",
+  "version": 1,
+  "writes": [
+    {"path": "services/research-runtime/app/adapters/u2_skeleton.py"},
+    {"path": "services/research-runtime/app/orchestrator/service.py"},
+    {"path": "services/research-runtime/app/orchestrator/gateway.py"},
+    {"path": "services/research-runtime/app/runtime.py"},
+    {"path": "services/research-runtime/tests/bdd/test_u2_director_approval.py"},
+    {"path": "services/research-runtime/tests/unit/test_u2_planner.py"}
+  ]
+}

@@ -84,7 +84,7 @@ class Runtime:
                 transport=UnavailableWebTransport(), clock=self.clock
             )
         self.tooling: ResearchTooling = tooling
-        self.u2 = U2Planner(self.db, clock=self.clock)
+        self.u2 = U2Planner(self.db, clock=self.clock, metrics=self.metrics)
         self.u3 = U3Workers(
             self.db,
             tooling=self.tooling,
