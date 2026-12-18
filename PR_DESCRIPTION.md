@@ -29,8 +29,8 @@ AI-SBDC V2 implements an evidence-driven agentic research platform across seven 
 
 ## Known caveats
 - Host Python 3.11.9; CI must independently verify Python 3.12+.
-- `u1-shell` and `u2-research-api` lack some TS lint/format scripts; CI runs available gates and skips optional scripts.
-- `u1-shell` lacks installed coverage tooling; threshold unchanged.
+- `u1-shell` now has `format:check` via Prettier and `test:coverage` via Vitest v8; ESLint is not configured because it cannot parse the installed TypeScript version, so CI treats `format:check` as optional and runs it only when present.
+- `u2-research-api` still lacks `format:check` and `lint` scripts; CI treats them as optional. Strict `tsc --noEmit` and Vitest coverage are the available TypeScript gates.
 - Live provider/web research is not enabled (`SBDC_WEB_TRANSPORT=unavailable`); deterministic tests only.
 - Backend not started on this Windows host due event-loop limitation; tests used shared PostgreSQL.
 - Manual accessibility browser QA not executed.
