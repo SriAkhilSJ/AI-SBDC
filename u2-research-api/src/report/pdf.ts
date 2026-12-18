@@ -32,6 +32,11 @@ import {
 } from "@react-pdf/renderer";
 import type { ChartSeries, ReportPayload, Section } from "@/lib/schemas";
 import { BENCHMARK_NOTE } from "@/report/templates";
+import {
+  mapV2ReportToPdfInput,
+  type V2PdfDocumentData,
+  type V2PdfRenderRequest,
+} from "@/report/v2Pdf";
 import courier from "pdfkit/standard-fonts/Courier";
 import courierBold from "pdfkit/standard-fonts/CourierBold";
 import courierBoldOblique from "pdfkit/standard-fonts/CourierBoldOblique";
@@ -172,6 +177,9 @@ const styles = StyleSheet.create({
   cite: { fontSize: 8.5, color: "#333333", marginBottom: 2 },
   refItem: { fontSize: 8.5, marginBottom: 2 },
   warn: { marginTop: 4, marginBottom: 4, color: "#8a6d00", fontSize: 9 },
+  noticeBox: { borderWidth: 1, borderColor: "#8a6d00", backgroundColor: "#fff7df", padding: 8, marginBottom: 10 },
+  noticeTitle: { fontSize: 10.5, fontWeight: 700, color: "#6b5200", marginBottom: 2 },
+  noticeBody: { fontSize: 9.5, color: "#4d3d00" },
   footer: { position: "absolute", left: 60, right: 60, bottom: 26, textAlign: "center", fontSize: 8, color: "#666666" },
 });
 
@@ -519,4 +527,106 @@ export async function renderPdf(
 ): Promise<Uint8Array> {
   await ensureStdFonts();
   return renderToBuffer(buildPdfDocument(payload, sections, depth) as never);
+}
+
+/**
+ * V2 report document (C-10): same @react-pdf/renderer capability and page
+ * styles as the preserved V1 renderer, driven only by the V2 four-section
+ * payload, citations, and limitations notice. No V1 curated-template fields
+ * are read or fabricated.
+ */
+export function buildV2PdfDocument(data: V2PdfDocumentData) {
+  const noticeNodes =
+    data.limitationsNotice !== undefined
+      ? [
+          h(
+            View,
+            { key: "v2-notice", style: styles.noticeBox },
+            h(Text, { style: styles.noticeTitle }, "Limitations notice"),
+            h(Text, { style: styles.noticeBody }, pdfSafe(data.limitationsNotice)),
+          ),
+        ]
+      : [];
+
+  const sectionNodes = data.sections.map((section, index) => {
+    const markers =
+      section.citationMarkers.length > 0
+        ? ` (see ${section.citationMarkers.map((n) => `[${n}]`).join(", ")})`
+        : "";
+    return h(
+      View,
+      { key: `v2-s${index}`, wrap: true },
+      h(Text, { style: styles.h1 }, pdfSafe(section.title)),
+      h(Text, { style: styles.body }, pdfSafe(section.content) + markers),
+    );
+  });
+
+  const referenceNodes =
+    data.citations.length > 0
+      ? [
+          h(Text, { key: "v2-refh", style: styles.h1 }, "Evidence references"),
+          ...data.citations.map((citation) =>
+            h(
+              View,
+              { key: `v2-ref${citation.number}`, wrap: true },
+              h(
+                Text,
+                { style: styles.refItem },
+                pdfSafe(`[${citation.number}] ${citation.sourceTitle}`),
+              ),
+              h(
+                Text,
+                { style: styles.cite },
+                pdfSafe(`${citation.sourceUrl} | retrieved ${citation.retrievedAt}`),
+              ),
+              h(Text, { style: styles.cite }, pdfSafe(`Excerpt: ${citation.excerpt}`)),
+              ...(citation.rawExcerpt !== undefined
+                ? [h(Text, { style: styles.cite }, pdfSafe(`Raw excerpt: ${citation.rawExcerpt}`))]
+                : []),
+              ...(citation.metadata !== undefined
+                ? [
+                    h(
+                      Text,
+                      { style: styles.cite },
+                      pdfSafe(`Metadata: ${JSON.stringify(citation.metadata)}`),
+                    ),
+                  ]
+                : []),
+            ),
+          ),
+        ]
+      : [h(Text, { key: "v2-refnone", style: styles.refItem }, "No evidence references were recorded for this report.")];
+
+  return h(
+    Document,
+    { title: "AI-SBDC Research Report", author: "AI-SBDC Research" },
+    h(
+      Page,
+      { size: "A4", style: styles.page },
+      h(Text, { style: styles.title }, "AI-SBDC Research Report"),
+      h(Text, { style: styles.subtitle }, pdfSafe(`Outcome: ${data.outcomeLabel}`)),
+      h(
+        Text,
+        { style: styles.meta },
+        pdfSafe(
+          `Generated: ${data.generatedAt} | Depth: ${data.depth === "deep" ? "Deep analysis" : "Short brief"}`,
+        ),
+      ),
+      h(View, { style: styles.rule }),
+      ...noticeNodes,
+      ...sectionNodes,
+      ...referenceNodes,
+      h(Text, {
+        style: styles.footer,
+        render: ({ pageNumber }: { pageNumber: number }) =>
+          pdfSafe(`AI-SBDC V2 Research Report | Page ${String(pageNumber)}`),
+      }),
+    ),
+  ) as never;
+}
+
+export async function renderV2Pdf(payload: V2PdfRenderRequest): Promise<Uint8Array> {
+  await ensureStdFonts();
+  const data = mapV2ReportToPdfInput(payload);
+  return renderToBuffer(buildV2PdfDocument(data) as never);
 }

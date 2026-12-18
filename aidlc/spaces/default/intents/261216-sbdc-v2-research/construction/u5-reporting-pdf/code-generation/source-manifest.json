@@ -1,0 +1,18 @@
+{
+  "stage": "code-generation",
+  "unit": "u5-reporting-pdf",
+  "version": 1,
+  "writes": [
+    {"path": "services/research-runtime/app/adapters/u5_skeleton.py"},
+    {"path": "services/research-runtime/tests/unit/test_report_composer.py"},
+    {"path": "services/research-runtime/tests/unit/test_pdf_adapter_boundary.py"},
+    {"path": "services/research-runtime/tests/bdd/test_u5_reporting_pdf.py"},
+    {"path": "u2-research-api/src/report/v2Pdf.ts"},
+    {"path": "u2-research-api/src/report/pdf.ts"},
+    {"path": "u2-research-api/src/http/handlers.ts"},
+    {"path": "u2-research-api/app/api/[[...path]]/route.ts"},
+    {"path": "u2-research-api/.env.example"},
+    {"path": "u2-research-api/tests/v2-pdf-route.spec.ts"},
+    {"path": "u2-research-api/tests/v2-pdf-render.spec.ts"}
+  ]
+}

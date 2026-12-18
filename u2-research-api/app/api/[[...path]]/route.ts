@@ -12,7 +12,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { problemBody, ProblemError } from "@/lib/envelope";
-import { startRun, streamRun, pdfRun, reportPdf, eventsRun } from "@/http/handlers";
+import { startRun, streamRun, pdfRun, reportPdf, v2ReportPdf, eventsRun } from "@/http/handlers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,6 +49,9 @@ export async function POST(
   const pdfId = pdf?.[1];
   if (pdfId) {
     return pdfRun(req, { params: Promise.resolve({ runId: decodeURIComponent(pdfId) }) });
+  }
+  if (/^\/api\/v2\/report\/pdf\/?$/.test(pathname)) {
+    return v2ReportPdf(req);
   }
   if (/^\/api\/report\/pdf\/?$/.test(pathname)) {
     return reportPdf(req);

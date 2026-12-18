@@ -8,6 +8,7 @@
  * land in a different instance's empty store and 404. Keep the three entry
  * points in this one module — do not split them back into separate route files.
  */
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { PdfRequestSchema, PDF_CONTENT_TYPE, SectionSchema, ReportPayloadSchema, StartRunRequestSchema } from "@/lib/schemas";
 import { problemBody, unknownRunProblem, ProblemError } from "@/lib/envelope";
@@ -17,6 +18,8 @@ import { encodeRunId, decodeRunId } from "@/pipeline/run-id";
 import { selectShortlist } from "@/feeds/catalogue";
 import { runPipeline } from "@/pipeline/orchestrator";
 import { renderPdf } from "@/report/pdf";
+import * as reportPdfRenderer from "@/report/pdf";
+import { V2PdfRenderRequestSchema } from "@/report/v2Pdf";
 import type { RunEvent } from "@/lib/schemas";
 import { logLine, newRequestId } from "@/log/logger";
 
@@ -359,6 +362,161 @@ export async function reportPdf(req: NextRequest): Promise<Response> {
       outcome: "pdf_render_failed",
     });
     return NextResponse.json(problemBody("retryable"), { status: 503 });
+  }
+}
+
+/**
+ * U5 C-10 internal V2 PDF renderer endpoint: POST /api/v2/report/pdf.
+ *
+ * Stateless and internal-only: auth is the shared server-side secret
+ * SBDC_PDF_ADAPTER_SECRET in X-SBDC-Internal-Token (constant-time compare,
+ * never logged or returned). The Python runtime validates run/report
+ * ownership and export eligibility before calling; this endpoint only
+ * validates the supplied V2 payload and renders through the existing React
+ * PDF renderer's V2 input branch. V1 POST /api/report/pdf is untouched.
+ */
+const V2_PDF_BODY_LIMIT_BYTES = 2 * 1024 * 1024;
+const V2_PDF_FILENAME = "sbdc-research-report.pdf";
+
+function internalCallerAuthorized(req: NextRequest): boolean {
+  const configured = (process.env.SBDC_PDF_ADAPTER_SECRET ?? "").trim();
+  const supplied = req.headers.get("x-sbdc-internal-token") ?? "";
+  if (!configured || !supplied) return false;
+  const expectedBytes = Buffer.from(configured, "utf8");
+  const suppliedBytes = Buffer.from(supplied, "utf8");
+  if (expectedBytes.length !== suppliedBytes.length) return false;
+  return timingSafeEqual(expectedBytes, suppliedBytes);
+}
+
+function v2PdfError(
+  status: number,
+  code: "validation_error" | "unauthorized_caller" | "pdf_unavailable" | "internal_error",
+  message: string,
+  retryable: boolean,
+  recoveryAction?: "retry",
+): NextResponse {
+  const error: Record<string, unknown> = { code, message, retryable };
+  if (recoveryAction) error.recovery_action = recoveryAction;
+  return NextResponse.json({ error }, { status });
+}
+
+function isPdfBytes(value: unknown): value is Uint8Array {
+  if (!(value instanceof Uint8Array) || value.byteLength < 5) return false;
+  return (
+    value[0] === 0x25 &&
+    value[1] === 0x50 &&
+    value[2] === 0x44 &&
+    value[3] === 0x46 &&
+    value[4] === 0x2d
+  );
+}
+
+export async function v2ReportPdf(req: NextRequest): Promise<Response> {
+  const requestId = newRequestId();
+  const startedAt = Date.now();
+  const route = "/api/v2/report/pdf";
+
+  if (!internalCallerAuthorized(req)) {
+    logLine("request", {
+      request_id: requestId,
+      route,
+      status: 401,
+      duration_ms: Date.now() - startedAt,
+      outcome: "unauthorized_caller",
+    });
+    return v2PdfError(
+      401,
+      "unauthorized_caller",
+      "The internal caller could not be authorized.",
+      false,
+    );
+  }
+
+  let raw: string;
+  try {
+    raw = await req.text();
+  } catch {
+    logLine("request", {
+      request_id: requestId,
+      route,
+      status: 400,
+      duration_ms: Date.now() - startedAt,
+      outcome: "validation",
+    });
+    return v2PdfError(400, "validation_error", "The request is invalid.", false);
+  }
+  if (Buffer.byteLength(raw, "utf8") > V2_PDF_BODY_LIMIT_BYTES) {
+    logLine("request", {
+      request_id: requestId,
+      route,
+      status: 413,
+      duration_ms: Date.now() - startedAt,
+      outcome: "validation",
+    });
+    return v2PdfError(413, "validation_error", "The request is invalid.", false);
+  }
+
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    logLine("request", {
+      request_id: requestId,
+      route,
+      status: 400,
+      duration_ms: Date.now() - startedAt,
+      outcome: "validation",
+    });
+    return v2PdfError(400, "validation_error", "The request is invalid.", false);
+  }
+  const parsed = V2PdfRenderRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    logLine("request", {
+      request_id: requestId,
+      route,
+      status: 422,
+      duration_ms: Date.now() - startedAt,
+      outcome: "validation",
+    });
+    return v2PdfError(422, "validation_error", "The request is invalid.", false);
+  }
+
+  try {
+    const bytes = await reportPdfRenderer.renderV2Pdf(parsed.data);
+    if (!isPdfBytes(bytes)) {
+      throw new Error("renderer returned non-PDF bytes");
+    }
+    logLine("request", {
+      request_id: requestId,
+      route,
+      status: 200,
+      duration_ms: Date.now() - startedAt,
+      outcome: "pdf_rendered_v2",
+    });
+    return new Response(bytes as BodyInit, {
+      headers: {
+        "content-type": PDF_CONTENT_TYPE,
+        "content-disposition": `attachment; filename="${V2_PDF_FILENAME}"`,
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  } catch {
+    logLine("error", {
+      request_id: requestId,
+      route,
+      code: "pdf_unavailable",
+      status: 503,
+      duration_ms: Date.now() - startedAt,
+      outcome: "pdf_render_failed_v2",
+    });
+    return v2PdfError(
+      503,
+      "pdf_unavailable",
+      "PDF rendering is currently unavailable.",
+      true,
+      "retry",
+    );
   }
 }
 

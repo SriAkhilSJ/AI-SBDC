@@ -1,0 +1,171 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u6-research-desk-ui",
+  "upstream_ids": [
+    "NFR4.1",
+    "NFR4.5",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR6.4",
+    "NFR6.7",
+    "NFR1.1",
+    "NFR1.7",
+    "NFR1.5",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.6",
+    "NFR2.1",
+    "NFR2.5",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR5.1",
+    "NFR5.4",
+    "NFR6.1",
+    "NFR6.9",
+    "NFR7.1",
+    "NFR7.5",
+    "NFR8.1",
+    "NFR8.6"
+  ],
+  "coverage": [
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; monitoring-design.md#metrics-kpis; performance-design.md"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; monitoring-design.md#metrics-kpis; performance-design.md"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; monitoring-design.md#metrics-kpis; performance-design.md"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; monitoring-design.md#metrics-kpis; performance-design.md"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; monitoring-design.md#metrics-kpis; performance-design.md"
+    },
+    {
+      "id": "NFR6.4",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; nfr-requirements/accessibility-requirements.md"
+    },
+    {
+      "id": "NFR6.7",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; nfr-requirements/accessibility-requirements.md"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; infrastructure-specification.md#environment-and-configuration-contract; security-design.md"
+    },
+    {
+      "id": "NFR1.7",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; infrastructure-specification.md#environment-and-configuration-contract; security-design.md"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; infrastructure-specification.md#environment-and-configuration-contract; security-design.md"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; infrastructure-specification.md#environment-and-configuration-contract; security-design.md"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; infrastructure-specification.md#environment-and-configuration-contract; security-design.md"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; infrastructure-specification.md#environment-and-configuration-contract; security-design.md"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; infrastructure-specification.md#environment-and-configuration-contract; security-design.md"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; reliability-design.md; monitoring-design.md#alerts"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; reliability-design.md; monitoring-design.md#alerts"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; reliability-design.md; monitoring-design.md#alerts"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; reliability-design.md; monitoring-design.md#alerts"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; reliability-design.md; monitoring-design.md#alerts"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md#ci-pipeline-existing-u1shell-gates--u1u7-ciyml-baseline; testing-requirements.md"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "cicd-pipeline.md#ci-pipeline-existing-u1shell-gates--u1u7-ciyml-baseline; testing-requirements.md"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; nfr-requirements/accessibility-requirements.md"
+    },
+    {
+      "id": "NFR6.9",
+      "status": "OK",
+      "target": "infrastructure-specification.md#deployment; nfr-requirements/accessibility-requirements.md"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "monitoring-design.md#metrics-kpis; monitoring-design.md#logs-tracing; observability-design.md"
+    },
+    {
+      "id": "NFR7.5",
+      "status": "OK",
+      "target": "monitoring-design.md#metrics-kpis; monitoring-design.md#logs-tracing; observability-design.md"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "cicd-pipeline.md#ci-pipeline-existing-u1shell-gates--u1u7-ciyml-baseline; monitoring-design.md#alerts; infrastructure-specification.md#operational-notes-and-limitations"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "OK",
+      "target": "cicd-pipeline.md#ci-pipeline-existing-u1shell-gates--u1u7-ciyml-baseline; monitoring-design.md#alerts; infrastructure-specification.md#operational-notes-and-limitations"
+    }
+  ],
+  "reverse": []
+}

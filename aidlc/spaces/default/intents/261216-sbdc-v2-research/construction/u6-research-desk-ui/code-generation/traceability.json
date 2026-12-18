@@ -1,0 +1,789 @@
+{
+  "stage": "code-generation",
+  "unit": "u6-research-desk-ui",
+  "upstream_ids": [
+    "AC1.1.1",
+    "AC1.1.2",
+    "AC1.1.3",
+    "AC1.1.4",
+    "AC1.2.1",
+    "AC1.2.2",
+    "AC1.2.3",
+    "AC1.2.4",
+    "AC1.3.1",
+    "AC1.3.2",
+    "AC1.3.3",
+    "AC1.4.1",
+    "AC1.4.2",
+    "AC1.4.3",
+    "AC1.4.4",
+    "AC1.5.1",
+    "AC1.5.2",
+    "AC1.5.3",
+    "AC1.5.4",
+    "AC1.6.1",
+    "AC1.6.2",
+    "AC1.6.3",
+    "AC1.6.4",
+    "AC2.1.1",
+    "AC2.1.2",
+    "AC2.1.3",
+    "AC2.1.4",
+    "AC2.1.5",
+    "AC2.1.6",
+    "AC2.2.1",
+    "AC2.2.2",
+    "AC2.2.3",
+    "AC2.2.4",
+    "AC2.2.5",
+    "AC2.3.1",
+    "AC2.3.2",
+    "AC2.3.3",
+    "AC2.3.4",
+    "AC2.3.5",
+    "AC3.1.1",
+    "AC3.1.2",
+    "AC3.1.3",
+    "AC3.1.4",
+    "AC3.2.1",
+    "AC3.2.2",
+    "AC3.2.3",
+    "AC3.2.4",
+    "AC3.3.1",
+    "AC3.3.2",
+    "AC3.3.3",
+    "AC3.3.4",
+    "AC3.3.5",
+    "AC3.4.1",
+    "AC3.4.2",
+    "AC3.4.3",
+    "AC3.4.4",
+    "AC3.4.5",
+    "AC3.4.6",
+    "AC3.5.1",
+    "AC3.5.2",
+    "AC3.5.3",
+    "AC3.5.4",
+    "AC3.5.5",
+    "AC3.6.1",
+    "AC3.6.2",
+    "AC3.6.3",
+    "AC3.6.4",
+    "AC4.1.1",
+    "AC4.1.2",
+    "AC4.1.3",
+    "AC4.1.4",
+    "AC4.1.5",
+    "AC4.2.1",
+    "AC4.2.2",
+    "AC4.2.3",
+    "AC4.2.4",
+    "AC4.4.1",
+    "AC4.4.2",
+    "AC4.4.3",
+    "AC4.4.4",
+    "AC4.4.5",
+    "AC4.5.1",
+    "AC4.5.2",
+    "AC4.5.3",
+    "AC4.5.4",
+    "AC4.5.5",
+    "AC4.5.6",
+    "AC4.6.1",
+    "AC4.6.2",
+    "AC4.6.3",
+    "AC4.7.1",
+    "AC4.7.2",
+    "AC4.7.3",
+    "AC4.7.4",
+    "AC4.7.5",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR4.5",
+    "NFR1.5",
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.6",
+    "NFR1.7",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR2.5",
+    "BR1.1",
+    "BR1.2",
+    "BR1.3",
+    "BR1.4",
+    "BR1.5",
+    "BR1.6",
+    "BR1.7",
+    "BR1.8",
+    "BR1.9",
+    "BR1.10",
+    "BR1.11",
+    "BR1.12",
+    "BR1.13",
+    "BR1.14",
+    "BR1.15",
+    "BR1.16",
+    "BR1.17",
+    "BR1.18"
+  ],
+  "coverage": [
+    {
+      "id": "AC1.1.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.1.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.1.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.1.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.2.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.2.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.2.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.2.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.3.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.3.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.3.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.4.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.4.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.4.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.4.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.5.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.5.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.5.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.5.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.6.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.6.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.6.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC1.6.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC2.1.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.1.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.1.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.1.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.1.5",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.1.6",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.2.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.2.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.2.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.2.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.2.5",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.3.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.3.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.3.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.3.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC2.3.5",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/SseClient.test.ts"
+    },
+    {
+      "id": "AC3.1.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.1.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.1.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.1.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.2.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.2.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.2.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.2.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.3.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.3.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.3.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.3.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.3.5",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.4.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.4.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.4.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.4.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.4.5",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.4.6",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.5.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.5.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.5.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.5.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.5.5",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.6.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.6.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.6.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC3.6.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.1.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.1.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.1.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.1.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.1.5",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.2.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.2.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.2.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.2.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.4.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.4.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.4.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.4.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.4.5",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.5.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.5.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.5.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.5.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.5.5",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.5.6",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.6.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.6.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.6.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.7.1",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.7.2",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.7.3",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.7.4",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "AC4.7.5",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/ResearchDeskUI.test.tsx"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "u1-shell/src/v2/V2Conversation.tsx"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "u1-shell/scripts/assert-bundle-budget.mjs"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "u1-shell/src/v2/theme.ts"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "OK",
+      "target": "u1-shell/src/v2/SseClient.ts"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "u1-shell/index.html"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "u1-shell/src/v2/HistoryIndex.ts"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "u1-shell/src/v2/focus.ts"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "u1-shell/src/v2/RunGateway.ts"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "u1-shell/src/v2/HistoryIndex.ts"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "OK",
+      "target": "u1-shell/src/v2/RunGateway.ts"
+    },
+    {
+      "id": "NFR1.7",
+      "status": "OK",
+      "target": "u1-shell/tests/v2/Security.test.ts"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "u1-shell/src/v2/SseClient.ts"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskUI.tsx"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "u1-shell/src/v2/HistoryIndex.ts"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskUI.tsx"
+    },
+    {
+      "id": "BR1.1",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.2",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.3",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.4",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.5",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.6",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.7",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.8",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.9",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.10",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.11",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.12",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.13",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.14",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.15",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.16",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.17",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "BR1.18",
+      "status": "OK",
+      "target": "u1-shell/src/v2/ResearchDeskReducer.ts"
+    }
+  ],
+  "reverse": []
+}

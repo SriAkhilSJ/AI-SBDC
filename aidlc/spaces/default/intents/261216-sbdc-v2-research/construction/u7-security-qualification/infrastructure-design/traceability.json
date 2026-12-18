@@ -1,0 +1,31 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u7-security-qualification",
+  "upstream_ids": [
+    "NFR1.30",
+    "NFR1.31",
+    "NFR1.32",
+    "NFR2.30",
+    "NFR3.30",
+    "NFR4.30",
+    "NFR5.30",
+    "NFR7.30",
+    "NFR8.30",
+    "NFR8.31",
+    "NFR8.32"
+  ],
+  "coverage": [
+    { "id": "NFR1.30", "status": "OK", "target": "infrastructure-specification.md#environment-and-configuration-contract and cicd-pipeline.md#ci-secrets-env-hygiene-and-configuration: names-only env templates, .gitignore/check-ignore/tracked-env check, no CI provider/app secrets" },
+    { "id": "NFR1.31", "status": "N/A", "target": "application/runtime security negative tests in qualification suite; existing runtime/PostgreSQL infrastructure; no new infrastructure added by U7" },
+    { "id": "NFR1.32", "status": "N/A", "target": "application run isolation/admission and repository-port scoping verified by qualification tests on existing runtime/PostgreSQL; no new infrastructure" },
+    { "id": "NFR2.30", "status": "OK", "target": "infrastructure-specification.md#infrastructure-services and monitoring-design.md#metrics-kpis: real PostgreSQL test database + isolated schema migration fixture supports restart/deletion qualification; shared PostgreSQL 17 CI service" },
+    { "id": "NFR3.30", "status": "N/A", "target": "application failure/limitation behavior with deterministic provider/web doubles and patched live transports; no new infrastructure" },
+    { "id": "NFR4.30", "status": "N/A", "target": "bounded deterministic pytest execution in existing runner/PostgreSQL; no new performance/monitoring infrastructure or SLO" },
+    { "id": "NFR5.30", "status": "OK", "target": "cicd-pipeline.md#ci-pipeline-ciyml: python-runtime job always runs deterministic keyless/network-free AT-01..AT-10 qualification on ephemeral PostgreSQL with no provider keys/network" },
+    { "id": "NFR7.30", "status": "N/A", "target": "existing U1 SafeLogger/safe error envelope verified by qualification tests; no new telemetry/log vendor/monitoring infrastructure" },
+    { "id": "NFR8.30", "status": "OK", "target": "cicd-pipeline.md#ci-pipeline-ciyml: ci.yml triggers/no path filters, three always-run required jobs, changed-TS-package fail-closed script check, success note when none changed" },
+    { "id": "NFR8.31", "status": "OK", "target": "cicd-pipeline.md#ci-pipeline-ciyml and #exact-typescript-gate-commands: Python 3.12 + ephemeral PostgreSQL 17 + migrations + Ruff/Black/mypy strict + coverage >=80%; exact TS commands; independent 150 KB gzip budget script" },
+    { "id": "NFR8.32", "status": "OK", "target": "cicd-pipeline.md#ci-secrets-env-hygiene-and-configuration and infrastructure-specification.md#operational-notes-and-limitations and deployment/rollback sections: packaging reproducibility, env hygiene, unchanged live workflows, no threshold weakening, operator promotion/rollback inherited" }
+  ],
+  "reverse": []
+}

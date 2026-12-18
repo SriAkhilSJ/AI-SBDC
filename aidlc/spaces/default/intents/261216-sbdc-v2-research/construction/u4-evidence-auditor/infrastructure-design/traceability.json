@@ -1,0 +1,43 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u4-evidence-auditor",
+  "upstream_ids": [
+    "NFR1.18",
+    "NFR1.19",
+    "NFR2.16",
+    "NFR2.17",
+    "NFR2.18",
+    "NFR3.11",
+    "NFR4.24",
+    "NFR4.25",
+    "NFR4.26",
+    "NFR5.11",
+    "NFR5.12",
+    "NFR7.14",
+    "NFR7.15",
+    "NFR8.17",
+    "NFR8.18",
+    "NFR8.19",
+    "NFR8.20"
+  ],
+  "coverage": [
+    { "id": "NFR1.18", "status": "OK", "target": "infrastructure-specification.md#deployment and #shared-infrastructure: private shared PostgreSQL, existing U4 tables/FKs/CHECKs, SQL confined to AuditRepository, least-privilege role, no cross-Unit writes" },
+    { "id": "NFR1.19", "status": "OK", "target": "infrastructure-specification.md#shared-infrastructure and monitoring-design.md#monitoring-approach: reuse U1 SafeLogger/error/EventSink with allowlisted safe payloads; no raw content/secrets; no new secrets/config" },
+    { "id": "NFR2.16", "status": "OK", "target": "infrastructure-specification.md#infrastructure-services and #operational-notes-and-limitations: shared PostgreSQL ACID/RPO 0; existing audit_finding/rework_cycle tables persist findings/cycles; restart recovery reloads durable rows" },
+    { "id": "NFR2.17", "status": "OK", "target": "infrastructure-specification.md#deployment and #infrastructure-services: existing cycle/cycle_number CHECK + unique(run_id,cycle_number) constraints enforce max two cycles; no new DDL" },
+    { "id": "NFR2.18", "status": "OK", "target": "infrastructure-specification.md#operational-notes-and-limitations and monitoring-design.md#health-error-and-deletion-signals: coordinated deletion via U4 port with honest DeletionResult/deletion_incomplete retry; no object-store cleanup" },
+    { "id": "NFR3.11", "status": "OK", "target": "infrastructure-specification.md#deployment and #shared-infrastructure: single-host runtime; U1 orchestrator maps technical failures to FAILED; U4 makes no network call; U3/ProviderGateway owns provider retry bounds" },
+    { "id": "NFR4.24", "status": "OK", "target": "infrastructure-specification.md#deployment (resource sizing) and monitoring-design.md: single-host local/free-tier process, bounded audit evaluation, no new compute; demo-grade target only" },
+    { "id": "NFR4.25", "status": "OK", "target": "infrastructure-specification.md#deployment (resource sizing) and #operational-notes-and-limitations: bounded cycles/findings within U1 sizing; no SLO claims; U1 owns completion duration" },
+    { "id": "NFR4.26", "status": "OK", "target": "infrastructure-specification.md#infrastructure-services and #deployment: existing PostgreSQL run-scoped tables/indexes, no cache/search/replica; no horizontal scaling/throughput SLO" },
+    { "id": "NFR5.11", "status": "OK", "target": "cicd-pipeline.md#pipeline-stages-existing-ci-reused and #rollback-and-recovery: deterministic keyless/network-free tests on ephemeral PostgreSQL; no live provider/web credentials; doubles only at existing external boundaries" },
+    { "id": "NFR5.12", "status": "OK", "target": "cicd-pipeline.md#pipeline-stages-existing-ci-reused: U4 unit/BDD tests run in existing python-runtime job covering rules/outcomes/cycles/deletion deterministically" },
+    { "id": "NFR7.14", "status": "OK", "target": "monitoring-design.md#monitoring-approach and #no-new-alertsslos: canonical auditor events via U1 EventSink; allowlisted fields; no raw content/secrets; no new telemetry vendor" },
+    { "id": "NFR7.15", "status": "OK", "target": "monitoring-design.md#health-error-and-deletion-signals and #no-new-alertsslos: safe deletion error/remaining categories and safe failure metadata via U1; no stack traces; deterministic verification" },
+    { "id": "NFR8.17", "status": "OK", "target": "cicd-pipeline.md#pipeline-stages-existing-ci-reused: BDD scenario-first tests run in python-runtime job; summary records scenario ordering" },
+    { "id": "NFR8.18", "status": "OK", "target": "cicd-pipeline.md#pipeline-stages-existing-ci-reused and #rollback-and-recovery: pytest-cov >=80% package floor on Python 3.12+; Build and Test reproduces coverage" },
+    { "id": "NFR8.19", "status": "OK", "target": "cicd-pipeline.md#pipeline-stages-existing-ci-reused: Ruff/Black/mypy strict existing config in lint/typecheck stage; TS/frontend unchanged; u1-shell budget retained" },
+    { "id": "NFR8.20", "status": "OK", "target": "cicd-pipeline.md#pipeline-stages-existing-ci-reused and #rollback-and-recovery: CI typecheck/tests/coverage/lint and independent Build and Test on Python 3.12+ with migrations/restart recovery; no threshold weakening" }
+  ],
+  "reverse": []
+}

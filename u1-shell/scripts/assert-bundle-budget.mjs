@@ -1,10 +1,11 @@
 // BundleBudget (NFR1.2): initial JS/CSS referenced from index.html must stay <= 150 KB gzip.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 const BUDGET = 150 * 1024;
-const dist = new URL("../dist/", import.meta.url).pathname;
+const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const html = readFileSync(join(dist, "index.html"), "utf8");
 
 // Entry assets: module scripts and stylesheets referenced by index.html.

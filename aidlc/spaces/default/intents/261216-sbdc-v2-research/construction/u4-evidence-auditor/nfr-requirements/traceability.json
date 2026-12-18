@@ -1,0 +1,16 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u4-evidence-auditor",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.18, NFR1.19" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.16, NFR2.17, NFR2.18" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.11" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.24, NFR4.25, NFR4.26" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.11, NFR5.12" },
+    { "id": "NFR6", "status": "N/A", "target": "U4 has no user-facing UI/browser surface; accessibility, themes, and responsive behavior are owned by U6 (u6-research-desk-ui)" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.14, NFR7.15" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.17, NFR8.18, NFR8.19, NFR8.20" }
+  ],
+  "reverse": []
+}

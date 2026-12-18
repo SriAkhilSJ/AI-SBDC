@@ -1,0 +1,31 @@
+{
+  "stage": "nfr-design",
+  "unit": "u7-security-qualification",
+  "upstream_ids": [
+    "NFR1.30",
+    "NFR1.31",
+    "NFR1.32",
+    "NFR2.30",
+    "NFR3.30",
+    "NFR4.30",
+    "NFR5.30",
+    "NFR7.30",
+    "NFR8.30",
+    "NFR8.31",
+    "NFR8.32"
+  ],
+  "coverage": [
+    { "id": "NFR1.30", "status": "OK", "target": "security-design.md#secret-environment-and-packaging-hygiene-nfr130: env templates names only, ignore/tracking checks, no hardcoded key patterns, no public health/metrics route, CI no secrets" },
+    { "id": "NFR1.31", "status": "OK", "target": "security-design.md#integrated-security-negative-design-nfr131: uniform 401, validation negatives, allowlisted log redaction, safe tool URL/SSRF/redirect blocking, no silent fallback" },
+    { "id": "NFR1.32", "status": "OK", "target": "security-design.md#run-isolation-design-nfr132: concurrent create one 201/one 409, run-scoped state/report/evidence/events/plans, foreign report 404, cross-run claim link rejected, delete isolation" },
+    { "id": "NFR2.30", "status": "OK", "target": "reliability-design.md#restartresume-and-deletion-design-nfr230: awaiting-approval restart recovery same plan/thread, no duplicate work; deletion across restart with all categories and tombstone replay/401" },
+    { "id": "NFR3.30", "status": "OK", "target": "reliability-design.md#failure-handling-and-no-fallback-design-nfr330: blocked redirect limitation + 11 evidence; permanent outage stopped no competitor evidence/report; bounded two-cycle rework; live transport patched to fail" },
+    { "id": "NFR4.30", "status": "OK", "target": "performance-design.md#local-qualification-execution-envelope-nfr430: bounded deterministic tests, shared schema fixture, FakeClock duration, no wall-clock flake, no SLO claims" },
+    { "id": "NFR5.30", "status": "OK", "target": "reliability-design.md#deterministic-testability-design-nfr530: real runtime/PostgreSQL with deterministic provider/web/PDF/clock doubles; no keys/network; repeatable normalized output" },
+    { "id": "NFR7.30", "status": "OK", "target": "observability-design.md#structured-logging-and-error-redaction-design-nfr730: allowlist field subset, no tokens/cursor/secret/raw input/Traceback in logs/errors, no secret CI output" },
+    { "id": "NFR8.30", "status": "OK", "target": "reliability-design.md#engineering-quality-gate-design-nfr830-nfr831-nfr832: three always-run no-filter jobs; changed TS package missing-script fail-closed check; success note when none changed" },
+    { "id": "NFR8.31", "status": "OK", "target": "reliability-design.md#engineering-quality-gate-design-nfr830-nfr831-nfr832: Python 3.12 + ephemeral PostgreSQL + migrations + Ruff/Black/mypy strict + coverage >=80%; exact TS commands; independent 150 KB gzip budget gate" },
+    { "id": "NFR8.32", "status": "OK", "target": "reliability-design.md#engineering-quality-gate-design-nfr830-nfr831-nfr832 and logical-components.md#infrastructure-design-handoff: QUALIFICATION.md env/run/caveats, pinned deps, migrations, untouched live workflows, no threshold weakening/source scope" }
+  ],
+  "reverse": []
+}

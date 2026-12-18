@@ -1,0 +1,49 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-17
+**Iteration:** 2
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Critical | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u3-research-workers-evidence/nfr-design/reliability-design.md > Shared Transaction Context and Atomic Multi-Write Design (NFR2.11) — C-02 EventSink extension | The shared C-02 contract defines `EventSink.append` as a synchronous in-process callback that persists the RunEvent before returning, but the design adds `conn: AsyncConnection \| None` and has U1 open `async with db.transaction()`. A synchronous append cannot execute SQL on a psycopg async connection and still persist before returning; making append async changes every U2–U5 caller and breaks the contract. Atomic event-plus-row writes therefore cannot be implemented as specified. | Settle one consistent C-02 signature: either keep `append` synchronous with a compatible synchronous transaction/connection context, or make it async and update the C-02 contract and all callers. State exactly how append executes on the same transaction as the U3 write and returns only after durable persistence. | Resolved (reviewer) |
+| R-02 | Major | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u3-research-workers-evidence/nfr-design/reliability-design.md > Shared Transaction Context and Atomic Multi-Write Design — Transaction coordinator and Atomic multi-write operations | The design says U1 opens and commits the transaction and passes the shared connection to U3 repositories and EventSink, but C-04 `dispatchApprovedTasks(run_id, tasks, event_sink)` provides no transaction/connection parameter or callback, while U3 performs multi-write steps internally between external calls. There is no defined way for U1 to wrap each internal step without wrapping the whole dispatch, which would keep web/LLM calls inside a database transaction contrary to the performance design, or leaving U3 to open/commit without a documented boundary. | Define the exact transaction entry point for each U3-internal multi-write step, such as a U1-provided transaction/context manager passed into U3, and state what opens, commits, rolls back, and propagates failures while external calls remain outside the transaction. | Resolved (reviewer) |
+| R-03 | Major | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u3-research-workers-evidence/nfr-design/reliability-design.md > Deletion Partial Failure and Retry Convergence (NFR2.13) — Revocation | Revocation is only an advisory guard check before persistence. In the single-process async runtime, U1 deletion can begin after the guard returns true and before the U3 write commits, allowing rows or events to be written during deletion or left orphaned after category deletion. No mutual exclusion, transaction lock, or tombstone re-check inside the write transaction is specified. | Specify atomic coordination with U1 deletion, such as a per-run lock or deletion-tombstone re-check inside the same transaction before commit, or require deletion to wait for in-flight U3 transactions. Add interleaving tests where revocation occurs between the guard check and commit. | Resolved (reviewer) |
+| R-04 | Major | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u3-research-workers-evidence/nfr-design/traceability.json > upstream_ids and coverage | The machine-readable traceability omits NFR7.10, NFR7.11, and NFR7.12 even though U3 observability requirements include NFR7.9–NFR7.13 and the design artifacts contain sections for all three. Coverage is therefore incomplete. | Add NFR7.10, NFR7.11, and NFR7.12 to `upstream_ids` and `coverage` with concrete targets in `observability-design.md` and `security-design.md` where applicable, and populate the reverse mapping if required by the stage. | Resolved (reviewer) |
+| R-05 | Major | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u3-research-workers-evidence/nfr-design/performance-design.md > Local Worker/Evidence/Tool Persistence Path (NFR4.15, NFR4.16) — Benchmarks | The p95 ≤ 200 ms benchmark omits the NFR4.16 workload condition of 60 claims and 12 evidence records, and the p95 ≤ 500 ms benchmark omits the required valid/invalid/dedup/conflict request mix. As written, both targets can be satisfied by trivial fixtures and do not verify the required performance condition. | Pin the benchmark fixtures and request mix, including 60 claims and 12 evidence records for the 200 ms target and valid/invalid/dedup/conflict operations for the 500 ms target, and state how p95 is calculated over at least 20 sequential samples. | Resolved (reviewer) |
+| R-06 | Major | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u3-research-workers-evidence/nfr-design/logical-components.md > Logical Component Inventory — ResearchTooling row; performance-design.md > Bounded Worker Workload and External Call Bounds | `ResearchTooling.extract` is specified as `extract(url, raw_content, content_type)` while shared contract C-12 defines the extract request with `timeout_ms` and `max_attempts`; the performance design also says extract enforces timeout/attempt caps and rejects invalid bounds with 422. The design signature cannot satisfy that contract or validation path. | Add the contract parameters to the `extract` signature and specify validation behavior, or explicitly define extraction as a local non-transport operation and reconcile C-12 and the timeout/attempt claims with the contract. | Resolved (reviewer) |
+| R-07 | Minor | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u3-research-workers-evidence/nfr-design/reliability-design.md > Deletion Partial Failure and Retry Convergence (NFR2.13) — `deleteByRun` | `deleteByRun(run_id, conn=None)` accepts a shared connection while also saying each category commits in its own transaction, and `deleted_categories=[...actually deleted...]` conflicts with the functional design's idempotent empty-deletion behavior reporting all four categories deleted. | Clarify what `conn` controls and whether categories use savepoints or independent transactions, and state that missing rows are reported as successfully deleted for idempotent retries. | Resolved (reviewer) |
+| R-08 | Minor | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u3-research-workers-evidence/nfr-design/performance-design.md > Bounded Worker Workload and External Call Bounds (NFR4.17, NFR4.18, NFR4.20); scalability-design.md > Bounded Worker/Tool/Evidence Workload and Payload Limits | NFR4.20 caps each task at one search with at most eight results, but the design only caps results per search and fetch/extract calls per task. The wording "Each template search returns at most 8 results" does not explicitly forbid multiple searches per task. | State that each task performs at most one search, tie it to the stable search invocation identity, and cover the cap in boundary tests. | Resolved (reviewer) |
+| R-09 | Minor | aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u3-research-workers-evidence/nfr-design/reliability-design.md > Shared Transaction Context and Atomic Multi-Write Design — Atomic multi-write item 4 | Item 4 describes the `research_activity` event as `completed/partial/error`, but C-01/S-02 `ResearchActivityPayload.status` has no `partial` value and the functional design maps a partial execution to a completed event. `observability-design.md` correctly lists completed/error only. | Align this sentence with the contract: `research_activity` status is `completed` or `error`, with partial executions emitting `completed`, and remove the ambiguous `partial` status wording. | Resolved (reviewer) |
+
+> R-01 Reviewer note: C-02 is now an async append with additive optional conn across entities, requirements, and design artifacts; U1 remains sole RunEvent writer and existing U2–U5 callers already await it.
+
+> R-02 Reviewer note: Reliability design now defines U1 db.transaction() unit-of-work entry points for each U3-internal multi-write step, with external web/LLM calls outside the transaction and commit/rollback propagation.
+
+> R-03 Reviewer note: Async guard is re-checked inside the same transaction immediately before commit, with U1 per-run lock/tombstone coordination and interleaving tests specified.
+
+> R-04 Reviewer note: Traceability JSON now includes NFR7.10, NFR7.11, and NFR7.12 in both upstream_ids and coverage.
+
+> R-05 Reviewer note: Performance design pins the 12-evidence/60-claim fixture, mixed valid/invalid/dedup/conflict workload, at least 20 sequential samples, nearest-rank p95, and the 200/500 ms targets.
+
+> R-06 Reviewer note: ResearchTooling.extract now accepts timeout_ms and max_attempts with local non-transport validation; invalid bounds fail 422 before transport.
+
+> R-07 Reviewer note: deleteByRun specifies per-category transaction versus outer-conn savepoint behavior, reports missing/empty categories as deleted, and returns an honest DeletionResult.
+
+> R-08 Reviewer note: Performance and scalability designs state at most one search per task tied to stable invocation identity and the eight-result cap.
+
+> R-09 Reviewer note: research_activity event status is completed/error only, with partial executions emitting completed; observability design matches.
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| No validation tool named in dispatch | Not run | Findings are from manual cross-reference review against the passed contracts and upstream requirements. |
+
+### Summary
+
+All nine iteration-1 findings are fixed consistently across the NFR design artifacts, and no new blocking issues were found. The design is READY for implementation within the stated U3 boundaries.

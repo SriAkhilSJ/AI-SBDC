@@ -1,0 +1,16 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u3-research-workers-evidence",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.13, NFR1.14, NFR1.15, NFR1.16, NFR1.17" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.11, NFR2.12, NFR2.13, NFR2.14, NFR2.15" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.8, NFR3.9, NFR3.10" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.15, NFR4.16, NFR4.17, NFR4.18, NFR4.19, NFR4.20, NFR4.21, NFR4.22, NFR4.23" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.8, NFR5.9, NFR5.10" },
+    { "id": "NFR6", "status": "N/A", "target": "U3 has no user-facing UI/browser surface; accessibility, themes, and responsive behavior are owned by U6 (u6-research-desk-ui)" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.9, NFR7.10, NFR7.11, NFR7.12, NFR7.13" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.12, NFR8.13, NFR8.14, NFR8.15, NFR8.16" }
+  ],
+  "reverse": []
+}

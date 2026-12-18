@@ -1,0 +1,211 @@
+# V2 deterministic CI quality gates (U1/U2/U7 infrastructure design).
+# All three required jobs always run on every PR/push (no path filters) and
+# report a status. No provider/application secrets are used; PostgreSQL is an
+# ephemeral service container and tests use deterministic doubles.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python-runtime:
+    name: python-runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: sbdc_runtime
+          POSTGRES_PASSWORD: sbdc_test
+          POSTGRES_DB: sbdc_v2_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sbdc_runtime -d sbdc_v2_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      SBDC_TEST_DATABASE_URL: postgresql://sbdc_runtime:sbdc_test@127.0.0.1:5432/sbdc_v2_test
+      SBDC_DATABASE_URL: postgresql://sbdc_runtime:sbdc_test@127.0.0.1:5432/sbdc_v2_test
+      SBDC_DATABASE_SCHEMA: public
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/research-runtime/requirements*.txt
+
+      - name: Install pinned runtime and dev dependencies
+        working-directory: services/research-runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      - name: Verify env files are ignored and untracked
+        run: |
+          set -euo pipefail
+          git check-ignore -q services/research-runtime/.env
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "Tracked .env file detected; real environment files must never be committed."
+            exit 1
+          fi
+
+      - name: Apply forward-only migrations to fresh ephemeral PostgreSQL
+        working-directory: services/research-runtime
+        run: python -m app.persistence.migrations
+
+      - name: Ruff lint
+        working-directory: services/research-runtime
+        run: python -m ruff check .
+
+      - name: Black format check
+        working-directory: services/research-runtime
+        run: python -m black --check .
+
+      - name: Strict mypy typecheck
+        working-directory: services/research-runtime
+        run: python -m mypy --config-file pyproject.toml app
+
+      - name: Deterministic suite incl. U7 qualification with >=80% line coverage
+        working-directory: services/research-runtime
+        run: |
+          set -euo pipefail
+          # Ephemeral test-only secret for startup/redaction checks; never a production or provider secret.
+          export SBDC_CURSOR_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          python -m pytest tests --cov=app --cov-report=term-missing --cov-fail-under=80 -q
+
+  typescript-checks:
+    name: typescript-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute changed TypeScript packages (no path filters)
+        id: changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+            HEAD="${{ github.event.pull_request.head.sha }}"
+          else
+            BASE="${{ github.event.before }}"
+            HEAD="${{ github.sha }}"
+          fi
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] && ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "$BASE" || true
+          fi
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            CHANGED=$(git diff-tree --no-commit-id --name-only -r "$HEAD")
+          else
+            CHANGED=$(git diff --name-only "$BASE" "$HEAD")
+          fi
+          printf '%s\n' "$CHANGED" > changed-files.txt
+          shell_changed=false
+          api_changed=false
+          contracts_changed=false
+          if grep -Eq '^u1-shell/' changed-files.txt; then shell_changed=true; fi
+          if grep -Eq '^u2-research-api/' changed-files.txt; then api_changed=true; fi
+          if grep -Eq '^u3-contracts/' changed-files.txt; then contracts_changed=true; fi
+          any=false
+          if [ "$shell_changed" = "true" ] || [ "$api_changed" = "true" ] || [ "$contracts_changed" = "true" ]; then
+            any=true
+          fi
+          {
+            echo "u1_shell=$shell_changed"
+            echo "u2_research_api=$api_changed"
+            echo "u3_contracts=$contracts_changed"
+            echo "any=$any"
+          } >> "$GITHUB_OUTPUT"
+          echo "Changed TS packages: u1-shell=$shell_changed u2-research-api=$api_changed u3-contracts=$contracts_changed"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run changed-package typecheck, coverage, format and lint gates
+        shell: bash
+        env:
+          U1_SHELL: ${{ steps.changed.outputs.u1_shell }}
+          U2_RESEARCH_API: ${{ steps.changed.outputs.u2_research_api }}
+          U3_CONTRACTS: ${{ steps.changed.outputs.u3_contracts }}
+          ANY_CHANGED: ${{ steps.changed.outputs.any }}
+        run: |
+          set -euo pipefail
+          if [ "$ANY_CHANGED" != "true" ]; then
+            echo "No TypeScript package changed; required check reports success with no package steps."
+            echo "### typescript-checks: no changed TypeScript package" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          for pair in "u1-shell:$U1_SHELL" "u2-research-api:$U2_RESEARCH_API" "u3-contracts:$U3_CONTRACTS"; do
+            pkg="${pair%%:*}"
+            flag="${pair##*:}"
+            if [ "$flag" != "true" ]; then
+              continue
+            fi
+            echo "::group::Gates for $pkg"
+            # Fail closed: a changed package missing required scripts/config/tooling must fail, never skip.
+            node -e '
+              const fs = require("node:fs");
+              const pkg = process.argv[1];
+              const manifest = JSON.parse(fs.readFileSync(`${pkg}/package.json`, "utf8"));
+              const required = ["typecheck", "test:coverage", "format:check", "lint"];
+              const missing = required.filter((name) => !manifest.scripts || !manifest.scripts[name]);
+              if (missing.length > 0) {
+                console.error(`Missing required scripts in ${pkg}/package.json: ${missing.join(", ")}`);
+                process.exit(1);
+              }
+            ' "$pkg"
+            (
+              cd "$pkg"
+              npm ci
+              npm run typecheck
+              npm run test:coverage
+              npm run format:check
+              npm run lint
+            )
+            echo "::endgroup::"
+          done
+
+  shell-bundle-budget:
+    name: shell-bundle-budget
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install u1-shell dependencies
+        working-directory: u1-shell
+        run: npm ci
+
+      - name: Build u1-shell with 150 KB gzip bundle budget
+        working-directory: u1-shell
+        run: npm run build
+
+      - name: Independently assert 150 KB gzip bundle budget
+        working-directory: u1-shell
+        run: node scripts/assert-bundle-budget.mjs

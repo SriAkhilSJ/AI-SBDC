@@ -57,6 +57,13 @@ async def _completed_report(
         raw_excerpt="Raw excerpt for PDF.",
         metadata={"publisher": "Example"},
     )
+    for index in range(2, 11):
+        await registry.register_evidence(
+            run_id=token,
+            source_url=f"https://pdf-{index}.example.org/source-{index}",
+            source_title=f"PDF source {index}",
+            excerpt=f"Source excerpt {index} for PDF.",
+        )
     await registry.propose_claim(
         run_id=token,
         claim_id=f"cl_pdf_verified_{token}",
@@ -124,6 +131,9 @@ async def test_export_pdf_success_builds_v2_payload_with_citations_and_no_v1_fie
     assert harness.settings.pdf_adapter_secret not in json.dumps(payload)
     exports = await harness.runtime.u5.list_pdf_exports(token)
     assert len(exports) == 1 and exports[0].status == "succeeded"
+    assert len({c["evidence_id"] for c in payload["citations"]}) >= 10
+    assert payload["citations"][0]["evidence_id"]
+    assert await harness.runtime.u5.get_pdf_export(token) == exports[0]
 
 
 async def test_export_pdf_limits_with_limitations_notice_and_uses_eligible_lifecycle(
@@ -248,6 +258,98 @@ async def test_export_pdf_invalid_renderer_output_is_treated_as_unavailable(
     assert excinfo.value.code == "pdf_unavailable"
     exports = await harness.runtime.u5.list_pdf_exports(token)
     assert exports[-1].status == "failed"
+
+
+async def test_export_pdf_rejects_unsafe_renderer_filename_as_failed(
+    harness_factory,
+) -> None:
+    """C-10: a success response with an unsafe filename is not accepted as a valid export."""
+
+    class UnsafeFilenameRenderer:
+        async def render(
+            self, payload: dict[str, Any], *, timeout_s: float = 120.0
+        ) -> PdfRenderOutput:
+            return PdfRenderOutput(
+                pdf_bytes=b"%PDF-1.4\nbytes",
+                filename="../escape.pdf",
+                content_type="application/pdf",
+            )
+
+    harness: Harness = await harness_factory(pdf=UnsafeFilenameRenderer())
+    token, report_id = await _completed_report(harness)
+    with pytest.raises(AppError) as excinfo:
+        await harness.runtime.u5.export_pdf(
+            token, report_id, "deep", lifecycle_state="completed"
+        )
+    assert excinfo.value.code == "pdf_unavailable"
+    exports = await harness.runtime.u5.list_pdf_exports(token)
+    assert exports[-1].status == "failed"
+    assert await harness.runtime.u5.get_pdf_export(token) is not None
+
+
+async def test_export_pdf_rejects_corrupted_report_with_missing_notice(
+    harness: Harness,
+) -> None:
+    """FR15/C-17: a COMPLETED_WITH_LIMITATIONS report without its limitations notice never exports."""
+    token, report_id = await _completed_report(
+        harness, outcome=OUTCOME_COMPLETED_WITH_LIMITATIONS
+    )
+    stored = await harness.runtime.repos.reports.get_report_by_id(report_id)
+    assert stored is not None
+    async with harness.runtime.db.transaction() as conn:
+        await conn.execute(
+            "UPDATE report SET limitations_notice = NULL WHERE report_id = %s",
+            (report_id,),
+        )
+    with pytest.raises(AppError) as excinfo:
+        await harness.runtime.u5.export_pdf(
+            token, report_id, "deep", lifecycle_state="completed_with_limitations"
+        )
+    assert excinfo.value.code == "internal_error"
+    assert harness.pdf.payloads == []
+
+
+async def test_u5_delete_by_run_partial_failure_is_explicit_and_retry_completes(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """C-21/BR7.7: U5 deletes only report/pdf rows, reports partial failure, and retry finishes cleanup."""
+    token, report_id = await _completed_report(harness)
+    attempt = await harness.runtime.u5.export_pdf(
+        token, report_id, "deep", lifecycle_state="completed"
+    )
+    assert attempt.status == "succeeded"
+    original = harness.runtime.u5._repo.delete_report_sections
+    calls = {"count": 0}
+
+    async def flaky_delete(run_id: str, conn: Any = None) -> None:
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise RuntimeError("simulated U5 partial failure")
+        await original(run_id, conn=conn)
+
+    monkeypatch.setattr(
+        harness.runtime.u5._repo, "delete_report_sections", flaky_delete
+    )
+    partial = await harness.runtime.u5.delete_by_run(token)
+    assert partial.complete is False
+    assert "report_sections" in partial.remaining_categories
+    assert "pdf_exports" in partial.deleted_categories
+    assert partial.error is not None
+    assert await harness.runtime.repos.reports.list_pdf_exports_by_run(token) == []
+    assert await harness.runtime.repos.reports.get_report_by_run(token) is not None
+
+    complete = await harness.runtime.u5.delete_by_run(token)
+    assert complete.complete is True
+    assert complete.remaining_categories == []
+    assert await harness.runtime.repos.reports.get_report_by_run(token) is None
+    # Idempotent repeated deletion succeeds with all U5 categories.
+    again = await harness.runtime.u5.delete_by_run(token)
+    assert again.complete is True
+    assert set(again.deleted_categories) == {
+        "pdf_exports",
+        "report_sections",
+        "report",
+    }
 
 
 async def test_unavailable_and_http_pdf_renderers_never_return_secret_or_false_success(

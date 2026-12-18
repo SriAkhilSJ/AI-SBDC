@@ -1,0 +1,16 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u5-reporting-pdf",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.20, NFR1.21, NFR1.22, NFR1.23, NFR1.24" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.19, NFR2.20, NFR2.21, NFR2.22" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.12, NFR3.13" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.27, NFR4.28, NFR4.29, NFR4.30, NFR4.31" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.13, NFR5.14, NFR5.15" },
+    { "id": "NFR6", "status": "N/A", "target": "U5 has no user-facing UI/browser surface; report/export presentation accessibility and keyboard controls are owned by U6 (u6-research-desk-ui)" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.16, NFR7.17, NFR7.18, NFR7.19" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.21, NFR8.22, NFR8.23, NFR8.24, NFR8.25" }
+  ],
+  "reverse": []
+}

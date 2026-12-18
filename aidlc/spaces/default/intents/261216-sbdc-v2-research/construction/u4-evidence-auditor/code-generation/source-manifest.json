@@ -1,0 +1,10 @@
+{
+  "stage": "code-generation",
+  "unit": "u4-evidence-auditor",
+  "version": 1,
+  "writes": [
+    {"path": "services/research-runtime/app/adapters/u4_skeleton.py"},
+    {"path": "services/research-runtime/tests/unit/test_u4_evidence_auditor.py"},
+    {"path": "services/research-runtime/tests/bdd/test_u4_auditor_contract.py"}
+  ]
+}

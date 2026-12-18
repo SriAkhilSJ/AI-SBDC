@@ -412,8 +412,8 @@ async def test_given_redirect_blocked_source_during_worker_run_then_limitation_d
     harness: Harness = await harness_factory(web=web)
     token = await create_run_token(harness.client)
     state = await _approve_and_finish(harness, token)
-    assert state["lifecycle_state"] == "completed", state
-    assert state["outcome"] == "COMPLETED"
+    assert state["lifecycle_state"] == "completed_with_limitations", state
+    assert state["outcome"] == "COMPLETED_WITH_LIMITATIONS"
     market_execs = await harness.runtime.repos.market_executions.list_executions_by_run(
         token
     )

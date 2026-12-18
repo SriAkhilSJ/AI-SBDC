@@ -71,6 +71,52 @@ class _ClaimIssue:
     classifiable: bool
 
 
+@dataclass(frozen=True)
+class OutcomeCriteria:
+    """Observable inputs U4 evaluates for the fixed BR2.3/BR4.5 outcome precedence."""
+
+    technical_failure: bool = False
+    technical_code: str | None = None
+    technical_stage: str | None = "auditing"
+    technical_reason: str | None = None
+    missing_mandatory_capabilities: tuple[str, ...] = ()
+    distinct_traceable_source_count: int = 0
+    critical_unsupportable: bool = False
+    provenance_failure: bool = False
+    unresolved_material_gaps: bool = False
+    remaining_unsupported_classifiable: bool = True
+    report_criteria_pass: bool = True
+
+
+def evaluate_outcome_criteria(criteria: OutcomeCriteria) -> OutcomeDecision:
+    """Apply U4 outcome criteria in fixed precedence order (FR10, BR2.3, BR4.5)."""
+
+    return decide_outcome(
+        technical_failure=criteria.technical_failure,
+        technical_code=criteria.technical_code,
+        technical_stage=criteria.technical_stage,
+        technical_reason=criteria.technical_reason,
+        critical_unsupportable=criteria.critical_unsupportable,
+        provenance_failure=criteria.provenance_failure,
+        missing_mandatory_capabilities=list(criteria.missing_mandatory_capabilities),
+        distinct_source_count=criteria.distinct_traceable_source_count,
+        unresolved_material_gaps=criteria.unresolved_material_gaps,
+        remaining_unsupported_classifiable=criteria.remaining_unsupported_classifiable,
+        report_criteria_pass=criteria.report_criteria_pass,
+    )
+
+
+def traceable_distinct_source_count(evidence: list[EvidenceRecord]) -> int:
+    """Count distinct dedup keys only for evidence with valid traceable provenance."""
+
+    keys = {
+        record.dedup_key
+        for record in evidence
+        if record.dedup_key and _provenance_ok(record)
+    }
+    return len(keys)
+
+
 def _evaluate_claim(
     claim: Claim,
     links: list[ClaimEvidenceLink],
@@ -119,6 +165,13 @@ def _evaluate_claim(
                 issue_type="weak_support",
                 required_evidence="Independent corroborating evidence beyond repeated copies.",
                 critical=False,
+                classifiable=False,
+            )
+        if claim.verification_status != "verified":
+            return _ClaimIssue(
+                issue_type="unsupported",
+                required_evidence="Traceable independent evidence confirming the verified status.",
+                critical=True,
                 classifiable=False,
             )
         return None
@@ -176,6 +229,7 @@ class EvidenceAuditor:
         claims: list[Claim],
         links: list[ClaimEvidenceLink],
         findings: list[AuditFinding],
+        evidence_map: dict[str, EvidenceRecord] | None = None,
     ) -> list[ClaimClassificationResult]:
         results: list[ClaimClassificationResult] = []
         for claim in claims:
@@ -191,12 +245,27 @@ class EvidenceAuditor:
                 for finding in findings
                 if finding.claim_id == claim.claim_id
             ]
+            classification = claim.classification
+            verification_status = claim.verification_status
+            issue = (
+                _evaluate_claim(claim, links, evidence_map)
+                if evidence_map is not None
+                else None
+            )
+            # Never present an unsupported or inconsistent claim as verified.
+            if classification == "verified" and (
+                issue is not None or verification_status != "verified"
+            ):
+                classification = "unknown"
+                verification_status = "unsupported"
+            elif classification != "verified" and verification_status == "verified":
+                verification_status = "partially_supported"
             results.append(
                 ClaimClassificationResult(
                     claim_id=claim.claim_id,
                     text=claim.text,
-                    classification=claim.classification,
-                    verification_status=claim.verification_status,
+                    classification=classification,
+                    verification_status=verification_status,
                     evidence_ids=evidence_ids,
                     finding_ids=finding_ids,
                 )
@@ -208,7 +277,8 @@ class EvidenceAuditor:
         run_id: str,
         *,
         claims: list[Claim],
-        issues: dict[str, tuple[_ClaimIssue, AuditFinding]],
+        issues: dict[str, _ClaimIssue],
+        evidence: list[EvidenceRecord],
     ) -> OutcomeDecision:
         worker_summary = await self._evidence_port.read_worker_summary(run_id)
         missing_capabilities: list[str] = []
@@ -216,25 +286,36 @@ class EvidenceAuditor:
             if not summary.usable_evidence:
                 missing_capabilities.append(summary.capability)
         evidence_summary = await self._evidence_port.get_evidence_summary(run_id)
-        distinct_sources = int(evidence_summary["distinct_source_count"])
-        critical_any = any(issue.critical for issue, _ in issues.values())
+        summary_count = int(evidence_summary.get("distinct_source_count", 0))
+        traceable_count = traceable_distinct_source_count(evidence)
+        distinct_sources = traceable_count if evidence else summary_count
+        limitations = [
+            item
+            for item in evidence_summary.get("limitations", [])
+            if isinstance(item, str) and item.strip()
+        ]
+        has_conflict = any(
+            record.conflict_status not in (None, "none", "") for record in evidence
+        )
+        critical_any = any(issue.critical for issue in issues.values())
         provenance_any = any(
-            issue.issue_type == "provenance_failure" for issue, _ in issues.values()
+            issue.issue_type == "provenance_failure" for issue in issues.values()
         )
-        unresolved_material_gaps = bool(issues)
+        unresolved_material_gaps = bool(issues) or bool(limitations) or has_conflict
         classifiable_all = (
-            all(issue.classifiable for issue, _ in issues.values()) and not critical_any
+            all(issue.classifiable for issue in issues.values()) and not critical_any
         )
-        return decide_outcome(
+        criteria = OutcomeCriteria(
             technical_failure=False,
+            missing_mandatory_capabilities=tuple(missing_capabilities),
+            distinct_traceable_source_count=distinct_sources,
             critical_unsupportable=critical_any and not provenance_any,
             provenance_failure=provenance_any,
-            missing_mandatory_capabilities=missing_capabilities,
-            distinct_source_count=distinct_sources,
             unresolved_material_gaps=unresolved_material_gaps,
             remaining_unsupported_classifiable=classifiable_all,
             report_criteria_pass=bool(claims),
         )
+        return evaluate_outcome_criteria(criteria)
 
     async def audit(self, run_id: str, event_sink: Any = None) -> AuditResult:
         sink = event_sink or self._event_sink
@@ -344,7 +425,7 @@ class EvidenceAuditor:
                 outcome_recommendation=recommendation,
                 cycle_count=max((c.cycle_number for c in cycles_now), default=0),
                 classifications=await self._build_classifications(
-                    run_id, claims, links, findings_now
+                    run_id, claims, links, findings_now, evidence_map
                 ),
                 findings=findings_now,
                 critical_failure=critical_any,
@@ -371,7 +452,10 @@ class EvidenceAuditor:
             )
             cycles_now = await self._cycles(run_id)
         decision = await self._compute_recommendation(
-            run_id, claims=claims, issues=issues
+            run_id,
+            claims=claims,
+            issues={claim_id: issue for claim_id, (issue, _) in issues.items()},
+            evidence=evidence,
         )
         recommendation = decision.outcome
         findings_now = await self._findings(run_id)
@@ -400,7 +484,7 @@ class EvidenceAuditor:
             outcome_recommendation=recommendation,
             cycle_count=max((c.cycle_number for c in cycles_now), default=0),
             classifications=await self._build_classifications(
-                run_id, claims, links, findings_now
+                run_id, claims, links, findings_now, evidence_map
             ),
             findings=findings_now,
             critical_failure=critical_any,
@@ -411,12 +495,24 @@ class EvidenceAuditor:
 
     async def get_outcome_classification(self, run_id: str) -> dict[str, Any]:
         data = await self._evidence_port.get_claims_with_evidence(run_id)
+        claims: list[Claim] = data["claims"]
+        evidence: list[EvidenceRecord] = data["evidence"]
+        links: list[ClaimEvidenceLink] = data["links"]
+        evidence_map = {record.evidence_id: record for record in evidence}
         findings = await self._findings(run_id)
+        issues: dict[str, _ClaimIssue] = {}
+        for claim in claims:
+            issue = _evaluate_claim(claim, links, evidence_map)
+            if issue is not None:
+                issues[claim.claim_id] = issue
+        decision = await self._compute_recommendation(
+            run_id, claims=claims, issues=issues, evidence=evidence
+        )
         classifications = await self._build_classifications(
-            run_id, data["claims"], data["links"], findings
+            run_id, claims, links, findings, evidence_map
         )
         return {
-            "outcome": None,
+            "outcome": decision.outcome,
             "classifications": classifications,
             "findings": findings,
         }
@@ -435,8 +531,12 @@ class EvidenceAuditor:
             ("rework_cycles", self._repo.delete_rework_cycles),
         ):
             try:
-                async with self._db.transaction():
-                    await operation(run_id, conn=conn)
+                if conn is not None:
+                    async with conn.transaction():
+                        await operation(run_id, conn=conn)
+                else:
+                    async with self._db.transaction():
+                        await operation(run_id)
                 deleted.append(name)
             except Exception:
                 remaining.append(name)

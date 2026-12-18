@@ -10,13 +10,14 @@ status, and never returns the internal adapter secret.
 
 from __future__ import annotations
 
+import time
 import uuid
 from dataclasses import dataclass
 from typing import Any, Protocol, cast
 
 import httpx
 
-from app.adapters.u3_skeleton import U3Workers
+from app.adapters.u3_skeleton import U3Workers, _provenance_ok
 from app.adapters.u4_skeleton import AuditResult
 from app.domain.clock import Clock, SystemClock
 from app.domain.entities import (
@@ -27,6 +28,7 @@ from app.domain.entities import (
 )
 from app.domain.outcomes import (
     LIMITATIONS_NOTICE_COMPLETED_WITH_LIMITATIONS,
+    MIN_DISTINCT_SOURCES,
     OUTCOME_COMPLETED,
     OUTCOME_COMPLETED_WITH_LIMITATIONS,
 )
@@ -44,6 +46,16 @@ SECTION_ORDER: tuple[str, ...] = (
     "assumptions",
     "unknowns_limitations",
 )
+
+SECTION_TITLES: dict[str, str] = {
+    "verified_findings": "Verified findings",
+    "estimates": "Estimates",
+    "assumptions": "Assumptions",
+    "unknowns_limitations": "Unknowns & limitations",
+}
+
+PDF_RENDER_TIMEOUT_S = 120.0
+PDF_DEFAULT_FILENAME = "sbdc-research-report.pdf"
 
 
 class PdfRenderError(Exception):
@@ -160,27 +172,73 @@ class U5ReportService:
         existing = await self._repo.get_report_by_run(run_id)
         if existing is not None:
             return cast(Report, existing["report"])
-        if audit_result.outcome_recommendation not in (
+        if audit_result.run_id != run_id:
+            raise invalid_state("The audit result does not belong to this run.")
+        recommendation = audit_result.outcome_recommendation
+        if recommendation not in (
             OUTCOME_COMPLETED,
             OUTCOME_COMPLETED_WITH_LIMITATIONS,
         ):
             raise invalid_state(
                 "A report can only be composed for a completed outcome."
             )
+        if audit_result.critical_failure:
+            raise invalid_state(
+                "A critical evidence-integrity failure cannot be presented as a "
+                "completed report."
+            )
         data = await self._evidence_port.get_report_evidence(run_id)
-        claims = list(data["claims"])
-        evidence = list(data["evidence"])
+        claims = [claim for claim in data["claims"] if claim.run_id == run_id]
+        evidence = [record for record in data["evidence"] if record.run_id == run_id]
         links = list(data["links"])
         evidence_map = {record.evidence_id: record for record in evidence}
         evidence_summary = await self._evidence_port.get_evidence_summary(run_id)
 
+        traceable_evidence = [record for record in evidence if _provenance_ok(record)]
+        traceable_source_keys = {
+            record.dedup_key for record in traceable_evidence if record.dedup_key
+        }
+        if len(traceable_source_keys) < MIN_DISTINCT_SOURCES:
+            raise invalid_state(
+                "At least 10 distinct traceable sources are required for a "
+                "completed report."
+            )
+        if not claims:
+            raise invalid_state(
+                "A report cannot be composed without claims from collected evidence."
+            )
+        unresolved_findings = [
+            finding for finding in audit_result.findings if finding.status != "resolved"
+        ]
+        if recommendation == OUTCOME_COMPLETED:
+            # Estimates/assumptions/unknowns explicitly classified with a basis
+            # remain allowed in a COMPLETED report; an unsupported claim still
+            # labelled verified is a material gap and cannot be COMPLETED.
+            has_unresolved_verified_claim = any(
+                claim.classification == "verified"
+                and claim.verification_status != "verified"
+                for claim in claims
+            )
+            if unresolved_findings or has_unresolved_verified_claim:
+                raise invalid_state(
+                    "A completed report cannot contain unresolved material "
+                    "evidence gaps."
+                )
+
+        def claim_links(claim_id: str) -> list[Any]:
+            return [
+                link
+                for link in links
+                if link.claim_id == claim_id
+                and link.run_id == run_id
+                and link.evidence_id in evidence_map
+            ]
+
         def claim_evidence_ids(claim_id: str, relationships: set[str]) -> list[str]:
             ids: list[str] = []
-            for link in links:
+            for link in claim_links(claim_id):
                 if (
-                    link.claim_id == claim_id
-                    and link.relationship_type in relationships
-                    and link.evidence_id in evidence_map
+                    link.relationship_type in relationships
                     and link.evidence_id not in ids
                 ):
                     ids.append(link.evidence_id)
@@ -188,15 +246,35 @@ class U5ReportService:
 
         verified_lines: list[str] = []
         verified_citations: list[str] = []
+        unverified_claim_lines: list[str] = []
         for claim in claims:
-            if (
-                claim.classification != "verified"
-                or claim.verification_status != "verified"
-            ):
+            if claim.classification != "verified":
                 continue
-            support_ids = claim_evidence_ids(claim.claim_id, {"supports"})
+            support_links = [
+                link
+                for link in claim_links(claim.claim_id)
+                if link.relationship_type == "supports"
+            ]
+            support_ids = list(
+                dict.fromkeys(link.evidence_id for link in support_links)
+            )
             contradict_ids = claim_evidence_ids(claim.claim_id, {"contradicts"})
-            if not support_ids or contradict_ids:
+            independent = any(
+                link.independence_assessment == "independent" for link in support_links
+            )
+            if (
+                claim.verification_status != "verified"
+                or not support_ids
+                or contradict_ids
+                or not independent
+            ):
+                linked = claim_evidence_ids(
+                    claim.claim_id, {"supports", "contradicts", "related"}
+                )
+                suffix = f" [Evidence: {', '.join(linked)}]" if linked else ""
+                unverified_claim_lines.append(
+                    f"Unresolved claim not shown as verified: {claim.text}{suffix}"
+                )
                 continue
             for evidence_id in support_ids:
                 if evidence_id not in verified_citations:
@@ -246,6 +324,7 @@ class U5ReportService:
                     unknown_citations.append(evidence_id)
             suffix = f" [Evidence: {', '.join(linked)}]" if linked else ""
             unknown_lines.append(f"{claim.text}{suffix}")
+        unknown_lines.extend(unverified_claim_lines)
         for record in evidence:
             if record.conflict_status and record.conflict_status != "none":
                 if record.evidence_id not in unknown_citations:
@@ -257,14 +336,29 @@ class U5ReportService:
         for limitation in evidence_summary.get("limitations", []):
             if isinstance(limitation, str) and limitation.strip():
                 unknown_lines.append(f"Limitation: {limitation.strip()[:300]}")
-        for finding in audit_result.findings:
-            if finding.status != "resolved":
-                unknown_lines.append(
-                    f"Unresolved evidence gap: {finding.required_evidence[:300]}"
-                )
+        for finding in unresolved_findings:
+            unknown_lines.append(
+                f"Unresolved evidence gap: {finding.required_evidence[:300]}"
+            )
+        already_cited = (
+            set(verified_citations)
+            | set(estimates_citations)
+            | set(assumptions_citations)
+            | set(unknown_citations)
+        )
+        for record in traceable_evidence:
+            if record.evidence_id in already_cited:
+                continue
+            already_cited.add(record.evidence_id)
+            if record.evidence_id not in unknown_citations:
+                unknown_citations.append(record.evidence_id)
+            unknown_lines.append(
+                f"Source reference: {record.source_title[:120]} "
+                f"({record.source_url}) [Evidence: {record.evidence_id}]"
+            )
         outcome = (
             OUTCOME_COMPLETED
-            if audit_result.outcome_recommendation == OUTCOME_COMPLETED
+            if recommendation == OUTCOME_COMPLETED
             else OUTCOME_COMPLETED_WITH_LIMITATIONS
         )
         limitations_notice = (
@@ -277,14 +371,33 @@ class U5ReportService:
             if unknown_lines
             else "No additional unknowns or limitations were recorded."
         )
-        unknown_citations = [eid for eid in unknown_citations if eid in evidence_map]
+        unknown_citations = [
+            eid for eid in dict.fromkeys(unknown_citations) if eid in evidence_map
+        ]
         estimates_citations = [
-            eid for eid in estimates_citations if eid in evidence_map
+            eid for eid in dict.fromkeys(estimates_citations) if eid in evidence_map
         ]
         assumptions_citations = [
-            eid for eid in assumptions_citations if eid in evidence_map
+            eid for eid in dict.fromkeys(assumptions_citations) if eid in evidence_map
         ]
-        verified_citations = [eid for eid in verified_citations if eid in evidence_map]
+        verified_citations = [
+            eid for eid in dict.fromkeys(verified_citations) if eid in evidence_map
+        ]
+        cited_ids = set(
+            verified_citations
+            + estimates_citations
+            + assumptions_citations
+            + unknown_citations
+        )
+        cited_source_keys = {
+            evidence_map[eid].dedup_key
+            for eid in cited_ids
+            if eid in evidence_map and _provenance_ok(evidence_map[eid])
+        }
+        if len(cited_source_keys) < MIN_DISTINCT_SOURCES:
+            raise invalid_state(
+                "The report must reference at least 10 distinct traceable sources."
+            )
 
         now = self._clock.now_utc()
         report = Report(
@@ -355,22 +468,34 @@ class U5ReportService:
             OUTCOME_COMPLETED_WITH_LIMITATIONS,
         ):
             raise invalid_state("PDF export is only available for completed reports.")
-        if len(sections) != 4:
+        if [section.section_type for section in sections] != list(SECTION_ORDER):
+            raise AppError("internal_error", 500)
+        if any(
+            not isinstance(section.content, str) or not section.content.strip()
+            for section in sections
+        ):
+            raise AppError("internal_error", 500)
+        if report.outcome == OUTCOME_COMPLETED_WITH_LIMITATIONS:
+            if not report.limitations_notice:
+                raise AppError("internal_error", 500)
+        elif report.limitations_notice is not None:
             raise AppError("internal_error", 500)
         evidence_data = await self._evidence_port.get_report_evidence(run_id)
         evidence_map = {
-            record.evidence_id: record for record in evidence_data["evidence"]
+            record.evidence_id: record
+            for record in evidence_data["evidence"]
+            if record.run_id == run_id
         }
         cited_ids: list[str] = []
         for section in sections:
             for evidence_id in section.citation_evidence_ids:
+                if evidence_id not in evidence_map:
+                    raise AppError("internal_error", 500)
                 if evidence_id not in cited_ids:
                     cited_ids.append(evidence_id)
         citations: list[dict[str, Any]] = []
         for evidence_id in cited_ids:
-            record = evidence_map.get(evidence_id)
-            if record is None:
-                continue
+            record = evidence_map[evidence_id]
             citation: dict[str, Any] = {
                 "evidence_id": record.evidence_id,
                 "source_url": record.source_url,
@@ -403,8 +528,8 @@ class U5ReportService:
         if report.limitations_notice is not None:
             payload["limitations_notice"] = report.limitations_notice
         now = self._clock.now_utc()
-        export_id = f"pdf_{uuid.uuid4().hex}"
-        filename = "sbdc-research-report.pdf"
+        export_id = f"pdf_{time.time_ns():020d}_{uuid.uuid4().hex}"
+        filename = PDF_DEFAULT_FILENAME
         export = PdfExport(
             export_id=export_id,
             report_id=report.report_id,
@@ -415,7 +540,9 @@ class U5ReportService:
         await self._repo.create_pdf_export(export)
         await self._repo.update_pdf_export_status(export_id, "in_progress", now)
         try:
-            output = await self._renderer.render(payload, timeout_s=120.0)
+            output = await self._renderer.render(
+                payload, timeout_s=PDF_RENDER_TIMEOUT_S
+            )
         except Exception:
             await self._repo.update_pdf_export_status(
                 export_id, "failed", self._clock.now_utc()
@@ -447,6 +574,10 @@ class U5ReportService:
 
     async def list_pdf_exports(self, run_id: str) -> list[Any]:
         return await self._repo.list_pdf_exports_by_run(run_id)
+
+    async def get_pdf_export(self, run_id: str) -> PdfExport | None:
+        exports = await self._repo.list_pdf_exports_by_run(run_id)
+        return exports[-1] if exports else None
 
     async def delete_by_run(self, run_id: str, conn: Any = None) -> DeletionResult:
         deleted: list[str] = []

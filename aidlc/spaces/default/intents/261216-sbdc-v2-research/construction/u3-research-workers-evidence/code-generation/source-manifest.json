@@ -1,0 +1,15 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-research-workers-evidence",
+  "version": 1,
+  "writes": [
+    {"path": "services/research-runtime/app/adapters/u3_skeleton.py"},
+    {"path": "services/research-runtime/app/adapters/research_tooling.py"},
+    {"path": "services/research-runtime/app/persistence/repositories.py"},
+    {"path": "services/research-runtime/app/orchestrator/service.py"},
+    {"path": "services/research-runtime/app/runtime.py"},
+    {"path": "services/research-runtime/tests/bdd/test_u3_research_workers_evidence.py"},
+    {"path": "services/research-runtime/tests/unit/test_u3_deepening.py"},
+    {"path": "services/research-runtime/tests/bdd/test_research_tools_evidence.py"}
+  ]
+}

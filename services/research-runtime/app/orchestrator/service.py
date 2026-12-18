@@ -219,15 +219,11 @@ class ResearchOrchestrator:
 
     # ---- Durability helpers --------------------------------------------------
     async def _run_continues(self, run_id: str) -> bool:
-        run = await self.repos.runs.get_run(run_id)
-        if run is None:
-            return False
-        if run.deletion_state in ("in_progress", "incomplete"):
-            return False
-        record = await self.repos.deletions.get_by_run_id(run_id)
-        if record is not None and record.state in ("in_progress", "incomplete"):
-            return False
-        return True
+        # FOR SHARE on the ambient U3 transaction serialises revocation: a
+        # concurrent deletion's FOR UPDATE waits for our commit, while a
+        # deletion that already committed makes this locking read return false
+        # and abort the worker.
+        return bool(await self.repos.runs.run_continues_for_share(run_id))
 
     async def _ensure_thread_id(self, run_id: str) -> str | None:
         async with self.db.transaction():

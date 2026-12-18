@@ -1,0 +1,33 @@
+{
+  "stage": "code-generation",
+  "unit": "u6-research-desk-ui",
+  "version": 1,
+  "writes": [
+    { "path": "u1-shell/src/v2/contracts.ts" },
+    { "path": "u1-shell/src/v2/RunGateway.ts" },
+    { "path": "u1-shell/src/v2/SseClient.ts" },
+    { "path": "u1-shell/src/v2/HistoryIndex.ts" },
+    { "path": "u1-shell/src/v2/theme.ts" },
+    { "path": "u1-shell/src/v2/privacy.ts" },
+    { "path": "u1-shell/src/v2/focus.ts" },
+    { "path": "u1-shell/src/v2/ResearchDeskReducer.ts" },
+    { "path": "u1-shell/src/v2/V2Shell.tsx" },
+    { "path": "u1-shell/src/v2/V2Composer.tsx" },
+    { "path": "u1-shell/src/v2/V2Conversation.tsx" },
+    { "path": "u1-shell/src/v2/V2Dialogs.tsx" },
+    { "path": "u1-shell/src/v2/ResearchDeskUI.tsx" },
+    { "path": "u1-shell/src/styles/v2.css" },
+    { "path": "u1-shell/src/main.tsx" },
+    { "path": "u1-shell/index.html" },
+    { "path": "u1-shell/scripts/assert-bundle-budget.mjs" },
+    { "path": "u1-shell/tests/v2/RunGateway.test.ts" },
+    { "path": "u1-shell/tests/v2/SseClient.test.ts" },
+    { "path": "u1-shell/tests/v2/theme.test.ts" },
+    { "path": "u1-shell/tests/v2/HistoryIndex.test.ts" },
+    { "path": "u1-shell/tests/v2/ResearchDeskReducer.test.ts" },
+    { "path": "u1-shell/tests/v2/ResearchDeskUI.test.tsx" },
+    { "path": "u1-shell/tests/v2/Security.test.ts" }
+  ],
+  "deletes": [],
+  "notes": "All application-source and test paths created or modified by U6. Legacy V1 App.tsx, legacy components/tests, package.json/package-lock.json, vite.config.ts, tsconfig.json, @sbdc/contracts V1, runtime Python, u2-research-api, and other Units are unmodified. Stage record artifacts live under aidlc/spaces/default/intents/261216-sbdc-v2-research/construction/u6-research-desk-ui/."
+}

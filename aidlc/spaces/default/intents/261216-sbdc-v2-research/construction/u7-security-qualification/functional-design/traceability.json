@@ -1,0 +1,32 @@
+{
+  "stage": "functional-design",
+  "unit": "u7-security-qualification",
+  "upstream_ids": [
+    "AC4.3.1",
+    "AC4.3.2",
+    "AC4.3.3",
+    "AC4.3.4",
+    "AC4.6.1",
+    "AC4.6.2",
+    "AC4.6.3"
+  ],
+  "coverage": [
+    { "id": "AC4.3.1", "status": "N/A", "target": "U3" },
+    { "id": "AC4.3.2", "status": "N/A", "target": "U3" },
+    { "id": "AC4.3.3", "status": "N/A", "target": "U1" },
+    { "id": "AC4.3.4", "status": "N/A", "target": "U1" },
+    { "id": "AC4.6.1", "status": "N/A", "target": "U1" },
+    { "id": "AC4.6.2", "status": "N/A", "target": "U1" },
+    { "id": "AC4.6.3", "status": "N/A", "target": "U1" }
+  ],
+  "reverse": [
+    { "id": "BR8.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "BR8.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "BR8.3", "status": "OK", "target": "functional-spec.md" },
+    { "id": "BR8.4", "status": "OK", "target": "functional-spec.md" },
+    { "id": "BR8.5", "status": "OK", "target": "functional-spec.md" },
+    { "id": "BR8.6", "status": "OK", "target": "functional-spec.md" },
+    { "id": "BR8.7", "status": "OK", "target": "functional-spec.md" },
+    { "id": "BR8.8", "status": "OK", "target": "functional-spec.md" }
+  ]
+}

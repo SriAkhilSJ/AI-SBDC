@@ -1,0 +1,27 @@
+# Infrastructure Design Questions — u3-research-workers-evidence
+
+## Context and Scope
+
+- **Unit:** `u3-research-workers-evidence` (U3, embedded module in the U1-owned Python runtime service; depends on U1/U2; owns only U3's six tables in shared PostgreSQL).
+- **Inputs:** U3 `nfr-design/` (performance/security/scalability/reliability/observability/logical-components), U3 `functional-design/` (`functional-spec.md`, `entities.md`), `inception/contract-design/contract-summary.md` (C-02/C-04/C-05/C-06/C-11/C-12/C-15/C-19, PostgreSQL repository ports, timeout/retry, deletion), `inception/domain-design/components.md`, `nfr-requirements/tech-stack-decisions.md`, and the U1/U2 infrastructure baseline.
+- **Purpose:** pin deployment, infrastructure services, monitoring, CI/CD, secrets, rollback, and environment promotion for U3. Already settled and not re-asked: no paid infrastructure budget, no AWS dependency, single Python 3.12+ FastAPI/LangGraph runtime process plus PostgreSQL, no new queue/cache/object store, no new frontend/TS, NFR6 owned U6, BDD/≥80% coverage/Ruff/Black/mypy strict, `u1-shell` 150 KB budget retained, Build and Test independent verification.
+
+## Q1. [architect] Which infrastructure, deployment, monitoring, and CI/CD pattern should U3 use?
+
+Context: U3 is an embedded module in the U1 Python runtime owning only existing U3 tables (`market_intelligence_execution`, `competitor_intelligence_execution`, `tool_invocation`, `evidence_record`, `claim`, `claim_evidence_link`) and calling existing external ProviderGateway/WebTransport boundaries. It adds no independent service, process, network listener, queue, container, or cloud resource.
+
+A. Inherit the U1 single-host deployment unchanged: one Python 3.12+ virtualenv/Uvicorn process with one worker on the project machine or a single local/free-tier host; PostgreSQL 16+ database `sbdc_v2` on the same local/private host; loopback/HTTPS reverse-proxy pattern; no new containers/CDN/DNS/load balancer/cache/queue/search service or new host. Use existing U3 tables/columns from `migrations/0001_initial.sql`/`0002_retry_fk_and_deletion_key.sql` with no new migration/table/column/destructive DDL (existing PK/unique indexes for point lookups; no dedicated run_id indexes — accepted demo-size sequential-scan limitation). No new environment variables/secrets: reuse U1 `SBDC_DATABASE_URL`, `SBDC_DATABASE_SCHEMA`, `SBDC_CURSOR_SECRET`, `SBDC_WEB_TRANSPORT` (fail-closed `unavailable`), and ProviderGateway config; `.env` remains ignored and test jobs use ephemeral PostgreSQL + generated test-only secret. Monitoring reuses U1 in-process allowlisted logs/metrics (U3 counters/durations/log events, no external telemetry/dashboards/alerts/SLI/SLO claims); add no telemetry endpoint/dependency. CI reuses the existing `.github/workflows/ci.yml` `python-runtime` job unchanged (it already applies migrations, runs repo-wide Ruff/Black, mypy strict on app, and pytest with whole-app `--cov=app --cov-fail-under=80`; U3 plugs in via code/tests under `app`/`tests` with no workflow file edit), running deterministic keyless/network-free U3 tests with ProviderGateway/WebTransport doubles; Build and Test independently verifies U3 coverage/restart/migration idempotence checks; existing `typescript-checks`/`shell-bundle-budget` jobs unchanged. Environments/promotion/rollback follow U1 manual single-host procedure: local/dev-demo + ephemeral CI; no auto-deploy; stage green commit/venv, migrations, startup readiness/E2E health check, then production only after manual approval + healthy staging; rollback via previous green commit/venv restoration and optional manual `pg_dump`/additive forward migration, with no zero-downtime or paid HA claim. (Recommended)
+B. Provision a separate Python container/service, managed Redis/Celery queue, and CDN for U3 workers/tooling.
+C. Add a paid observability SaaS, dedicated monitoring cluster, and new U3-only secrets/webhooks.
+D. Skip U3 coverage/quality gates and deploy directly to production on push or add a new CI workflow/infra stack.
+
+[Answer]: A. Inherit U1 single-host deployment and shared PostgreSQL `sbdc_v2` unchanged with existing U3 tables/columns and no new migration/table/column/index changes; no new containers/CDN/DNS/LB/cache/queue/search or env vars/secrets; reuse U1 in-process allowlisted logs/metrics with U3 counters/durations and no external telemetry/dashboards/alerts/SLI/SLO; reuse the actual existing `.github/workflows/ci.yml` `python-runtime` job unchanged (migrations once, Ruff/Black repo-wide, mypy strict on app, pytest --cov=app --cov-fail-under=80; no new workflow file; U3 plugs in via app/tests code; U3-specific coverage/restart/migration-idempotence verification owned by Build and Test), deterministic keyless/network-free ProviderGateway/WebTransport-double U3 tests (SBDC_WEB_TRANSPORT stays fail-closed `unavailable` in this release), Ruff/Black, mypy strict; existing TypeScript/bundle-budget checks unchanged; manual single-host staging-then-production approval and rollback; no auto-deploy, zero-downtime, HA, or SLO claims; commit-local durability with no backups/PITR host-loss exposure documented. [2026-12-18T06:50:00Z, **Mode:** chat, confirmed via delegated autonomous session]
+
+## Consolidated Summary Confirmation
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
+
+[Answer]: Looks correct

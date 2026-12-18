@@ -1,0 +1,43 @@
+{
+  "stage": "nfr-design",
+  "unit": "u4-evidence-auditor",
+  "upstream_ids": [
+    "NFR4.24",
+    "NFR4.25",
+    "NFR1.18",
+    "NFR1.19",
+    "NFR4.26",
+    "NFR2.16",
+    "NFR2.17",
+    "NFR2.18",
+    "NFR3.11",
+    "NFR5.11",
+    "NFR5.12",
+    "NFR7.14",
+    "NFR7.15",
+    "NFR8.17",
+    "NFR8.18",
+    "NFR8.19",
+    "NFR8.20"
+  ],
+  "coverage": [
+    { "id": "NFR4.24", "status": "OK", "target": "performance-design.md#audit-evaluation-and-persistence-path: single bounded evaluation pass + short PostgreSQL writes; no external calls; local p95 <= 300ms" },
+    { "id": "NFR4.25", "status": "OK", "target": "performance-design.md#bounded-work-envelope: at most 3 audit passes (cycle 0..2) and 2 rework cycles; one finding per claim/cycle/issue type; U1 owns completion_duration_ms; no SLO" },
+    { "id": "NFR1.18", "status": "OK", "target": "security-design.md#evidence-provenance-and-claim-integrity-validation and #read-only-boundaries-and-cross-run-isolation: same-run provenance/support/conflict/verification checks; traceable distinct >=10; never-verified classification; no cross-Unit writes" },
+    { "id": "NFR1.19", "status": "OK", "target": "security-design.md#safe-events-errors-and-redaction and observability-design.md#canonical-auditor-event-stream: allowlisted auditor payloads; fixed safe required_evidence/errors; no raw text/excerpts/secrets/full IDs" },
+    { "id": "NFR4.26", "status": "OK", "target": "scalability-design.md#single-owner-bounded-u4-envelope and #run-scoped-storage-and-deletion-footprint: bounded findings/cycles; run_id-scoped queries/deletes; no cache/global materialization; no scaling SLO" },
+    { "id": "NFR2.16", "status": "OK", "target": "reliability-design.md#durable-u4-state-and-rpo-0: findings/cycles persisted via AuditRepository before result/events; deterministic IDs reused; no in-memory-only state" },
+    { "id": "NFR2.17", "status": "OK", "target": "reliability-design.md#bounded-rework-cycle-integrity: cycle 1..2 enforced in code + repository + SQL CHECK; prior cycle closed stopped/unresolved/resolved; no third cycle" },
+    { "id": "NFR2.18", "status": "OK", "target": "reliability-design.md#run-scoped-deletion-partial-failure-and-retry: per-category idempotent transaction; honest DeletionResult complete=false/remaining/safe error; retry converges; U4 rows only" },
+    { "id": "NFR3.11", "status": "OK", "target": "reliability-design.md#outcome-precedence-and-technical-failure-handling: max two cycles; no nested retry/network; technical failure -> U1 FAILED auditing; missing capability -> STOPPED provider_unavailable" },
+    { "id": "NFR5.11", "status": "OK", "target": "reliability-design.md#deterministic-test-design-and-engineering-quality-gates: real PostgreSQL/Harness, fake clock, keyless/network-free tests; external doubles only at existing boundaries" },
+    { "id": "NFR5.12", "status": "OK", "target": "reliability-design.md#deterministic-test-design-and-engineering-quality-gates: deterministic tests map BR/AC/NFR to named scenarios; cover issue types, classification, outcomes, cycles, deletion partial failure" },
+    { "id": "NFR7.14", "status": "OK", "target": "observability-design.md#canonical-auditor-event-stream and #structured-allowlisted-logging-and-no-new-telemetry: canonical auditor payloads via EventSink; allowlisted fields; no raw content/secrets; no new telemetry" },
+    { "id": "NFR7.15", "status": "OK", "target": "observability-design.md#safe-failure-and-deletion-transparency: safe fixed deletion error + complete=false/remaining; technical failures mapped by U1 to safe FAILED metadata; no false success" },
+    { "id": "NFR8.17", "status": "OK", "target": "reliability-design.md#deterministic-test-design-and-engineering-quality-gates: BDD scenario-first tests/bdd/test_u4_auditor_contract.py mapped to rules/ACs" },
+    { "id": "NFR8.18", "status": "OK", "target": "reliability-design.md#deterministic-test-design-and-engineering-quality-gates: U4 module/package >=80% line coverage via pytest-cov; measured 98% on u4_skeleton.py; thresholds not lowered" },
+    { "id": "NFR8.19", "status": "OK", "target": "reliability-design.md#deterministic-test-design-and-engineering-quality-gates and tech-stack: Ruff/Black/mypy strict existing config; no TS/frontend changes; u1-shell 150 KB budget retained" },
+    { "id": "NFR8.20", "status": "OK", "target": "reliability-design.md#deterministic-test-design-and-engineering-quality-gates: CI typecheck/tests/coverage/lint; Build and Test independently verifies Python 3.12+, migrations/restart recovery, >=80% coverage" }
+  ],
+  "reverse": []
+}

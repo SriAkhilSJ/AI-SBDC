@@ -1,0 +1,16 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u7-security-qualification",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.30, NFR1.31, NFR1.32" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.30" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.30" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.30" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.30" },
+    { "id": "NFR6", "status": "N/A", "target": "U7 has no UI/browser surface; accessibility, themes, and responsive behavior are owned by U6 (u6-research-desk-ui); U7 CI retains changed-package TS and 150 KB bundle gates" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.30" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.30, NFR8.31, NFR8.32" }
+  ],
+  "reverse": []
+}

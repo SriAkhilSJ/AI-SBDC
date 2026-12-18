@@ -1,0 +1,111 @@
+{
+  "stage": "nfr-design",
+  "unit": "u6-research-desk-ui",
+  "upstream_ids": [
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR4.5",
+    "NFR1.5",
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.6",
+    "NFR1.7",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR2.5"
+  ],
+  "coverage": [
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "performance-design.md#streaming-render-path-nfr41-nfr42; u1-shell/src/v2/SseClient.ts; u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "performance-design.md#streaming-render-path-nfr41-nfr42; u1-shell/src/v2/V2Conversation.tsx"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "performance-design.md#bundle-budget-strategy-nfr43; u1-shell/scripts/assert-bundle-budget.mjs"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "performance-design.md#theme-before-paint-nfr44; u1-shell/src/v2/theme.ts"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "OK",
+      "target": "performance-design.md#reconnectreplay-efficiency-nfr45; u1-shell/src/v2/SseClient.ts"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "security-design.md#local-history-index-contract-exception; security-design.md#output-sanitization-and-csp; u1-shell/index.html"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "security-design.md#design-summary; u1-shell/src/v2/HistoryIndex.ts"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "security-design.md#output-sanitization-and-csp; u1-shell/src/v2/focus.ts; u1-shell/src/v2/V2Conversation.tsx"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "security-design.md#capability-transport-boundary; u1-shell/src/v2/RunGateway.ts; u1-shell/src/v2/SseClient.ts"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "security-design.md#local-history-index-contract-exception; u1-shell/src/v2/HistoryIndex.ts; u1-shell/src/v2/ResearchDeskUI.tsx"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "OK",
+      "target": "security-design.md#output-sanitization-and-csp; u1-shell/src/v2/RunGateway.ts"
+    },
+    {
+      "id": "NFR1.7",
+      "status": "OK",
+      "target": "security-design.md#security-verification-matrix; u1-shell/tests/v2/Security.test.ts"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "reliability-design.md#streaming-resilience; u1-shell/src/v2/SseClient.ts"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "reliability-design.md#truthfulness-gates; u1-shell/src/v2/ResearchDeskReducer.ts"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "reliability-design.md#single-flight-and-one-active-run; u1-shell/src/v2/ResearchDeskUI.tsx"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "reliability-design.md#failure-recovery-and-deletion-safety; u1-shell/src/v2/HistoryIndex.ts"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "OK",
+      "target": "reliability-design.md#failure-recovery-and-deletion-safety; u1-shell/src/v2/ResearchDeskUI.tsx; u1-shell/src/v2/V2Dialogs.tsx"
+    }
+  ],
+  "reverse": []
+}

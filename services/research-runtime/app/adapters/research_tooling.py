@@ -121,6 +121,7 @@ class FetchResult:
 class ExtractResult:
     title: str | None
     text: str
+    canonical_url: str | None = None
 
 
 class WebTransportError(Exception):
@@ -161,7 +162,13 @@ class WebTransport(Protocol):
         self, query: str, *, timeout_ms: int
     ) -> list[SearchResultItem]: ...
 
-    async def fetch(self, url: str, *, timeout_ms: int) -> RawFetchResponse: ...
+    async def fetch(
+        self,
+        url: str,
+        *,
+        timeout_ms: int,
+        resolved_addresses: list[str] | None = None,
+    ) -> RawFetchResponse: ...
 
 
 class UnavailableWebTransport:
@@ -172,7 +179,13 @@ class UnavailableWebTransport:
             "unavailable", "No approved web data source is configured."
         )
 
-    async def fetch(self, url: str, *, timeout_ms: int) -> RawFetchResponse:
+    async def fetch(
+        self,
+        url: str,
+        *,
+        timeout_ms: int,
+        resolved_addresses: list[str] | None = None,
+    ) -> RawFetchResponse:
         raise WebTransportError(
             "unavailable", "No approved web data source is configured."
         )
@@ -281,6 +294,33 @@ def validate_public_url(url: str, resolver: Resolver) -> str:
     return candidate
 
 
+def resolve_vetted_addresses(url: str, resolver: Resolver) -> list[str]:
+    """Return the vetted public IP addresses for a validated URL host.
+
+    Raises ToolCallError source_blocked when any resolved address is non-public,
+    empty, or resolution fails, preventing DNS-rebinding before transport.
+    """
+
+    candidate = validate_public_url(url, resolver)
+    parsed = urlsplit(candidate)
+    hostname = (parsed.hostname or "").lower().rstrip(".")
+    try:
+        literal_ip = ipaddress.ip_address(hostname)
+    except ValueError:
+        literal_ip = None
+    if literal_ip is not None:
+        if not is_public_ip(str(literal_ip)):
+            raise ToolCallError("source_blocked")
+        return [str(literal_ip)]
+    try:
+        addresses = resolver(hostname)
+    except Exception:
+        raise ToolCallError("source_blocked") from None
+    if not addresses or any(not is_public_ip(str(address)) for address in addresses):
+        raise ToolCallError("source_blocked")
+    return [str(address) for address in addresses]
+
+
 def canonical_source_url(url: str) -> str:
     parsed = urlsplit(url.strip())
     scheme = parsed.scheme.lower()
@@ -356,9 +396,16 @@ class _TextExtractor(HTMLParser):
         self._in_title = False
         self._title_parts: list[str] = []
         self._text_parts: list[str] = []
+        self._canonical_url: str | None = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         lowered = tag.lower()
+        if lowered == "link" and self._canonical_url is None:
+            attr_map = {key.lower(): (value or "") for key, value in attrs}
+            rel = attr_map.get("rel", "").lower().split()
+            href = attr_map.get("href", "").strip()
+            if "canonical" in rel and href:
+                self._canonical_url = href
         if lowered in ("script", "style", "noscript", "head", "svg"):
             self._skip_depth += 1
         elif lowered == "title":
@@ -388,6 +435,12 @@ class _TextExtractor(HTMLParser):
     @property
     def text(self) -> str:
         return " ".join("".join(self._text_parts).split()).strip()
+
+    @property
+    def canonical_url(self) -> str | None:
+        if self._canonical_url is None:
+            return None
+        return html.unescape(self._canonical_url).strip() or None
 
 
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -490,6 +543,24 @@ class ResearchTooling:
             )
         return ToolCallError("source_blocked", retryable=False, attempts=attempts)
 
+    async def _transport_fetch(
+        self, url: str, *, timeout_ms: int, resolved_addresses: list[str]
+    ) -> RawFetchResponse:
+        import inspect
+
+        try:
+            accepts_addresses = (
+                "resolved_addresses"
+                in inspect.signature(self._transport.fetch).parameters
+            )
+        except (TypeError, ValueError):  # pragma: no cover - defensive
+            accepts_addresses = False
+        if accepts_addresses:
+            return await self._transport.fetch(
+                url, timeout_ms=timeout_ms, resolved_addresses=resolved_addresses
+            )
+        return await self._transport.fetch(url, timeout_ms=timeout_ms)
+
     async def fetch(
         self,
         url: str,
@@ -499,6 +570,7 @@ class ResearchTooling:
     ) -> FetchResult:
         timeout, attempts = _validate_retry_params(timeout_ms, max_attempts)
         current = validate_public_url(url, self._resolver)
+        vetted_addresses = resolve_vetted_addresses(current, self._resolver)
         redirects = 0
         last_kind = "unavailable"
         for attempt in range(1, attempts + 1):
@@ -506,7 +578,11 @@ class ResearchTooling:
             while True:
                 self._transport_calls += 1
                 try:
-                    raw = await self._transport.fetch(current, timeout_ms=timeout)
+                    raw = await self._transport_fetch(
+                        current,
+                        timeout_ms=timeout,
+                        resolved_addresses=vetted_addresses,
+                    )
                 except WebTransportError as exc:
                     if exc.transient:
                         transient_kind = exc.kind
@@ -532,6 +608,7 @@ class ResearchTooling:
                         )
                     next_url = urljoin(current, location)
                     current = validate_public_url(next_url, self._resolver)
+                    vetted_addresses = resolve_vetted_addresses(current, self._resolver)
                     continue
                 if status == 429:
                     transient_kind = "rate_limited"
@@ -591,7 +668,9 @@ class ResearchTooling:
             text = _sanitize_text(html.unescape(parser.text))
             if not text:
                 raise ToolCallError("source_blocked", retryable=False)
-            return ExtractResult(title=title, text=text)
+            return ExtractResult(
+                title=title, text=text, canonical_url=parser.canonical_url
+            )
         text = _sanitize_text(html.unescape(raw_content))
         if not text:
             raise ToolCallError("source_blocked", retryable=False)

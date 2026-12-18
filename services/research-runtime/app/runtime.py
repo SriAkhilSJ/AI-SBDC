@@ -91,6 +91,7 @@ class Runtime:
             provider=self.provider,
             clock=self.clock,
             event_sink=self.event_sink,
+            metrics=self.metrics,
         )
         self.u4 = EvidenceAuditor(
             self.db,

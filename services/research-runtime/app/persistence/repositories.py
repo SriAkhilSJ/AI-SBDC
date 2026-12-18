@@ -178,6 +178,39 @@ class RunRepository:
             row = await cur.fetchone()
             return _entity(ResearchRun, dict(row)) if row is not None else None
 
+    async def run_continues_for_share(
+        self, run_id: str, conn: AsyncConnection[Any] | None = None
+    ) -> bool:
+        """Single-query continuation guard that locks the run row FOR SHARE.
+
+        Rationale: U1's continuation guard runs on the U3 write transaction's
+        ambient connection, so FOR SHARE serialises durable revocation against
+        U3 commits while allowing concurrent workers to proceed. A pending
+        deletion record or in-progress/incomplete run deletion returns false.
+        """
+
+        async with self.db.use_connection(conn) as c:
+            cur = await c.execute(
+                """
+                SELECT r.deletion_state,
+                       EXISTS (
+                           SELECT 1 FROM run_deletion_record d
+                           WHERE d.run_id = r.run_id
+                             AND d.state IN ('in_progress', 'incomplete')
+                       ) AS deletion_pending
+                FROM research_run r
+                WHERE r.run_id = %s
+                FOR SHARE
+                """,
+                (run_id,),
+            )
+            row = await cur.fetchone()
+            if row is None:
+                return False
+            if row["deletion_state"] in ("in_progress", "incomplete"):
+                return False
+            return not bool(row["deletion_pending"])
+
     async def list_runs(
         self, conn: AsyncConnection[Any] | None = None
     ) -> list[ResearchRun]:
@@ -1044,11 +1077,13 @@ class EvidenceRepository:
     def __init__(self, db: Any) -> None:
         self.db = db
 
-    async def register_evidence(
+    async def register_evidence_with_status(
         self,
         record: EvidenceRecord,
         conn: AsyncConnection[Any] | None = None,
-    ) -> EvidenceRecord:
+    ) -> tuple[EvidenceRecord, bool]:
+        """Upsert evidence and report whether this call created the row (dedup)."""
+
         async with self.db.use_connection(conn) as c:
             cur = await c.execute(
                 """
@@ -1077,7 +1112,7 @@ class EvidenceRepository:
             )
             row = await cur.fetchone()
             if row is not None:
-                return _entity(EvidenceRecord, dict(row))
+                return _entity(EvidenceRecord, dict(row)), True
             cur = await c.execute(
                 "SELECT * FROM evidence_record WHERE evidence_id = %s",
                 (record.evidence_id,),
@@ -1085,7 +1120,15 @@ class EvidenceRepository:
             existing = await cur.fetchone()
             if existing is None:
                 raise AppError("internal_error", 500)
-            return _entity(EvidenceRecord, dict(existing))
+            return _entity(EvidenceRecord, dict(existing)), False
+
+    async def register_evidence(
+        self,
+        record: EvidenceRecord,
+        conn: AsyncConnection[Any] | None = None,
+    ) -> EvidenceRecord:
+        saved, _created = await self.register_evidence_with_status(record, conn=conn)
+        return saved
 
     async def get_evidence_by_id(
         self, evidence_id: str, conn: AsyncConnection[Any] | None = None
@@ -1137,6 +1180,130 @@ class EvidenceRepository:
                 raise AppError("internal_error", 500)
             return _entity(Claim, dict(row))
 
+    async def upsert_claim_with_new_links(
+        self,
+        claim: Claim,
+        links: list[ClaimEvidenceLink],
+        conn: AsyncConnection[Any] | None = None,
+    ) -> tuple[Claim | None, bool]:
+        """Upsert a claim and, only when newly created, insert its links in one round trip.
+
+        Existing claims return created=False without touching links so the
+        registry can preserve existing links and recompute idempotently.
+        """
+
+        claim_params = [
+            claim.claim_id,
+            claim.run_id,
+            claim.text,
+            claim.classification,
+            claim.verification_status,
+        ]
+        query: Any
+        params: list[Any]
+        if links:
+            link_rows = sql.SQL(", ").join(
+                [sql.SQL("(%s, %s, %s, %s, %s, %s)")] * len(links)
+            )
+            query = (
+                sql.SQL(
+                    "WITH upserted AS ("
+                    "INSERT INTO claim (claim_id, run_id, text, classification, verification_status) "
+                    "VALUES (%s, %s, %s, %s, %s) "
+                    "ON CONFLICT (claim_id) DO UPDATE SET "
+                    "text = EXCLUDED.text, classification = EXCLUDED.classification, "
+                    "verification_status = EXCLUDED.verification_status "
+                    "WHERE claim.run_id = EXCLUDED.run_id "
+                    "RETURNING *, (xmax = 0) AS created"
+                    "), inserted_links AS ("
+                    "INSERT INTO claim_evidence_link (link_id, run_id, claim_id, evidence_id, "
+                    "relationship_type, independence_assessment) "
+                    "SELECT l.link_id, l.run_id, l.claim_id, l.evidence_id, "
+                    "l.relationship_type, l.independence_assessment "
+                    "FROM upserted u CROSS JOIN (VALUES "
+                )
+                + link_rows
+                + sql.SQL(
+                    ") AS l(link_id, run_id, claim_id, evidence_id, relationship_type, independence_assessment) "
+                    "WHERE u.created "
+                    "ON CONFLICT (claim_id, evidence_id, relationship_type) DO UPDATE SET "
+                    "independence_assessment = EXCLUDED.independence_assessment "
+                    "RETURNING link_id"
+                    ") SELECT u.* FROM upserted u"
+                )
+            )
+            params = list(claim_params) + [
+                value
+                for link in links
+                for value in (
+                    link.link_id,
+                    link.run_id,
+                    link.claim_id,
+                    link.evidence_id,
+                    link.relationship_type,
+                    link.independence_assessment,
+                )
+            ]
+        else:
+            query = sql.SQL(
+                "WITH upserted AS ("
+                "INSERT INTO claim (claim_id, run_id, text, classification, verification_status) "
+                "VALUES (%s, %s, %s, %s, %s) "
+                "ON CONFLICT (claim_id) DO UPDATE SET "
+                "text = EXCLUDED.text, classification = EXCLUDED.classification, "
+                "verification_status = EXCLUDED.verification_status "
+                "WHERE claim.run_id = EXCLUDED.run_id "
+                "RETURNING *, (xmax = 0) AS created"
+                ") SELECT u.* FROM upserted u"
+            )
+            params = list(claim_params)
+        async with self.db.use_connection(conn) as c:
+            cur = await c.execute(query, params)
+            row = await cur.fetchone()
+            if row is None:
+                return None, False
+            row_dict = dict(row)
+            created = bool(row_dict.pop("created", False))
+            return _entity(Claim, row_dict), created
+
+    async def upsert_claims_bulk(
+        self,
+        claims: list[Claim],
+        conn: AsyncConnection[Any] | None = None,
+    ) -> list[str]:
+        """Insert/update a bounded batch of same-run claims; returns persisted IDs."""
+
+        if not claims:
+            return []
+        values_sql = sql.SQL(", ").join([sql.SQL("(%s, %s, %s, %s, %s)")] * len(claims))
+        query = (
+            sql.SQL(
+                "INSERT INTO claim (claim_id, run_id, text, classification, verification_status) VALUES "
+            )
+            + values_sql
+            + sql.SQL(
+                " ON CONFLICT (claim_id) DO UPDATE SET "
+                "text = EXCLUDED.text, classification = EXCLUDED.classification, "
+                "verification_status = EXCLUDED.verification_status "
+                "WHERE claim.run_id = EXCLUDED.run_id RETURNING claim_id"
+            )
+        )
+        params = [
+            value
+            for claim in claims
+            for value in (
+                claim.claim_id,
+                claim.run_id,
+                claim.text,
+                claim.classification,
+                claim.verification_status,
+            )
+        ]
+        async with self.db.use_connection(conn) as c:
+            cur = await c.execute(query, params)
+            rows = await cur.fetchall()
+            return [str(row["claim_id"]) for row in rows]
+
     async def get_claim_by_id(
         self, claim_id: str, conn: AsyncConnection[Any] | None = None
     ) -> Claim | None:
@@ -1145,7 +1312,9 @@ class EvidenceRepository:
                 "SELECT * FROM claim WHERE claim_id = %s", (claim_id,)
             )
             row = await cur.fetchone()
-            return _entity(Claim, dict(row)) if row is not None else None
+            if row is None:
+                return None
+            return _entity(Claim, dict(row))
 
     async def get_claims_by_run(
         self, run_id: str, conn: AsyncConnection[Any] | None = None
@@ -1212,6 +1381,65 @@ class EvidenceRepository:
                 raise AppError("internal_error", 500)
             return _entity(ClaimEvidenceLink, dict(row))
 
+    async def link_claim_evidence_many(
+        self,
+        links: list[ClaimEvidenceLink],
+        conn: AsyncConnection[Any] | None = None,
+    ) -> None:
+        """Upsert a bounded claim-link batch in one round trip (claim/link performance)."""
+
+        if not links:
+            return
+        placeholders = sql.SQL(", ").join(
+            [sql.SQL("(%s, %s, %s, %s, %s, %s)")] * len(links)
+        )
+        query = (
+            sql.SQL(
+                "INSERT INTO claim_evidence_link ("
+                "link_id, run_id, claim_id, evidence_id, relationship_type, independence_assessment"
+                ") VALUES "
+            )
+            + placeholders
+            + sql.SQL(
+                " ON CONFLICT (claim_id, evidence_id, relationship_type) DO UPDATE SET "
+                "independence_assessment = EXCLUDED.independence_assessment"
+            )
+        )
+        params = [
+            value
+            for link in links
+            for value in (
+                link.link_id,
+                link.run_id,
+                link.claim_id,
+                link.evidence_id,
+                link.relationship_type,
+                link.independence_assessment,
+            )
+        ]
+        async with self.db.use_connection(conn) as c:
+            await c.execute(query, params)
+
+    async def mark_evidence_conflicting(
+        self,
+        evidence_ids: list[str],
+        conn: AsyncConnection[Any] | None = None,
+    ) -> list[str]:
+        """Mark evidence conflicting in one statement; return IDs newly changed."""
+
+        unique_ids = list(dict.fromkeys(evidence_ids))
+        if not unique_ids:
+            return []
+        async with self.db.use_connection(conn) as c:
+            cur = await c.execute(
+                "UPDATE evidence_record SET conflict_status = 'conflicting' "
+                "WHERE evidence_id = ANY(%s) AND conflict_status <> 'conflicting' "
+                "RETURNING evidence_id",
+                (unique_ids,),
+            )
+            rows = await cur.fetchall()
+            return [str(row["evidence_id"]) for row in rows]
+
     async def get_links_for_claim(
         self, claim_id: str, conn: AsyncConnection[Any] | None = None
     ) -> list[ClaimEvidenceLink]:
@@ -1275,6 +1503,36 @@ class EvidenceRepository:
             )
             row = await cur.fetchone()
             return int(row["count"]) if row is not None else 0
+
+    async def verify_claim_evidence_readback(
+        self,
+        run_id: str,
+        claim_id: str,
+        evidence_id: str,
+        conn: AsyncConnection[Any] | None = None,
+    ) -> bool:
+        """Durable read-back of persisted claim, links, and evidence in one query."""
+
+        async with self.db.use_connection(conn) as c:
+            cur = await c.execute(
+                """
+                SELECT EXISTS(
+                           SELECT 1 FROM claim
+                           WHERE run_id = %s AND claim_id = %s
+                       )
+                       AND EXISTS(
+                           SELECT 1 FROM claim_evidence_link
+                           WHERE run_id = %s AND claim_id = %s
+                       )
+                       AND EXISTS(
+                           SELECT 1 FROM evidence_record
+                           WHERE run_id = %s AND evidence_id = %s
+                       ) AS durable
+                """,
+                (run_id, claim_id, run_id, claim_id, run_id, evidence_id),
+            )
+            row = await cur.fetchone()
+            return bool(row is not None and row["durable"])
 
     async def delete_links_and_claims(
         self, run_id: str, conn: AsyncConnection[Any] | None = None
